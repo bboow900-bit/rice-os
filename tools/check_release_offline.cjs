@@ -5,9 +5,10 @@ const {chromium,devices} = require("C:/Users/Keisuke/.cache/codex-runtimes/codex
 const root = path.resolve(__dirname,".."), missing = [];
 const version = fs.readFileSync(path.join(root,"assets/js/core/schema.js"),"utf8").match(/const APP_VERSION = "([^"]+)"/)[1];
 const cacheName = `rice-karte-${version.replace("_ver","-")}`;
+assert.equal(fs.readFileSync(path.join(root,"service-worker.js"),"utf8").match(/const CACHE_NAME = "([^"]+)"/)[1],cacheName,"Service Worker cache name must match the release version");
 let previousPhase = process.argv.includes("--update");
 const updateCheck = previousPhase;
-const previousVersion = "20261125_ver332", previousCacheName = "rice-karte-20261125-332";
+const previousVersion = "20261128_ver334", previousCacheName = "rice-karte-20261128-334";
 for (const file of ["index.html","mobile.html","service-worker.js","assets/js/core/pwa.js"]) assert(fs.readFileSync(path.join(root,file),"utf8").includes(version),`${file} release version`);
 const types = {".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".webp":"image/webp"};
 const server = http.createServer((req,res) => {
@@ -54,7 +55,7 @@ const server = http.createServer((req,res) => {
       await page.waitForFunction(async name=>(await caches.keys()).includes(name),cacheName);
     }
     const cachePaths=await page.evaluate(async name => (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname),cacheName);
-    for(const asset of ["/assets/css/management-watercolor.css","/assets/css/calendar-watercolor.css","/assets/css/review-outlook-watercolor.css","/assets/images/management/management-watercolor-approved.png","/assets/css/recipes-watercolor.css","/assets/images/recipes/recipe-detail-watercolor-approved.png"]) assert(cachePaths.includes(asset),asset);
+    for(const asset of ["/assets/css/management-watercolor.css","/assets/css/calendar-watercolor.css","/assets/css/review-outlook-watercolor.css","/assets/images/management/management-watercolor-approved.png","/assets/css/recipes-watercolor.css","/assets/images/recipes/recipe-detail-watercolor-approved.png","/assets/css/tractor-watercolor.css"]) assert(cachePaths.includes(asset),asset);
     await context.setOffline(true);
     await page.reload({waitUntil:"networkidle"});
     for(const screen of ["home","fields","calendar","annual","outlook","data"]) {

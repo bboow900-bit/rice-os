@@ -20,6 +20,22 @@
   function tractors() { return state.machines({includeRetired:true}).filter(row => row.category === "トラクター"); }
   function title(row) { return row ? [row.maker,row.name,row.model].filter(Boolean).join(" / ") : "保存済みトラクター"; }
   function summary(row) { return fields(row.workType).filter(field => row.settings[field.key] !== "" && row.settings[field.key] != null).map(field => `${field.label}：${row.settings[field.key]}${field.unit}`).join(" / ") || "設定値は未登録"; }
+  function settingValue(row, field) {
+    const value = String(row.settings[field.key]);
+    return `${field.type === "number" && /^\d+(?:\.\d+)?$/.test(value) ? `<strong>${esc(value.replace(/^\d+/, digits => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",")))}</strong>` : `<b>${esc(value)}</b>`}${field.unit ? `<small>${esc(field.unit)}</small>` : ""}`;
+  }
+  function registeredFields(row) { return fields(row.workType).filter(field => row.settings[field.key] !== "" && row.settings[field.key] != null); }
+  function settingRows(row, detailed) {
+    const rows = registeredFields(row).filter(field => detailed ? !commonKeys.has(field.key) : commonKeys.has(field.key));
+    return rows.length ? `<dl class="tractor-reference-values">${rows.map(field => `<div><dt>${esc(field.label)}</dt><dd>${settingValue(row, field)}</dd></div>`).join("")}</dl>` : '<p class="tractor-unset">設定値は未登録</p>';
+  }
+  function settingsPreview(row) {
+    const preferred = ["engineRpm", "ptoGear", "speedKmh", "depthCm", "ridgeHeightCm"];
+    const registered = registeredFields(row);
+    const primary = preferred.map(key => registered.find(field => field.key === key)).filter(Boolean);
+    const rows = [...primary,...registered.filter(field => !primary.includes(field))].slice(0,3);
+    return rows.length ? `<dl class="tractor-profile-preview">${rows.map(field => `<div><dt>${esc(field.label)}</dt><dd>${settingValue(row,field)}</dd></div>`).join("")}</dl>` : '<p class="tractor-unset">設定値は未登録</p>';
+  }
   function readDraft() {
     const form = U.$("tractorProfileForm"); if (!form || !draft) return;
     Object.assign(draft,{name:form.elements.namedItem("name").value,conditions:form.elements.namedItem("conditions").value,memo:form.elements.namedItem("memo").value,settings:readSettings(form)});
@@ -47,15 +63,15 @@
     if (list) list.hidden=Boolean(draft || addMachineOpen || row);
     if (toolbar) toolbar.hidden=Boolean(draft || addMachineOpen || row);
     if (!draft && !addMachineOpen && row) {
-      root.insertAdjacentHTML("beforeend",`<section class="profile-ledger-detail"><div class="ts-actions"><button type="button" class="secondary" data-ts-list>一覧へ</button><button type="button" class="primary" data-ts-edit="${U.attr(row.profileId)}">編集</button><button type="button" class="secondary" data-ts-copy="${U.attr(row.profileId)}">複製</button><button type="button" class="danger" data-ts-delete="${U.attr(row.profileId)}">削除</button></div><h3>${esc(row.name)}</h3><p>${esc(title(state.machine(row.machineId)))}</p><p>${esc(summary(row))}</p><p>${esc(row.conditions || "")}</p><p>${esc(row.memo || "")}</p></section>`);
+      root.insertAdjacentHTML("beforeend",`<section class="profile-ledger-detail"><div class="ts-actions"><button type="button" class="secondary" data-ts-list>一覧へ</button><button type="button" class="primary" data-ts-edit="${U.attr(row.profileId)}">編集</button><button type="button" class="secondary" data-ts-copy="${U.attr(row.profileId)}">複製</button><button type="button" class="danger" data-ts-delete="${U.attr(row.profileId)}">削除</button></div><header class="tractor-profile-heading"><small>${esc(S.TRACTOR_WORK_TYPES.find(type=>type.value===row.workType)?.label || row.workType)}</small><h3>${esc(row.name)}</h3><p>${esc(title(state.machine(row.machineId)))}</p></header><section class="tractor-reference-section"><h4>基本の設定</h4>${settingRows(row,false)}</section><details class="tractor-extra-settings"><summary>詳細設定・作業機</summary>${settingRows(row,true)}</details>${row.conditions ? `<section class="tractor-reference-section"><h4>条件・使い分け</h4><p>${esc(row.conditions)}</p></section>` : ""}<section class="tractor-reference-section"><h4>メモ</h4><p>${esc(row.memo || "メモはまだありません。")}</p></section></section>`);
     } else if (!draft && !addMachineOpen && list) {
-      list.querySelectorAll("[data-ts-profile]").forEach(article=>{article.querySelector("details")?.remove();article.insertAdjacentHTML("beforeend",`<button type="button" class="secondary" data-ts-open="${U.attr(article.dataset.tsProfile)}">詳細を見る ›</button>`);});
+      list.querySelectorAll("[data-ts-profile]").forEach(article=>{article.querySelector("details")?.remove();const profile=profiles().find(item=>item.profileId===article.dataset.tsProfile);if(profile)article.querySelector("h3").insertAdjacentHTML("afterend",settingsPreview(profile));article.insertAdjacentHTML("beforeend",`<button type="button" class="secondary" data-ts-open="${U.attr(article.dataset.tsProfile)}">詳細を見る ›</button>`);});
     }
     if (R.app && R.app.syncBackButton) R.app.syncBackButton();
   }
   function handleBack() {
-    if (draft) {readDraft();if (!confirm("入力中の設定を取り消して戻りますか？")) return true;draft=null;error="";render();return true;}
     if (addMachineOpen) {if (Object.values(machineDraft).some(Boolean) && !confirm("機械登録の入力を取り消しますか？")) return true;addMachineOpen=false;render();return true;}
+    if (draft) {readDraft();if (!confirm("入力中の設定を取り消して戻りますか？")) return true;draft=null;error="";render();return true;}
     if (detailId) {detailId="";render();return true;}
     return false;
   }
@@ -73,8 +89,6 @@
       const button = event.target.closest("button"); if (!button) return;
       if (button.hasAttribute("data-ts-open")) {detailId=button.dataset.tsOpen;render();return;}
       if (button.hasAttribute("data-ts-list")) {detailId="";render();return;}
-      if (button.hasAttribute("data-ts-new") || button.hasAttribute("data-ts-copy")) detailId="";
-      if (button.hasAttribute("data-ts-edit")) detailId=button.dataset.tsEdit;
       if (button.hasAttribute("data-ts-add-machine")) { readDraft(); addMachineOpen = true; render(); }
       if (button.hasAttribute("data-ts-machine-cancel")) { addMachineOpen = false; machineDraft = {name:"",maker:"",model:""}; error = ""; render(); }
       if (button.hasAttribute("data-ts-cancel")) { draft = null; error = ""; render(); }

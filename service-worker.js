@@ -1,5 +1,5 @@
-const CACHE_NAME = "rice-karte-20261128-334";
-const APP_VERSION = "20261128_ver334";
+const CACHE_NAME = "rice-karte-20261202-335";
+const APP_VERSION = "20261202_ver335";
 const CACHE_PREFIX = "rice-karte-";
 const RETAINED_APP_CACHES = 2;
 
@@ -45,6 +45,7 @@ const APP_SHELL = [
   `./assets/css/review-outlook-watercolor.css?v=${APP_VERSION}`,
   `./assets/css/management-watercolor.css?v=${APP_VERSION}`,
   `./assets/css/recipes-watercolor.css?v=${APP_VERSION}`,
+  `./assets/css/tractor-watercolor.css?v=${APP_VERSION}`,
   "./assets/images/recipes/recipe-detail-watercolor-approved.png",
   "./assets/images/management/management-watercolor-approved.png",
   `./assets/css/annual-pop.css?v=${APP_VERSION}`,

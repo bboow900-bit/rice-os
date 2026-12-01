@@ -436,3 +436,31 @@
   padding: 12px;
   border: 0;
 }
+/* Keep the approved maintenance illustration beside every view heading. */
+#screen-machines .machine-head { display: flex; flex-direction: row; flex-wrap: wrap; text-align: left; align-items: center; }
+#screen-machines .machine-head > div { flex: 1 1 200px; }
+#screen-machines .machine-head > button { position: static; transform: none; flex: 0 0 auto; width: auto; min-height:44px; }
+#screen-machines .machine-head > :is([data-machine-exit],[data-machine-back],[data-machine-detail-back]) { display: none; }
+#screen-machines .machine-head > button[data-machine-add] { flex-basis: 100%; }
+#screen-machines .machine-head h2 { width: auto; text-align: left; font: 700 19px/1.5 "Yu Mincho", "Hiragino Mincho ProN", serif; }
+#screen-machines .machine-head > div {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 55px;
+  padding-right: 77px;
+}
+#screen-machines .machine-head > div::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 65px;
+  height: 51px;
+  pointer-events: none;
+  background: url("../images/management/management-watercolor-approved.png") no-repeat -165.6px -257px / 319.32px 638.64px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse at center, #000 60%, transparent 100%);
+}
+#screen-machines .machine-head h2 { overflow-wrap: anywhere; }

@@ -1,11 +1,19 @@
-#screen-seeder-settings { color: #214a35; background: #f3faf6; }
+#screen-seeder-settings { --ss-serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; color: #294b36; background: #fffefb; font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; letter-spacing: 0; }
 #screen-seeder-settings #seederSettingsRoot { max-width: 760px; margin: 0 auto; padding-bottom: 90px; }
 #screen-seeder-settings .ss-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 20px; }
-#screen-seeder-settings .ss-header > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
-#screen-seeder-settings .ss-header img { width: 40px; height: 40px; object-fit: contain; }
-#screen-seeder-settings h1 { margin: 0; color: #214a35; font-size: 22px; line-height: 1.4; letter-spacing: 0; }
+#screen-seeder-settings .ss-header > div { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+#screen-seeder-settings .ss-header-art { display: block; flex: 0 0 65px; width: 65px; height: 51px; background: url("../images/management/management-watercolor-approved.png") no-repeat -7.92px -257px / 319.32px 638.64px; -webkit-mask-image: radial-gradient(ellipse at center, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse at center, #000 60%, transparent 100%); }
+#screen-seeder-settings h1 { margin: 0; color: #294b36; font: 700 24px/1.5 var(--ss-serif); letter-spacing: 0; }
 #screen-seeder-settings h2 { margin: 0 0 14px; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
 #screen-seeder-settings h3 { margin: 0 0 12px; font-size: 14px; }
+#screen-seeder-settings .ss-header { min-height: 64px; padding-bottom: 12px; border-bottom: 1px solid #cbd8c5; }
+#screen-seeder-settings h2 { font-family: var(--ss-serif); font-size: 22px; }
+#screen-seeder-settings h3 { border-left: 3px solid #cba841; padding-left: 9px; font: 700 18px/1.5 var(--ss-serif); }
+#screen-seeder-settings .ss-detail-title { padding-bottom: 14px; border-bottom: 1px solid #cbd8c5; }
+#screen-seeder-settings .ss-list .ss-row-quantity { color: #805e18; font-family: var(--ss-serif); font-size: 19px; }
+#screen-seeder-settings .ss-detail dl > div { align-items: baseline; }
+#screen-seeder-settings .ss-detail dl dd { font-size: 17px; color: #294b36; }
+#screen-seeder-settings .ss-detail dl > div:has(dt) dd { font-family: var(--ss-serif); }
 #screen-seeder-settings .ss-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 18px; }
 #screen-seeder-settings .primary, #screen-seeder-settings .secondary { min-height: 44px; border-radius: 8px; font-size: 13px; line-height: 1.5; padding: 8px 10px; }
 #screen-seeder-settings .ss-text-button { min-height: 44px; padding: 8px 10px; border: 0; background: transparent; color: #286a44; font: inherit; font-size: 13px; font-weight: 700; }
@@ -49,3 +57,6 @@
   #screen-seeder-settings .ss-form-grid { grid-template-columns: minmax(0, 1fr); }
   #screen-seeder-settings .ss-presets .secondary { padding-inline: 5px; font-size: 12px; }
 }
+html:has(#appBackButton) body[data-season-theme]:has(#screen-seeder-settings.active) .app-header { background: #fffefb !important; color: #294b36; border-bottom: 1px solid #cbd8c5; box-shadow: none; }
+body:has(#screen-seeder-settings.active) .app-header h1 { color: #294b36; font: 700 19px/1.5 "Yu Mincho", "Hiragino Mincho ProN", serif; }
+body:has(#screen-seeder-settings.active) #saveStatus:not([data-save-state="error"]) { color: #294b36; border-color: #cbd8c5; }

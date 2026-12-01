@@ -1,19 +1,25 @@
 /* Standalone herbicide master; annual review styling remains unchanged. */
-#screen-herbicide { color: #234b36; }
+html:has(#appBackButton) body[data-season-theme]:has(#screen-herbicide.active) .app-header { background:#fffefb !important; color:#294b36; border-bottom:1px solid #cbd8c5; box-shadow:none; }
+body:has(#screen-herbicide.active) .app-header h1 { color:#294b36; font:700 19px/1.5 "Yu Mincho","Hiragino Mincho ProN",serif; }
+body:has(#screen-herbicide.active) #saveStatus:not([data-save-state="error"]) { color:#294b36; border-color:#cbd8c5; }
+#screen-herbicide { --hm-serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif; color:#294b36; font-family:"Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; letter-spacing:0; }
 #screen-herbicide #herbicideManagementContent { width: 100%; max-width: 760px; margin: 0 auto; padding-bottom: 90px; }
-#screen-herbicide .hm-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 18px; }
-#screen-herbicide .hm-header h1 { margin: 0; font-size: 22px; line-height: 1.4; letter-spacing: 0; }
+#screen-herbicide .hm-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 18px; min-height:64px; padding-bottom:12px; border-bottom:1px solid #cbd8c5; }
+#screen-herbicide .hm-header > div { flex:1; min-width:0; position:relative; min-height:51px; padding-right:77px; }
+#screen-herbicide .hm-header > div::after { content:""; position:absolute; top:0; right:0; width:65px; height:51px; background:url("../images/management/management-watercolor-approved.png") no-repeat -165.6px -413px / 319.32px 638.64px; -webkit-mask-image:radial-gradient(ellipse at center,#000 60%,transparent 100%); mask-image:radial-gradient(ellipse at center,#000 60%,transparent 100%); }
+#screen-herbicide .hm-header h1 { margin: 0; font:700 24px/1.5 var(--hm-serif); letter-spacing: 0; overflow-wrap:anywhere; }
 #screen-herbicide .hm-header p { margin: 3px 0 0; color: #627269; font-size: 12px; }
-#screen-herbicide h2 { margin: 0 0 12px; color: #264e38; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
-#screen-herbicide h3 { margin: 20px 0 10px; font-size: 15px; }
+#screen-herbicide h2 { margin: 0 0 12px; color: #264e38; font:700 22px/1.5 var(--hm-serif); overflow-wrap: anywhere; }
+#screen-herbicide h3 { margin: 20px 0 10px; padding-left:9px; border-left:3px solid #cba841; font:700 18px/1.5 var(--hm-serif); }
 #screen-herbicide .hm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
 #screen-herbicide .hm-actions > button { min-height: 44px; }
+#screen-herbicide [data-h-add-step] { min-height:44px; }
 #screen-herbicide .primary, #screen-herbicide .secondary { border-radius: 8px; font-size: 13px; line-height: 1.5; }
 #screen-herbicide .hm-text-button { min-height: 44px; padding: 6px 10px; border: 0; border-radius: 0; background: transparent; color: #286943; font: inherit; font-size: 13px; font-weight: 700; }
 #screen-herbicide .hm-danger { color: #a34236; }
 #screen-herbicide .herbicide-program-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 10px 0; border: 0; border-bottom: 1px solid #dce7df; border-radius: 0; background: transparent; }
 #screen-herbicide .hm-program-open { display: block; flex: 1; min-width: 0; min-height: 60px; padding: 7px 0; border: 0; background: transparent; color: #254c36; font: inherit; text-align: left; }
-#screen-herbicide .hm-program-open b { display: block; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+#screen-herbicide .hm-program-open b { display: block; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
 #screen-herbicide .hm-program-open small { display: block; margin-top: 4px; color: #627269; font-size: 11px; line-height: 1.6; }
 #screen-herbicide .hm-row-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: end; gap: 0; }
 #screen-herbicide .hm-row-actions button { padding-inline: 7px; }
@@ -32,7 +38,9 @@
 #screen-herbicide .hm-label-note { margin: 20px 0 0; padding-top: 12px; border-top: 1px solid #e0e9e2; color: #687369; font-size: 11px; line-height: 1.8; }
 #screen-herbicide .hm-detail-heading p { margin: 0 0 18px; color: #627269; font-size: 12px; }
 #screen-herbicide .herbicide-steps { display: grid; gap: 0; margin: 0 0 20px; padding-left: 23px; }
-#screen-herbicide .herbicide-steps > li { padding: 10px 0; border: 0; border-bottom: 1px solid #e1e9e3; border-radius: 0; background: transparent; overflow-wrap: anywhere; }
+#screen-herbicide .herbicide-steps > li { padding: 16px 0; border: 0; border-bottom: 1px solid #cbd8c5; border-radius: 0; background: transparent; overflow-wrap: anywhere; }
+#screen-herbicide .herbicide-steps > li::marker { color:#805e18; font:700 20px Georgia,serif; }
+#screen-herbicide .herbicide-steps > li > b { font-size:16px; line-height:1.6; }
 #screen-herbicide dl { display: grid; gap: 7px; margin: 10px 0 0; }
 #screen-herbicide dl > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; }
 #screen-herbicide dt { color: #68776d; font-size: 12px; }

@@ -119,7 +119,7 @@
       updateBackButton();
       return;
     }
-    const ledger = ["materials", "seeder-settings", "recipes", "tractor-settings", "transplanter-settings", "results", "irrigation"].includes(activeScreen) ? screenModule(activeScreen) : null;
+    const ledger = ["machines", "materials", "seeder-settings", "recipes", "tractor-settings", "transplanter-settings", "results", "irrigation"].includes(activeScreen) ? screenModule(activeScreen) : null;
     if (ledger && ledger.canHandleBack && ledger.canHandleBack() && ledger.handleBack()) { updateBackButton(); return; }
     if (ledger && inputOriginScreen && !hasInputChildRoute()) { returnFromInput(); return; }
     if (activeScreen === "shipments" && RiceOS.screens.shipments && RiceOS.screens.shipments.canHandleBack() && RiceOS.screens.shipments.handleBack()) {
@@ -243,6 +243,7 @@
           if (RiceOS.navigation && RiceOS.navigation.clear) RiceOS.navigation.clear();
           const mod = screenModule(activeScreen);
           if (mod && typeof mod.resetNavigation === "function") mod.resetNavigation();
+          updateBackButton();
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
@@ -251,6 +252,8 @@
         if (activeScreen === "outlook" && RiceOS.screens.outlook && RiceOS.screens.outlook.resetNavigation) RiceOS.screens.outlook.resetNavigation();
         if (activeScreen === "machines" && RiceOS.screens.machines && RiceOS.screens.machines.resetNavigation) RiceOS.screens.machines.resetNavigation();
         if (RiceOS.navigation && RiceOS.navigation.clear) RiceOS.navigation.clear();
+        const destination = screenModule(button.dataset.screen);
+        if (destination && typeof destination.resetNavigation === "function") destination.resetNavigation();
         show(button.dataset.screen, { skipHistory: true });
       });
     });

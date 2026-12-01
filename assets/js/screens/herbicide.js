@@ -93,7 +93,7 @@
     if (!force && view === "assignment" && U.$("herbicideAssignmentForm")) return;
     const selected = H.programs().find(p => p.programId === selectedId);
     if (view === "detail" && !selected) view = "list";
-    const heading = `<header class="hm-header"><div><h1>除草体系</h1><p>体系・年度割当</p></div>${view !== "list" ? '<button type="button" class="hm-text-button" data-h-back>戻る</button>' : ""}</header>`;
+    const heading = `<header class="hm-header"><div><h1>除草体系</h1><p>体系・年度割当</p></div></header>`;
     const body = view === "editor" ? '<div id="herbicideProgramEditor"></div>' : view === "detail" ? programDetail(selected) : view === "assignment" ? assignmentView() : `<div class="hm-actions"><button type="button" class="primary" data-h-new>体系を作成</button><button type="button" class="secondary" data-h-assign="">年度・圃場へ割当</button></div><p class="hm-error" role="alert">${esc(error)}</p><div id="herbicideProgramList"></div>`;
     host.innerHTML = `${heading}${body}<p class="hm-label-note">処理区分は使用許可の判定ではありません。使用時期・回数は製品ラベルで確認してください。</p>`;
     const list = U.$("herbicideProgramList");
@@ -180,7 +180,6 @@
         selectedId = el.dataset.hDetail;
         changeView("detail");
       }
-      if (el.hasAttribute("data-h-back")) handleBack();
       if (el.hasAttribute("data-h-assign")) {
         assignmentOrigin = view === "detail" ? "detail" : "list";
         assignmentDraft = { year: U.today().slice(0, 4), programId: el.dataset.hAssign || "", target: "" };

@@ -7,6 +7,7 @@
   let activeBulkGroup = "";
   let activeFieldId = "";
   let fieldView = "list";
+  let settingsReturnView = "detail";
   let fieldSearch = "";
   let fieldGroupFilter = "all";
   let herbicideYear = null;
@@ -1006,7 +1007,7 @@
   function renderFieldSettingsView(field) {
     return `
       <section class="field-hub-settings" data-field-master-id="${U.attr(field.fieldId)}">
-        <div class="field-hub-detail-head"><button type="button" class="field-hub-back" data-field-view="detail" aria-label="圃場詳細へ戻る">‹</button><div><span>圃場設定</span><h3>${U.escapeHTML(field.name)}</h3><small>この圃場の固定情報を編集</small></div></div>
+        <div class="field-hub-detail-head"><button type="button" class="field-hub-back" data-field-settings-back aria-label="前の画面へ戻る">‹</button><div><span>圃場設定</span><h3>${U.escapeHTML(field.name)}</h3><small>この圃場の固定情報を編集</small></div></div>
         <details class="form-section" open><summary>基本情報</summary><div class="form-grid dense inline-grid">${input(field, "name", "圃場名")}${input(field, "district", "地区")}<label>品種<select data-field-id="${U.attr(field.fieldId)}" data-field-field="varietyId">${varietyOptions(field.varietyId)}</select></label>${input(field, "areaA", "面積(a)", "number")}<label>状態<select data-field-id="${U.attr(field.fieldId)}" data-field-field="status">${statusOptions(field.status)}</select></label>${input(field, "sortOrder", "表示順", "number")}</div></details>
         <details class="form-section"><summary>栽培条件・圃場カルテ</summary><div class="form-grid dense inline-grid"><label>土質<select data-field-id="${U.attr(field.fieldId)}" data-field-field="soilType">${optionTags(SOIL_TYPES, field.soilType)}</select></label><label>水持ち<select data-field-id="${U.attr(field.fieldId)}" data-field-field="waterHolding">${optionTags(WATER_LEVELS, field.waterHolding)}</select></label>${arrayInput(field, "fieldFeatures", "圃場特徴", FEATURES)}${input(field, "targetCrackCm", "目標ひび割れ幅(cm)")}${input(field, "targetSinkCm", "目標沈み込み(cm)")}</div></details>
         <details class="form-section"><summary>苗箱・田植機の設定</summary><div class="form-grid dense inline-grid">${input(field, "seedlingBoxes", "実使用苗箱数", "number")}<label>栽培レシピ（品種）<select data-field-id="${U.attr(field.fieldId)}" data-field-field="varietyId">${varietyOptions(field.varietyId)}</select></label></div><p class="hint-text">株間・坪あたり株数・基肥などの共通設定は、選択した栽培レシピを参照します。</p></details>
@@ -1051,7 +1052,7 @@
 
   function handleBack() {
     if (fieldView === "settings") {
-      fieldView = "detail";
+      fieldView = settingsReturnView;
       render();
       return true;
     }
@@ -1100,6 +1101,7 @@
     });
 
     U.$("fieldList").addEventListener("click", (event) => {
+      if (event.target.closest("[data-field-settings-back]")) { handleBack(); return; }
       const editButton = event.target.closest("[data-field-edit]");
       if (editButton) {
         const id = editButton.dataset.fieldEdit;
@@ -1117,6 +1119,7 @@
           RiceOS.app.back();
           return;
         }
+        if (viewButton.dataset.fieldView === "settings") settingsReturnView = fieldView;
         fieldView = viewButton.dataset.fieldView || "list";
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1273,6 +1276,7 @@
 
   function openField(fieldId, mode) {
     if (!state.field(fieldId)) return;
+    if (mode === "settings") settingsReturnView = fieldView === "settings" ? settingsReturnView : fieldView;
     activeFieldId = fieldId;
     fieldView = mode === "settings" ? "settings" : "detail";
     render();

@@ -6,6 +6,14 @@
   const state = RiceOS.state;
   const C = RiceOS.schema;
   let view = { mode: "list", machineId: "", maintenanceId: "", item: "", originScreen: "" };
+  let formBaseline = "";
+  function formState() {
+    const form = root()?.querySelector("form");
+    return form ? JSON.stringify([...new FormData(form).entries()]) : "";
+  }
+  function canLeave() {
+    return !formState() || formState() === formBaseline || confirm("入力中の変更を取り消して戻りますか？");
+  }
 
   const TEMPLATE_ITEMS = {
     "コンバイン": ["エンジンオイル", "冷却水", "刈刃", "こぎ胴・脱こく部", "チェーン・ベルト", "クローラー・走行部", "収穫後清掃・保管"],
@@ -92,6 +100,7 @@
     else if (view.mode === "machine-form") renderMachineForm();
     else if (view.mode === "maintenance-form") renderMaintenanceForm();
     else renderList();
+    formBaseline = formState();
   }
 
   function open(machineId) { view = { ...view, mode: "detail", machineId, maintenanceId: "", item: "" }; render(); RiceOS.app && RiceOS.app.syncBackButton(); }
@@ -107,7 +116,17 @@
     };
   }
   function canHandleBack() { return view.mode !== "list" || Boolean(view.originScreen); }
-  function handleBack() { if (view.mode === "maintenance-form") { view.mode = "detail"; view.maintenanceId = ""; view.item = ""; } else if (view.mode !== "list") { view.mode = "list"; view.machineId = ""; view.maintenanceId = ""; view.item = ""; } else if (view.originScreen) { const origin = view.originScreen; resetNavigation(); RiceOS.app.show(origin); return true; } else return false; render(); RiceOS.app && RiceOS.app.syncBackButton(); return true; }
+  function handleBack() {
+    if (!canLeave()) return true;
+    if (view.mode === "maintenance-form" || view.mode === "machine-form" && view.machineId) {
+      view.mode = "detail"; view.maintenanceId = ""; view.item = "";
+    } else if (view.mode !== "list") {
+      view.mode = "list"; view.machineId = ""; view.maintenanceId = ""; view.item = "";
+    } else if (view.originScreen) {
+      const origin = view.originScreen; resetNavigation(); RiceOS.app.show(origin); return true;
+    } else return false;
+    render(); RiceOS.app && RiceOS.app.syncBackButton(); return true;
+  }
 
   function bind() {
     document.addEventListener("click", (event) => {
@@ -118,9 +137,9 @@
       const edit = event.target.closest("[data-machine-edit]");
       if (edit) { view.mode = "machine-form"; view.machineId = edit.dataset.machineEdit; render(); return; }
       const detailBack = event.target.closest("[data-machine-detail-back]");
-      if (detailBack) { view.mode = "detail"; view.maintenanceId = ""; view.item = ""; render(); return; }
+      if (detailBack) { handleBack(); return; }
       const back = event.target.closest("[data-machine-back]");
-      if (back) { resetNavigation(false); render(); RiceOS.app && RiceOS.app.syncBackButton(); return; }
+      if (back) { handleBack(); return; }
       const exit = event.target.closest("[data-machine-exit]");
       if (exit) { handleBack(); return; }
       const maintenance = event.target.closest("[data-maintenance-add]");
@@ -150,5 +169,5 @@
   }
 
   RiceOS.screens = RiceOS.screens || {};
-  RiceOS.screens.machines = { render, bind, open, enter, resetNavigation, canHandleBack, handleBack };
+  RiceOS.screens.machines = { render, bind, open, enter, resetNavigation, canHandleBack, handleBack, canLeave };
 })();

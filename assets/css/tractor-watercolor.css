@@ -1,0 +1,101 @@
+html:has(#appBackButton) body[data-season-theme]:has(:is(#screen-tractor-settings,#screen-transplanter-settings).active) .app-header {
+  background: #fffefb !important;
+  color: #294b36;
+  border-bottom: 1px solid #cbd8c5;
+  box-shadow: none;
+}
+body:has(:is(#screen-tractor-settings,#screen-transplanter-settings).active) .app-header h1 { color: #294b36; font: 700 19px/1.5 "Yu Mincho", "Hiragino Mincho ProN", serif; }
+body:has(:is(#screen-tractor-settings,#screen-transplanter-settings).active) .app-header #saveStatus:not([data-save-state="error"]) { color: #294b36; border-color: #cbd8c5; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) {
+  --tractor-rule: #cbd8c5;
+  --tractor-ink: #294b36;
+  --tractor-muted: #647665;
+  --tractor-serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --tractor-gothic: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  color: var(--tractor-ink);
+  font-family: var(--tractor-gothic);
+  letter-spacing: 0;
+}
+:is(#screen-tractor-settings,#screen-transplanter-settings) :is(#tractorSettingsContent,#transplanterSettingsContent) { background: #fffefb; padding-top: 8px; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .screen-head { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; min-height: 64px; text-align: left; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--tractor-rule); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .screen-head h2 { flex: 1; width: auto; min-width: 0; margin: 0; text-align: left; font: 700 24px/1.5 var(--tractor-serif); overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .screen-head::after {
+  content: "";
+  display: block;
+  flex: 0 0 65px;
+  width: 65px;
+  height: 51px;
+  background: url("../images/management/management-watercolor-approved.png") no-repeat -7.92px -198px / 319.32px 638.64px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse at center, #000 60%, transparent 100%);
+}
+:is(#screen-tractor-settings,#screen-transplanter-settings) :is(button,input,select,textarea) { min-height: 44px; border-radius: 6px; box-shadow: none; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) button { font: 700 14px/1.5 var(--tractor-gothic); white-space: normal; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) :is(input,select,textarea) { width: 100%; min-width: 0; font-size: 16px; border: 1px solid var(--tractor-rule); background: #fff; color: var(--tractor-ink); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--tractor-rule); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-toolbar label { font-size: 13px; line-height: 1.7; color: var(--tractor-muted); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-toolbar label:first-child { grid-column: 1 / -1; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-toolbar label:nth-child(2) { grid-column: 1 / -1; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-profile {
+  padding: 14px 12px;
+  border: 1px solid var(--tractor-rule);
+  border-left: 3px solid #b7c698;
+  border-radius: 8px;
+  background: #fffefb;
+  box-shadow: none;
+}
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-profile h3 { font: 700 19px/1.5 var(--tractor-serif); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-profile > p { font-size: 13px; color: var(--tractor-muted); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-preview { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 10px 0; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-preview > div { min-width: 0; padding: 6px 0; border-bottom: 1px solid var(--tractor-rule); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-preview dt { font-size: 12px; color: var(--tractor-muted); line-height: 1.6; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-preview dd { margin: 4px 0 0; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) :is(.tractor-profile-preview,.tractor-reference-values) dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px; min-width: 0; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) :is(.tractor-profile-preview,.tractor-reference-values) strong { font: 700 25px/1.35 Georgia,"Yu Mincho",serif; color: #805e18; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) :is(.tractor-profile-preview,.tractor-reference-values) b { font-size: 16px; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) :is(.tractor-profile-preview,.tractor-reference-values) small { font-size: 12px; color: var(--tractor-muted); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-profile > [data-ts-open] { width: 100%; margin-top: 10px; border: 1px solid var(--tractor-rule); background: #f0f4e9; color: var(--tractor-ink); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-actions { gap: 8px; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-actions button { padding: 8px; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .profile-ledger-detail { min-width: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .profile-ledger-detail > .ts-actions { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 0 0 18px; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-heading { padding-bottom: 18px; border-bottom: 1px solid var(--tractor-rule); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-heading > small { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; background: #eef3e4; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-heading h3 { margin: 10px 0 6px; font: 700 24px/1.5 var(--tractor-serif); overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-heading p { margin: 0; font-size: 13px; color: var(--tractor-muted); overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-section { padding: 16px 0; border-bottom: 1px solid var(--tractor-rule); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-section h4 { margin: 0 0 10px; padding-left: 9px; border-left: 3px solid #cba841; font: 700 19px/1.5 var(--tractor-serif); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-section p { margin: 0; font-size: 14px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-values { margin: 0; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-values > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #e1e8da; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-values dt { min-width: 0; color: var(--tractor-muted); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-values dd { margin: 0; justify-content: flex-end; text-align: right; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-extra-settings { margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--tractor-rule); border-radius: 0; background: transparent; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-extra-settings > summary { min-height: 48px; padding: 12px 0; font: 700 17px/1.6 var(--tractor-serif); cursor: pointer; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-unset { font-size: 13px; color: var(--tractor-muted); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-form { padding: 16px 0; background: transparent; border-color: var(--tractor-rule); box-shadow: none; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-form h3 { font: 700 21px/1.5 var(--tractor-serif); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-form label { min-width: 0; font-size: 14px; line-height: 1.7; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-form > p { font-size: 13px; color: var(--tractor-muted); overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-fields { grid-template-columns: minmax(0,1fr); gap: 12px; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-details { margin: 8px 0; padding: 0; border: 0; border-bottom: 1px solid var(--tractor-rule); background: transparent; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-details > summary { min-height: 44px; padding: 10px 0; font-size: 14px; line-height: 1.7; cursor: pointer; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) summary:focus-visible,
+:is(#screen-tractor-settings,#screen-transplanter-settings) button:focus-visible { outline: 2px solid #47744f; outline-offset: 2px; }
+@media (min-width:800px) {
+  :is(#screen-tractor-settings,#screen-transplanter-settings) :is(#tractorSettingsContent,#transplanterSettingsContent) { max-width: 760px; margin: 0 auto; }
+  :is(#screen-tractor-settings,#screen-transplanter-settings) .ts-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  :is(#screen-tractor-settings,#screen-transplanter-settings) .ts-toolbar label:first-child,
+  :is(#screen-tractor-settings,#screen-transplanter-settings) .ts-toolbar label:nth-child(2) { grid-column: auto; }
+}
+#screen-transplanter-settings .screen-head::after { background-position: -165.6px -198px; }
+#screen-transplanter-settings .ts-toolbar > label:nth-child(n) { grid-column: 1 / -1; }
+#screen-transplanter-settings .ts-profile > [data-tps-open] { width: 100%; margin-top: 10px; border: 1px solid var(--tractor-rule); background: #f0f4e9; color: var(--tractor-ink); }
+#screen-transplanter-settings .ts-details > p { margin: 10px 0; font-size: 13px; line-height: 1.7; }
+#screen-transplanter-settings .tractor-profile-heading p + p { margin-top: 4px; }
+#screen-transplanter-settings .tractor-reference-values b.planting-setting-value { font: 700 23px/1.5 var(--tractor-serif); color: #805e18; }
+#screen-transplanter-settings .tractor-profile-preview b.planting-setting-value { font: 700 20px/1.5 var(--tractor-serif); color: #805e18; }
+@media (min-width:800px) {
+  #screen-transplanter-settings .ts-toolbar { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #screen-transplanter-settings .ts-toolbar > label:nth-child(n) { grid-column: auto; }
+}

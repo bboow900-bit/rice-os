@@ -18,6 +18,21 @@
   function machines() { return state.machines({includeRetired:true}).filter(row => row.category === "田植機"); }
   function machineName(id) { const row = state.machine(id); return row ? [row.maker,row.name,row.model].filter(Boolean).join(" / ") : id ? "保存済みの機械（削除済み）" : "機械未指定"; }
   function varietyName(id) { return state.variety(id)?.name || "保存済みの品種（削除済み）"; }
+  function registeredFields(row) { return definitions().filter(field => row.settings[field.key] !== "" && row.settings[field.key] != null); }
+  function settingValue(row, field) {
+    const value = String(row.settings[field.key]);
+    return `${field.type === "number" && /^\d+(?:\.\d+)?$/.test(value) ? `<strong>${esc(value.replace(/^\d+/, digits => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",")))}</strong>` : `<b${commonKeys.has(field.key) && field.key !== "transplanterSetting" ? ' class="planting-setting-value"' : ""}>${esc(value)}</b>`}${field.unit ? `<small>${esc(field.unit)}</small>` : ""}`;
+  }
+  function settingRows(row, detailed) {
+    const fields = registeredFields(row).filter(field => detailed ? !commonKeys.has(field.key) : commonKeys.has(field.key));
+    return fields.length ? `<dl class="tractor-reference-values">${fields.map(field => `<div><dt>${esc(field.label)}</dt><dd>${settingValue(row,field)}</dd></div>`).join("")}</dl>` : '<p class="tractor-unset">設定値は未登録</p>';
+  }
+  function settingsPreview(row) {
+    const registered = registeredFields(row);
+    const primary = ["plantSpacing","plantsPerTsubo","seedlingBoxesPer10a"].map(key=>registered.find(field=>field.key===key)).filter(Boolean);
+    const fields = [...primary,...registered.filter(field=>!primary.includes(field))].slice(0,3);
+    return fields.length ? `<dl class="tractor-profile-preview">${fields.map(field=>`<div><dt>${esc(field.label)}</dt><dd>${settingValue(row,field)}</dd></div>`).join("")}</dl>` : '<p class="tractor-unset">設定値は未登録</p>';
+  }
   function readDraft() {
     const form = U.$("transplanterProfileForm"); if (!form || !draft) return;
     Object.assign(draft,{name:form.elements.namedItem("name").value,intent:form.elements.namedItem("intent").value,memo:form.elements.namedItem("memo").value,settings:readSettings(form)});
@@ -56,15 +71,15 @@
     if (toolbar) toolbar.hidden=Boolean(draft || machineOpen || row);
     root.querySelectorAll(":scope > details.ts-details").forEach(el=>{el.hidden=Boolean(draft || machineOpen || row);});
     if (!draft && !machineOpen && row) {
-      root.insertAdjacentHTML("beforeend",`<section class="profile-ledger-detail"><div class="ts-actions"><button type="button" class="secondary" data-tps-list>一覧へ</button><button type="button" class="primary" data-tps-edit="${U.attr(row.profileId)}">編集</button><button type="button" class="secondary" data-tps-copy="${U.attr(row.profileId)}">複製</button><button type="button" class="danger" data-tps-delete="${U.attr(row.profileId)}">削除</button></div><h3>${esc(row.name)}</h3><p>${esc(row.cropYear)}年産 / ${esc(varietyName(row.varietyId))} / ${esc(machineName(row.machineId))}</p><dl>${definitions().filter(field=>row.settings[field.key]!=="" && row.settings[field.key]!=null).map(field=>`<div><dt>${esc(field.label)}</dt><dd>${esc(row.settings[field.key])}${esc(field.unit)}</dd></div>`).join("")}</dl><p>${esc(row.intent || "")}</p><p>${esc(row.memo || "")}</p></section>`);
+      root.insertAdjacentHTML("beforeend",`<section class="profile-ledger-detail"><div class="ts-actions"><button type="button" class="secondary" data-tps-list>一覧へ</button><button type="button" class="primary" data-tps-edit="${U.attr(row.profileId)}">編集</button><button type="button" class="secondary" data-tps-copy="${U.attr(row.profileId)}">複製</button><button type="button" class="danger" data-tps-delete="${U.attr(row.profileId)}">削除</button></div><header class="tractor-profile-heading"><small>${esc(row.cropYear)}年産</small><h3>${esc(row.name)}</h3><p>${esc(varietyName(row.varietyId))}</p><p>${esc(machineName(row.machineId))}</p></header><section class="tractor-reference-section"><h4>植え付けの設定</h4>${settingRows(row,false)}</section><details class="tractor-extra-settings"><summary>詳細設定・施肥</summary>${settingRows(row,true)}</details>${row.intent ? `<section class="tractor-reference-section"><h4>設定の意図・条件</h4><p>${esc(row.intent)}</p></section>` : ""}<section class="tractor-reference-section"><h4>メモ</h4><p>${esc(row.memo || "メモはまだありません。")}</p></section></section>`);
     } else if (!draft && !machineOpen && list) {
-      list.querySelectorAll("[data-tps-profile]").forEach(article=>{article.querySelector("details")?.remove();article.insertAdjacentHTML("beforeend",`<button type="button" class="secondary" data-tps-open="${U.attr(article.dataset.tpsProfile)}">詳細を見る ›</button>`);});
+      list.querySelectorAll("[data-tps-profile]").forEach(article=>{article.querySelector("details")?.remove();const profile=profiles().find(item=>item.profileId===article.dataset.tpsProfile);if(profile)article.querySelector("h3").insertAdjacentHTML("afterend",settingsPreview(profile));article.insertAdjacentHTML("beforeend",`<button type="button" class="secondary" data-tps-open="${U.attr(article.dataset.tpsProfile)}">詳細を見る ›</button>`);});
     }
     if (R.app && R.app.syncBackButton) R.app.syncBackButton();
   }
   function handleBack() {
-    if (draft) {readDraft();if (!confirm("入力中の設定を取り消して戻りますか？")) return true;draft=null;error="";render();return true;}
     if (machineOpen) {if (Object.values(machineDraft).some(Boolean) && !confirm("機械登録の入力を取り消しますか？")) return true;machineOpen=false;render();return true;}
+    if (draft) {readDraft();if (!confirm("入力中の設定を取り消して戻りますか？")) return true;draft=null;error="";render();return true;}
     if (detailId) {detailId="";render();return true;}
     return false;
   }
@@ -77,8 +92,6 @@
       const button = event.target.closest("button"); if (!button) return;
       if (button.hasAttribute("data-tps-open")) {detailId=button.dataset.tpsOpen;render();return;}
       if (button.hasAttribute("data-tps-list")) {detailId="";render();return;}
-      if (["data-tps-new","data-tps-copy","data-tps-copy-previous","data-tps-import"].some(attr=>button.hasAttribute(attr))) detailId="";
-      if (button.hasAttribute("data-tps-edit")) detailId=button.dataset.tpsEdit;
       if (button.hasAttribute("data-tps-new")) replaceDraft({cropYear,machineId,varietyId,name:"",settings:{},intent:"",memo:""});
       if (button.hasAttribute("data-tps-cancel")) { draft = null; error = ""; render(); }
       if (button.hasAttribute("data-tps-add-machine")) { readDraft(); machineOpen = true; render(); }

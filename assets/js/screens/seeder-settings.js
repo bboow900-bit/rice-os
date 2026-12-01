@@ -71,7 +71,7 @@
     try {
       const rows = profiles(), selected = rows.find(row => row.profileId === selectedId);
       if (view === "detail" && !selected) view = "list";
-      root.innerHTML = `<header class="ss-header"><div><img src="assets/images/light-icons/seedling-tray.png" alt="" aria-hidden="true"><h1>播種機設定</h1></div>${view !== "list" ? '<button type="button" class="ss-text-button" data-ss-back>戻る</button>' : ""}</header>${view === "editor" ? editor() : view === "detail" ? detail(selected) : list(rows)}`;
+      root.innerHTML = `<header class="ss-header"><div><h1>播種機設定</h1><span class="ss-header-art" aria-hidden="true"></span></div></header>${view === "editor" ? editor() : view === "detail" ? detail(selected) : list(rows)}`;
     } catch (failure) { root.innerHTML = `<header class="ss-header"><h1>播種機設定</h1></header><p class="ss-error" role="alert">${esc(failure.message)}</p>`; }
   }
   function cancel() { draft = null; move(editorOrigin === "detail" && profiles().some(row => row.profileId === selectedId) ? "detail" : "list"); }
