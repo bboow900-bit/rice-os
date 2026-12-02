@@ -221,12 +221,27 @@
     const d = R.materialPurchases.deliverySummary(row);
     return `${d.pending > 0 ? `未納品 ${stockNumber(d.pending)} ${row.unit}` : d.cancelled > 0 ? "注文残なし" : "納品済み"}${d.cancelled > 0 ? ` / 注文取消 ${stockNumber(d.cancelled)} ${row.unit}` : ""} / 納品予定：${row.expectedDeliveryDate || "未定"}`;
   }
-  function statusBadge(m) {
-    const stock = R.materialStock.summary(m.materialId);
-    const pendingRows = R.materialPurchases.records(m.materialId).filter(row => row.deliveryMode === "manual" && R.materialPurchases.deliverySummary(row).pending > 0);
-    const pending = pendingRows.length > 0;
-    const uncertain = stock.quantity === null || stock.quantity < 0 || pendingRows.some(row => purchasePendingInStockUnit(row,m) === null);
-    return `<span class="mi-badges">${uncertain ? '<small class="mi-badge warning">確認が必要</small>' : `<small class="mi-badge">${stock.quantity > 0 ? "在庫あり" : "在庫なし"}</small>`}${pending ? '<small class="mi-badge water">納品待ち</small>' : ""}</span>`;
+  function catalogPending(m) {
+    const rows = R.materialPurchases.records(m.materialId).filter(row => row.deliveryMode === "manual" && R.materialPurchases.deliverySummary(row).pending > 0);
+    if (!rows.length) return "";
+    const values = rows.map(row => purchasePendingInStockUnit(row,m));
+    const comparable = values.every(value => value !== null);
+    const quantity = comparable ? R.materialPurchases.quantitySum(values) : null;
+    return `<small class="ml-catalog-pending">納品待ち${quantity !== null ? ` ${U.escapeHTML(stockNumber(quantity))}${U.escapeHTML(m.unit || "")}` : "（単位確認）"}</small>`;
+  }
+  function catalogRow(m) {
+    const stock = R.materialStock.summary(m.materialId), known = stock.quantity !== null;
+    const quantity = known ? stockNumber(stock.quantity) : stock.stocktake ? "集計保留" : "未登録";
+    const length = String(quantity).length, size = length <= 3 ? 38 : length <= 5 ? 28 : length <= 8 ? 20 : length <= 12 ? 15 : length <= 21 ? 12 : 10;
+    const warning = known && stock.quantity < 0 || stock.warnings.some(row => row.code !== "no_stocktake");
+    return `<article class="ml-row ml-catalog-row${known && length > 8 ? " has-long-stock" : ""}" data-material-row="${U.attr(m.materialId)}"><button type="button" class="ml-open ml-catalog-open" data-material-open="${U.attr(m.materialId)}"><span class="ml-catalog-copy"><b title="${U.attr(m.name || "名称未入力")}">${U.escapeHTML(m.name || "名称未入力")}</b><small>${U.escapeHTML(m.season || "年度未設定")}${m.season ? "年度" : ""}</small>${catalogPending(m)}${warning ? '<small class="ml-catalog-warning">数量の確認が必要</small>' : known && stock.quantity === 0 ? '<small class="ml-catalog-empty">在庫なし</small>' : ""}</span><span class="ml-catalog-stock${known ? stock.quantity === 0 ? " is-zero" : "" : " is-unknown"}" style="--ml-quantity-size:${size}px"><small>現在庫</small><span><strong>${U.escapeHTML(quantity)}</strong>${known ? `<small>${U.escapeHTML(stock.unit || "")}</small>` : ""}</span></span><span class="ml-catalog-chevron" aria-hidden="true">›</span></button></article>`;
+  }
+  function catalogList(rows) {
+    if (!rows.length) return '<p class="empty">条件に合う資材はありません。</p>';
+    const groups = new Map(), label = category => ["培土","マット"].includes(category) ? "育苗資材" : category || "未分類";
+    rows.forEach(row => { const key = label(row.category); if (!groups.has(key)) groups.set(key,[]); groups.get(key).push(row); });
+    const order = [...new Set(S.MATERIAL_CATEGORIES.map(label))];
+    return [...groups].sort(([a],[b]) => (order.includes(a) ? order.indexOf(a) : order.length) - (order.includes(b) ? order.indexOf(b) : order.length)).map(([name,items],index) => `<section class="ml-catalog-group" aria-labelledby="ml-category-${index}"><header><h3 id="ml-category-${index}"><img src="assets/images/light-icons/rice-panicle.png" alt="" aria-hidden="true">${U.escapeHTML(name)}</h3><small>${items.length}品目</small></header>${items.map(catalogRow).join("")}</section>`).join("");
   }
   function previousPurchases(m) {
     const y = Number(year === "all" ? U.today().slice(0,4) : year);
@@ -360,6 +375,10 @@
     const categories = [...new Set([...S.MATERIAL_CATEGORIES,U.$("mCategory").value].filter(Boolean))];
     U.setOptions(U.$("mCategory"),categories,U.$("mCategory").value || "肥料");
     const m = material(materialId), cross = view === "list" && mode !== "materials", pending = cross && mode === "pending";
+    const catalog = view === "list" && !cross;
+    U.$("screen-materials")?.classList?.toggle("ml-catalog-view",catalog);
+    const eyebrow = U.$("screen-materials")?.querySelector?.(".screen-head .eyebrow");
+    if (eyebrow) eyebrow.textContent = catalog ? "共通マスター" : "在庫";
     setHidden(form,view !== "material-edit"); setHidden(list,!["list","material-detail","stock-evidence","cost-summary","plan-list","plan-edit"].includes(view) || cross);
     setHidden(purchases,!(cross || view.startsWith("purchase-") || ["receipt-edit","cancellation-edit"].includes(view)));
     setHidden(stockEditor,view !== "stock-edit");
@@ -369,7 +388,9 @@
     if (view === "list" && host) {
       host.querySelector?.(".ml-modes")?.insertAdjacentHTML("beforeend",`<button type="button" data-material-mode="pending" aria-pressed="${pending}">納品待ち</button>`);
       if (pending) host.insertAdjacentHTML?.("beforeend",`<label class="mi-pending-filter">納品状況<select id="materialPendingStatus">${[["all","すべて"],["waiting","納品待ち"],["partial","一部納品"],["overdue","予定日超過"]].map(([value,label]) => `<option value="${value}"${pendingStatus === value ? " selected" : ""}>${label}</option>`).join("")}</select></label>`);
-      host.insertAdjacentHTML?.("beforeend",'<div class="ml-actions mp-insight-links"><button type="button" class="secondary" data-material-costs="">購入費と使用費</button><button type="button" class="secondary" data-material-preparation>翌年の購入準備</button></div>');
+      const links = '<div class="ml-actions mp-insight-links"><button type="button" class="secondary" data-material-costs="" aria-label="購入費と使用費">購入費用</button><button type="button" class="secondary" data-material-preparation aria-label="翌年の購入準備">翌年の準備</button></div>';
+      if (catalog) host.querySelector?.(".ml-actions")?.insertAdjacentHTML?.("beforeend",links);
+      else host.insertAdjacentHTML?.("beforeend",links);
     }
     if (["cost-summary","plan-list","plan-edit"].includes(view) && host) {
       const heading = host.querySelector?.("h3"), alert = host.querySelector?.('[role="alert"]');
@@ -378,17 +399,13 @@
     }
     if (view === "list" && !cross) {
       const rows = state.data().materials.filter(row => (year === "all" || materialYears(row).includes(year)) && (category === "all" || row.category === category)).slice().sort((a,b) => Number(b.season)-Number(a.season));
-      list.innerHTML = rows.map(row => { const s = R.materialStock.summary(row.materialId); return `<article class="ml-row" data-material-row="${U.attr(row.materialId)}"><button type="button" class="ml-open" data-material-open="${U.attr(row.materialId)}"><b>${U.escapeHTML(row.name || "名称未入力")}</b><small>${U.escapeHTML(row.season)}年度 / ${U.escapeHTML(row.category)}</small><strong>在庫：${U.escapeHTML(s.quantity === null ? s.stocktake ? "集計保留" : "未登録" : `${stockNumber(s.quantity)} ${s.unit}`)}</strong><span aria-hidden="true">›</span></button><button type="button" class="secondary" data-material-purchases="${U.attr(row.materialId)}">購入履歴</button></article>`; }).join("") || '<p class="empty">条件に合う資材はありません。</p>';
+      list.innerHTML = catalogList(rows);
     } else if (view === "material-detail") list.innerHTML = m ? materialDetail(m) : '<p role="alert">この資材は見つかりません。戻って一覧を確認してください。</p>';
     else if (view === "stock-evidence") list.innerHTML = evidenceView(m);
     else if (view === "cost-summary") list.innerHTML = costsView();
     else if (view === "plan-list") list.innerHTML = preparationView();
     else if (view === "plan-edit") list.innerHTML = planForm();
     else list.innerHTML = "";
-    if (view === "list" && !cross) list.querySelectorAll?.("[data-material-row]").forEach(node => {
-      const row = material(node.dataset.materialRow), button = node.querySelector(".ml-open");
-      if (row && button) button.insertAdjacentHTML("beforeend",statusBadge(row) + supplySummary(row,R.materialStock.summary(row.materialId)));
-    });
     if (view === "material-detail" && m) list.querySelectorAll?.(".ms-history-open[data-mp-open]").forEach(node => {
       if (node.closest(".mi-previous")) return;
       const row = R.materialPurchases.records(m.materialId).find(item => item.purchaseId === node.dataset.mpOpen);
