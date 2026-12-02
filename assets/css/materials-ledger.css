@@ -124,12 +124,12 @@ body:has(#screen-materials.active) #saveStatus:not([data-save-state="error"]) { 
 @media(min-width:800px) { #screen-materials { max-width:880px; margin-inline:auto; } }
 
 /* Catalog layout approved in the 2026-12-02 image mockup. */
-#screen-materials.ml-catalog-view > .screen-head { min-height:104px; margin:4px 0 16px; padding-bottom:14px; }
-#screen-materials.ml-catalog-view > .screen-head > div { padding:0; text-align:left; }
-#screen-materials.ml-catalog-view > .screen-head h2 { font-size:36px; line-height:1.5; }
-#screen-materials.ml-catalog-view > .screen-head .eyebrow { margin-bottom:5px; font:700 13px/1.6 var(--ml-serif); }
-#screen-materials.ml-catalog-view > .screen-head .eyebrow::after { content:""; display:inline-block; width:28px; margin-left:12px; border-top:1px solid #bd9b31; vertical-align:middle; }
-#screen-materials.ml-catalog-view > .screen-head::after { flex-basis:112px; width:112px; height:88px; background-size:550px 1100px; background-position:-13.6px -708.7px; }
+#screen-materials > .screen-head { min-height:104px; margin:4px 0 16px; padding-bottom:14px; }
+#screen-materials > .screen-head > div { padding:0; text-align:left; }
+#screen-materials > .screen-head h2 { font-size:36px; line-height:1.5; }
+#screen-materials > .screen-head .eyebrow { margin-bottom:5px; font:700 13px/1.6 var(--ml-serif); }
+#screen-materials > .screen-head .eyebrow::after { content:""; display:inline-block; width:28px; margin-left:12px; border-top:1px solid #bd9b31; vertical-align:middle; }
+#screen-materials > .screen-head::after { flex-basis:112px; width:112px; height:88px; background-size:550px 1100px; background-position:-13.6px -708.7px; }
 #screen-materials.ml-catalog-view #materialsLedgerHost > .ml-heading { display:none; }
 #screen-materials.ml-catalog-view .ml-modes { margin-bottom:14px; padding:3px; gap:0; }
 #screen-materials.ml-catalog-view .ml-modes button { font-size:14px; }
@@ -166,8 +166,106 @@ body:has(#screen-materials.active) #saveStatus:not([data-save-state="error"]) { 
 #screen-materials .ml-catalog-open > .ml-catalog-chevron { font-size:25px; color:#345c3d; }
 #screen-materials .ml-catalog-open:focus-visible { outline:2px solid #47744f; outline-offset:2px; }
 @media(max-width:370px) {
- #screen-materials.ml-catalog-view > .screen-head h2 { font-size:32px; }
- #screen-materials.ml-catalog-view > .screen-head::after { flex-basis:100px; width:100px; }
+ #screen-materials > .screen-head h2 { font-size:32px; }
+ #screen-materials > .screen-head::after { flex-basis:100px; width:100px; }
  #screen-materials .ml-catalog-row .ml-catalog-open { grid-template-columns:minmax(0,1fr) 98px 10px; gap:7px; padding-inline:10px; }
  #screen-materials .ml-catalog-copy > b { font-size:17px; }
 }
+
+/* Every ledger destination shares the approved catalog's reading hierarchy. */
+#screen-materials .ml-modes { margin-bottom:14px; padding:3px; gap:0; }
+#screen-materials .ml-modes button { font-size:14px; }
+#screen-materials .ml-filters { margin:0 0 12px; padding:0; border:0; gap:12px; }
+#screen-materials .ml-filters label { display:grid; gap:7px; color:#294b36; font-size:13px; font-weight:700; }
+#screen-materials .ml-filters select { min-height:44px; padding:8px; border:1px solid #cbd8c5; background:#fffefb; font-size:15px; }
+#screen-materials[data-material-view="list"] #materialsLedgerHost > .ml-actions { display:flex; flex-wrap:nowrap; gap:9px; margin:16px 0 20px; }
+#screen-materials[data-material-view="list"] #materialsLedgerHost > .ml-actions > .primary { flex:0 0 auto; padding:9px 12px; font-size:14px; }
+#screen-materials[data-material-view="list"] .mp-insight-links { flex:1; display:grid; grid-template-columns:1fr 1fr; margin:0; gap:0; }
+#screen-materials[data-material-view="list"] .mp-insight-links button { min-width:0; padding:6px; border:0; border-radius:0; background:transparent; color:#294b36; box-shadow:none; font-size:12px; line-height:1.6; }
+#screen-materials[data-material-view="list"] .mp-insight-links button + button { border-left:1px solid #cbd8c5; }
+#screen-materials #materialsLedgerHost .ml-heading { padding:4px 0 12px; margin:0 0 18px; }
+#screen-materials #materialsLedgerHost .ml-heading h3 { font:700 24px/1.5 var(--ml-serif); }
+#screen-materials :is(.ml-detail,.mp-detail,.mp-form,.ms-form,.mi-evidence,.mp-costs) > h3 { margin:0 0 12px; color:#294b36; font:700 21px/1.5 "Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; }
+#screen-materials :is(.mp-resources,.mp-costs,.mp-preparation-row) > h4 { margin:18px 0 12px; padding-left:9px; border-left:3px solid #b99a37; font:700 20px/1.5 var(--ml-serif); }
+#screen-materials :is(.ml-detail,.mp-detail,.mp-costs,.mi-evidence,.mp-preparation) > p { font-size:13px; line-height:1.75; color:#627365; }
+#screen-materials :is(.ml-detail,.mp-detail) > dl { margin:12px 0 20px; }
+#screen-materials :is(.ml-detail,.mp-detail) dl > div { gap:14px; padding:12px 0; }
+#screen-materials :is(.ml-detail,.mp-detail) dd { font-weight:600; font-size:15px; color:#294b36; }
+#screen-materials .mp-detail .ml-primary-number dd { font:400 25px/1.5 Georgia,var(--ml-serif); color:#94721d; }
+#screen-materials .ms-current { margin:16px 0; padding:16px 0 20px; }
+#screen-materials .ms-number { gap:8px; }
+#screen-materials .ms-number strong { font:400 38px/1.3 Georgia,"Times New Roman",serif; }
+#screen-materials .ms-number small { font-size:12px; color:#647665; }
+#screen-materials .ms-current > .ms-supply { gap:8px; padding:12px 0; }
+#screen-materials .ms-supply b { font-size:17px; line-height:1.6; }
+#screen-materials :is(.ms-section,.material-carte) { margin:8px 0; padding:0; border:0; border-bottom:1px solid #cbd8c5; border-radius:0; background:transparent; box-shadow:none; }
+#screen-materials :is(.ms-section,.material-carte) > summary { min-height:48px; padding:12px 0; font:700 18px/1.6 var(--ml-serif); }
+#screen-materials :is(.ms-history-open,.ms-history-row) { padding:12px 0; line-height:1.7; }
+#screen-materials .ms-history-open b { font-size:15px; font-weight:700; }
+#screen-materials .ms-history-open small { color:#647665; font-size:12px; }
+#screen-materials .ms-history-row > b { color:#294b36; font-size:16px; }
+#screen-materials :is(.mp-form,.ms-form,#materialForm,#materialPlanForm) { margin:12px 0; padding:0 0 20px; border:0; border-radius:0; background:transparent; box-shadow:none; }
+#screen-materials .mp-form { display:grid; gap:16px; }
+#screen-materials #materialPurchaseForm > h3 { display:none; }
+#screen-materials #materialPurchaseForm > p:first-of-type { margin:0 0 16px; font-weight:600; }
+#screen-materials :is(.mp-form,.ms-form,#materialForm,#materialPlanForm) label { display:grid; gap:7px; min-width:0; color:#355842; font:600 14px/1.6 "Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; }
+#screen-materials :is(.mp-form,.ms-form,#materialForm,#materialPlanForm) :is(input,select,textarea) { box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:46px; margin:0; padding:10px 12px; border:1px solid #cbd8c5; border-radius:6px; background:#fffefb; color:#294b36; font-size:16px; line-height:1.6; }
+#screen-materials :is(.mp-form,.ms-form,#materialForm,#materialPlanForm) textarea { min-height:96px; }
+#screen-materials #materialForm .form-section { margin:12px 0; padding:0 0 16px; border:0; border-bottom:1px solid #cbd8c5; border-radius:0; background:transparent; box-shadow:none; }
+#screen-materials #materialForm .form-section > summary { padding:10px 0; font:700 20px/1.5 var(--ml-serif); }
+#screen-materials :is(.mp-grid,.ms-form,#materialPlanForm) { gap:16px; }
+#screen-materials :is(.mp-actions,.form-actions,.ml-actions) { gap:8px; }
+#screen-materials :is(.mp-actions,.form-actions) > button { min-height:46px; padding:10px 14px; font-size:14px; }
+#screen-materials :is(.mp-subtotal,.mi-equation) { padding:12px 14px; border:0; border-left:3px solid #b6c99c; border-radius:0; background:#eef3e7; font-size:15px; line-height:1.8; }
+#screen-materials .mp-history .mp-record { margin:0 0 10px; padding:0; border:1px solid #d9e2d2; border-radius:8px; background:#fffefb; }
+#screen-materials .mp-history .mp-record .ml-open { grid-template-columns:minmax(0,1fr) minmax(92px,35%) 12px; align-items:center; gap:4px 10px; min-height:94px; padding:13px 12px; }
+#screen-materials .mp-history .ml-open > b { font-size:17px; line-height:1.5; }
+#screen-materials .mp-history .ml-open > small { grid-column:1; font-size:12px; line-height:1.6; }
+#screen-materials .mp-history .ml-open > .mp-delivery-status { grid-column:1/-1; grid-row:6; margin-top:6px; padding-top:7px; border-top:1px solid #e1e8da; }
+#screen-materials .mp-history .ml-open > strong { grid-column:2; grid-row:1/6; padding-left:10px; border-left:1px solid #b9cba7; font:400 25px/1.5 Georgia,var(--ml-serif); color:#9a7a20; }
+#screen-materials .mp-history .ml-open > span { grid-column:3; grid-row:1/6; }
+#screen-materials .mp-year-totals > div { padding:12px 0 16px; border:0; border-bottom:1px solid #cbd8c5; background:transparent; }
+#screen-materials .mp-year-totals strong { font:400 30px/1.4 Georgia,var(--ml-serif); overflow-wrap:anywhere; }
+#screen-materials .mp-cost-totals { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+#screen-materials .mp-cost-totals > section { padding:14px 0 18px; border:0; border-bottom:1px solid #cbd8c5; }
+#screen-materials .mp-cost-totals strong { font:400 34px/1.4 Georgia,var(--ml-serif); overflow-wrap:anywhere; }
+#screen-materials :is(.mi-order,.mp-preparation-row) { margin:0 0 12px; padding:14px; border:1px solid #d9e2d2; border-radius:8px; background:#fffefb; }
+#screen-materials .mi-order h4 { margin:0 0 10px; font-size:18px; line-height:1.5; overflow-wrap:anywhere; }
+#screen-materials .mp-preparation-row > h4 { margin-top:0; }
+#screen-materials .mp-preparation-row dl > div { padding:10px 0; border-bottom:1px solid #e1e8da; font-size:13px; line-height:1.7; }
+#screen-materials .mp-preparation-row dd { text-align:right; color:#80691f; font-size:16px; }
+#screen-materials .mi-pending-filter { gap:7px; }
+#screen-materials .mi-pending-filter select { min-height:46px; padding:8px 12px; border:1px solid #cbd8c5; border-radius:6px; background:#fffefb; color:#294b36; font-size:16px; }
+#screen-materials :is(.ms-note,.mi-finance-note) { font-size:12px; line-height:1.8; }
+#screen-materials .ml-error { font-size:14px; line-height:1.7; }
+@media(max-width:600px) {
+ #screen-materials :is(.mp-grid,.form-grid.dense) { grid-template-columns:minmax(0,1fr); }
+}
+
+/* The shared source-work form inherits this style only from a ledger entry. */
+body:has(#screen-field-work.material-linked-input.active) .app-header { background:#fffefb !important; color:#294b36; border-bottom:1px solid #cbd8c5; box-shadow:none; }
+body:has(#screen-field-work.material-linked-input.active) .app-header h1 { color:#294b36; font:700 19px/1.5 "Yu Mincho","Hiragino Mincho ProN",serif; }
+#screen-field-work.material-linked-input { color:#294b36; font-family:"Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; }
+#screen-field-work.material-linked-input > .screen-head { display:flex; flex-direction:row; gap:12px; padding-bottom:14px; border-bottom:1px solid #cbd8c5; }
+#screen-field-work.material-linked-input > .screen-head > div { flex:1; min-width:0; padding:0 0 0 50px; text-align:left; }
+#screen-field-work.material-linked-input > .screen-head h2 { width:auto; text-align:left; font:700 26px/1.5 "Yu Mincho","Hiragino Mincho ProN",serif; }
+#screen-field-work.material-linked-input > .screen-head::after { content:""; flex:0 0 95px; width:95px; height:75px; background:url("../images/management/management-watercolor-approved.png") no-repeat -11.4px -596px / 461.24px 922.48px; -webkit-mask-image:radial-gradient(ellipse at center,#000 60%,transparent 100%); mask-image:radial-gradient(ellipse at center,#000 60%,transparent 100%); }
+#screen-field-work.material-linked-input #fieldWorkForm { border:0; background:transparent; box-shadow:none; }
+#screen-field-work.material-linked-input #fieldWorkForm .form-section { border:0; border-bottom:1px solid #cbd8c5; border-radius:0; background:transparent; box-shadow:none; }
+#screen-field-work.material-linked-input #fieldWorkForm summary { font:700 19px/1.6 "Yu Mincho","Hiragino Mincho ProN",serif; }
+#screen-field-work.material-linked-input #fieldWorkForm label { font-size:14px; line-height:1.6; }
+#screen-field-work.material-linked-input #fieldWorkForm :is(input,select,textarea) { min-height:46px; border:1px solid #cbd8c5; border-radius:6px; background:#fffefb; color:#294b36; font-size:16px; }
+#screen-field-work.material-linked-input :is(button,select) { min-height:44px; min-width:44px; }
+#screen-field-work.material-linked-input button { white-space:normal; overflow-wrap:anywhere; }
+#screen-field-work.material-linked-input summary { min-height:44px; }
+#screen-field-work.material-linked-input .work-log-menu > summary { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; }
+#screen-field-work.material-linked-input .work-log-card:has(.work-log-menu[open]) { z-index:10; overflow:visible; }
+#screen-field-work.material-linked-input .work-log-menu[open] { z-index:11; }
+#screen-field-work.material-linked-input .work-log-menu > div { top:calc(100% + 4px); width:132px; border-radius:8px; }
+#screen-field-work.material-linked-input .work-log-menu button { font-size:14px; }
+#screen-field-work.material-linked-input .work-log-detail > summary { display:flex; align-items:center; padding:8px 0; }
+#screen-field-work.material-linked-input .work-log-card { padding-right:58px; border-color:#d9e2d2; border-radius:8px; background:#fffefb; box-shadow:0 1px 2px #294b3610; }
+#screen-field-work.material-linked-input .work-log-title b { font-size:16px; }
+#screen-field-work.material-linked-input .work-log-title span { font-size:11px; }
+#screen-field-work.material-linked-input :is(.work-log-meta,.work-log-dap) { font-size:12px; line-height:1.6; }
+#screen-field-work.material-linked-input .work-log-tags span { font-size:12px; border-radius:4px; }

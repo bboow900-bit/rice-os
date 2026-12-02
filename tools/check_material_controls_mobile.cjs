@@ -36,7 +36,8 @@ const {chromium} = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary
       };
       await page.locator('.nav-item[data-screen="data"]:visible').click();
       await page.locator('[data-jump-screen="materials"]').click();
-      assert.match(await page.locator('[data-material-row="qa-controls"]').innerText(),/在庫あり[\s\S]*納品待ち/);
+      assert.equal(await page.locator('[data-material-row="qa-controls"] .ml-catalog-stock strong').innerText(),"19");
+      assert.match(await page.locator('[data-material-row="qa-controls"] .ml-catalog-pending').innerText(),/納品待ち/);
       await page.locator('[data-material-mode="pending"]').click();
       assert.equal(await page.locator(".mi-order").count(),3);
       assert.equal(await page.locator(".mi-order").first().locator(".mi-badge").innerText(),"予定日超過");

@@ -376,9 +376,11 @@
     U.setOptions(U.$("mCategory"),categories,U.$("mCategory").value || "肥料");
     const m = material(materialId), cross = view === "list" && mode !== "materials", pending = cross && mode === "pending";
     const catalog = view === "list" && !cross;
+    U.$("screen-materials")?.setAttribute?.("data-material-view",view);
+    U.$("screen-materials")?.setAttribute?.("data-ledger-mode",mode);
     U.$("screen-materials")?.classList?.toggle("ml-catalog-view",catalog);
     const eyebrow = U.$("screen-materials")?.querySelector?.(".screen-head .eyebrow");
-    if (eyebrow) eyebrow.textContent = catalog ? "共通マスター" : "在庫";
+    if (eyebrow) eyebrow.textContent = "共通マスター";
     setHidden(form,view !== "material-edit"); setHidden(list,!["list","material-detail","stock-evidence","cost-summary","plan-list","plan-edit"].includes(view) || cross);
     setHidden(purchases,!(cross || view.startsWith("purchase-") || ["receipt-edit","cancellation-edit"].includes(view)));
     setHidden(stockEditor,view !== "stock-edit");
@@ -386,11 +388,12 @@
     const title = {"stock-evidence":"在庫の計算根拠","stock-edit":"在庫を合わせる","material-detail":"資材の詳細","material-edit":U.$("editMaterialId").value ? "資材を編集" : "資材を追加","purchase-list":m ? `${m.name}の購入履歴` : "購入履歴","purchase-detail":"購入記録の詳細","purchase-edit":purchaseId ? "購入記録を編集" : "購入記録を追加"}[view] || "資材と購入の台帳";
     if (host) host.innerHTML = `<div class="ml-heading"><h3>${U.escapeHTML(title)}</h3>${view !== "list" ? '<button type="button" class="secondary" data-material-back>戻る</button>' : ""}</div>${view === "list" ? `<div class="ml-modes" role="group" aria-label="台帳の表示"><button type="button" data-material-mode="materials" aria-pressed="${mode === "materials"}">資材一覧</button><button type="button" data-material-mode="purchases" aria-pressed="${mode === "purchases"}">購入履歴</button></div>${filters(cross)}<div class="ml-actions"><button type="button" class="primary" ${cross ? "data-mp-new" : "data-material-new"}>＋ ${cross ? "購入を追加" : "資材を追加"}</button></div>` : view === "purchase-list" ? `${filters(true)}<button type="button" class="primary" data-mp-new>＋ 購入を追加</button>` : ""}<p class="ml-error" role="alert">${U.escapeHTML(view === "material-edit" ? materialError : view === "stock-edit" ? stockError : view.startsWith("purchase-") ? purchaseError : listError)}</p>`;
     if (view === "list" && host) {
+      const heading = host.querySelector?.(".ml-heading h3");
+      if (heading && cross) heading.textContent = pending ? "納品待ち" : "購入履歴";
       host.querySelector?.(".ml-modes")?.insertAdjacentHTML("beforeend",`<button type="button" data-material-mode="pending" aria-pressed="${pending}">納品待ち</button>`);
       if (pending) host.insertAdjacentHTML?.("beforeend",`<label class="mi-pending-filter">納品状況<select id="materialPendingStatus">${[["all","すべて"],["waiting","納品待ち"],["partial","一部納品"],["overdue","予定日超過"]].map(([value,label]) => `<option value="${value}"${pendingStatus === value ? " selected" : ""}>${label}</option>`).join("")}</select></label>`);
       const links = '<div class="ml-actions mp-insight-links"><button type="button" class="secondary" data-material-costs="" aria-label="購入費と使用費">購入費用</button><button type="button" class="secondary" data-material-preparation aria-label="翌年の購入準備">翌年の準備</button></div>';
-      if (catalog) host.querySelector?.(".ml-actions")?.insertAdjacentHTML?.("beforeend",links);
-      else host.insertAdjacentHTML?.("beforeend",links);
+      host.querySelector?.(".ml-actions")?.insertAdjacentHTML?.("beforeend",links);
     }
     if (["cost-summary","plan-list","plan-edit"].includes(view) && host) {
       const heading = host.querySelector?.("h3"), alert = host.querySelector?.('[role="alert"]');
@@ -427,7 +430,14 @@
     } else if (view === "purchase-detail") {
       const row = m && R.materialPurchases?.records(materialId).find(item => item.purchaseId === purchaseId);
       purchases.innerHTML = row ? purchaseDetail(row,m) : '<p role="alert">この購入記録は見つかりません。戻って履歴を確認してください。</p>';
-      if (row) purchases.querySelector?.(".mp-detail")?.insertAdjacentHTML("beforeend",cancellationHistory(row));
+      if (row) {
+        const heading = purchases.querySelector?.(".mp-detail > h3");
+        if (heading) heading.textContent = m.name;
+        purchases.querySelectorAll?.(".mp-detail dl > div").forEach(node => {
+          if (["数量","税込実額","記録金額"].includes(node.querySelector("dt")?.textContent)) node.classList.add("ml-primary-number");
+        });
+        purchases.querySelector?.(".mp-detail")?.insertAdjacentHTML("beforeend",cancellationHistory(row));
+      }
     } else if (view === "purchase-edit") {
       purchases.innerHTML = purchaseForm();
       if (purchaseDraft?.purchaseId && purchaseDraft.deliveryMode !== "manual") {
@@ -446,6 +456,11 @@
         const item = rows.find(item => item.row.purchaseId === node.dataset.mpRecord && item.material.materialId === mid);
         if (item) node.querySelector(".ml-open")?.insertAdjacentHTML("beforeend",`<small class="mp-delivery-status">${U.escapeHTML(deliveryLabel(item.row))}</small>`);
       });
+    }
+    const contextHeading = {"stock-evidence":".mi-evidence > h3","receipt-edit":"#materialReceiptForm > h3","cancellation-edit":"#materialCancellationForm > h3","cost-summary":".mp-costs > h3"}[view];
+    if (contextHeading) {
+      const heading = U.$("screen-materials")?.querySelector?.(contextHeading);
+      if (heading) heading.textContent = m?.name || "全資材";
     }
   }
   function cancelEditor() {

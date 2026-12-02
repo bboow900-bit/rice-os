@@ -89,6 +89,7 @@
       button.classList.toggle("active", button.dataset.screen === navScreen);
     });
     const section = U.$(`screen-${screenId}`);
+    U.$("screen-field-work")?.classList?.toggle("material-linked-input",screenId === "field-work" && inputOriginScreen === "materials");
     if (section) document.title = `${section.dataset.title || "稲作カルテ"} - 稲作カルテ`;
     const mod = screenModule(screenId);
     if (mod && typeof mod.render === "function") mod.render();
