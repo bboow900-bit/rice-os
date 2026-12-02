@@ -175,6 +175,8 @@ body:has(#screen-materials.active) #saveStatus:not([data-save-state="error"]) { 
 /* Every ledger destination shares the approved catalog's reading hierarchy. */
 #screen-materials .ml-modes { margin-bottom:14px; padding:3px; gap:0; }
 #screen-materials .ml-modes button { font-size:14px; }
+#screen-materials #materialsModeTabs { position:sticky; top:calc(68px + env(safe-area-inset-top,0px)); z-index:12; margin-bottom:16px; background:#fffefb; box-shadow:0 2px 4px #294b360c; }
+body:has(#screen-materials.active) { overflow-x:clip; overflow-y:visible; }
 #screen-materials .ml-filters { margin:0 0 12px; padding:0; border:0; gap:12px; }
 #screen-materials .ml-filters label { display:grid; gap:7px; color:#294b36; font-size:13px; font-weight:700; }
 #screen-materials .ml-filters select { min-height:44px; padding:8px; border:1px solid #cbd8c5; background:#fffefb; font-size:15px; }

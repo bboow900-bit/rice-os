@@ -36,17 +36,18 @@
 
   function renderList() {
     const rows = state.machines({ includeRetired: true });
+    const categories = [...new Set(rows.map(row => row.category || "その他"))];
     root().innerHTML = `
       <div class="screen-head machine-head">${view.originScreen ? '<button type="button" class="secondary icon-button" data-machine-exit aria-label="管理へ戻る">‹</button>' : ""}<div><p class="eyebrow">機械台帳</p><h2>機械メンテナンス</h2><small>機械ごとの点検・整備履歴を残します</small></div><button type="button" class="primary" data-machine-add>＋ 機械追加</button></div>
       <section class="machine-list" aria-label="登録済み機械">
-        ${rows.length ? rows.map((row) => {
+        ${rows.length ? categories.map(category => `<section class="ui-record-group"><header class="ui-group-heading"><h3>${escape(category)}</h3><small>${rows.filter(row => (row.category || "その他") === category).length}台</small></header>${rows.filter(row => (row.category || "その他") === category).map((row) => {
           const last = recent(row);
           return `<button type="button" class="machine-card ${row.status === "使用停止" ? "retired" : ""}" data-machine-open="${escape(row.machineId)}">
             <span class="machine-card-icon" aria-hidden="true">${machineIcon(row.category)}</span>
             <span class="machine-card-main"><b>${escape(title(row))}</b><small>${escape([row.category, row.model].filter(Boolean).join(" / ") || "型式未登録")}</small><em>${last ? `最終整備 ${escape(fd(last.date))} / ${escape(last.item)}` : "整備記録はまだありません"}</em></span>
             <span class="machine-card-side"><strong>${row.meterHours ? `${escape(row.meterHours)}h` : ""}</strong><i>${row.status === "使用停止" ? "使用停止" : "›"}</i></span>
           </button>`;
-        }).join("") : `<div class="empty machine-empty"><b>機械を登録しましょう</b><span>コンバイン、トラクター、草刈機などを分けて整備履歴を残せます。</span><button type="button" class="primary" data-machine-add>機械を登録</button></div>`}
+        }).join("")}</section>`).join("") : `<div class="empty machine-empty"><b>機械を登録しましょう</b><span>コンバイン、トラクター、草刈機などを分けて整備履歴を残せます。</span><button type="button" class="primary" data-machine-add>機械を登録</button></div>`}
       </section>`;
   }
 

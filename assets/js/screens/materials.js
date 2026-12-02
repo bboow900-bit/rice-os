@@ -11,6 +11,7 @@
   let cancellationDraft = null, cancellationOriginal = "", pendingStatus = "all";
   let planYear = "", costYear = "", planDraft = null, planOriginal = "", planError = "";
   const history = [];
+  const tabState = new Map();
   const inputs = {mSeason:"season",mCategory:"category",mName:"name",mFormalName:"formalName",mFormulation:"formulation",mUnit:"unit",mRegistrationNumber:"registrationNumber",mProductUrl:"productUrl",mCarryover:"carryover",mOrdered:"ordered",mUsed:"used",mRemaining:"remaining",mMemo:"nextYearMemo"};
   const purchaseKeys = ["date","season","supplier","quantity","unit","unitPrice","totalAmount","expectedDeliveryDate","memo"];
   const material = id => state.data().materials.find(row => row.materialId === id);
@@ -367,11 +368,37 @@
     return `<form id="materialPurchaseForm" class="mp-form"><h3>${draft.purchaseId ? "購入記録を編集" : "購入記録を追加"}</h3>${draft.purchaseId ? `<p>${U.escapeHTML(material(draft.materialId)?.name || "資材が見つかりません")}</p>` : `<label>資材<select name="materialId" required><option value="">保存済みの資材を選択</option>${state.data().materials.map(m => `<option value="${U.attr(m.materialId)}"${m.materialId === draft.materialId ? " selected" : ""}>${U.escapeHTML(m.name)} / ${U.escapeHTML(m.category)}</option>`).join("")}</select></label>`}<div class="mp-grid">${[["date","購入日","date","required"],["season","年度","number",'min="1900" max="2200" step="1" required'],["supplier","仕入先","text",""],["expectedDeliveryDate","納品予定日（空欄は未定）","date",""],["quantity","数量","number",'min="0" step="any" required'],["unit","単位","text","required"],["unitPrice","税込単価（円・任意）","number",'min="0" step="1"'],["totalAmount","税込総額（実額・任意）","number",'min="0" step="1"']].map(([name,label,type,attrs]) => `<label>${label}<input name="${name}" id="mp-${name}" type="${type}" ${attrs} value="${U.attr(draft[name] ?? "")}"></label>`).join("")}</div><label>メモ<textarea name="memo">${U.escapeHTML(draft.memo || "")}</textarea></label><p class="ms-note">購入の保存では入庫しません。実際に届いたら購入詳細から納品・入庫を登録します。</p><p id="mpSubtotal" class="mp-subtotal">単価×数量：${money(R.materialPurchases.subtotal(draft))} ／ 記録金額：${money(R.materialPurchases.amount(draft))}</p><div class="mp-actions"><button type="button" class="secondary" data-mp-cancel>取消</button><button type="submit" class="primary">購入記録を保存</button></div></form>`;
   }
   function setHidden(node, hidden) { if (node) node.hidden = hidden; }
+  function groupPurchaseCards(container) {
+    if (!container?.querySelectorAll || !document.createDocumentFragment) return;
+    const cards = [...container.querySelectorAll(":scope > .mp-record,:scope > .mi-order")];
+    const sources = allPurchases(), groups = new Map();
+    cards.forEach(card => {
+      const button = card.querySelector("[data-mp-open][data-mp-material]");
+      const source = sources.find(item => item.material.materialId === button?.dataset.mpMaterial && item.row.purchaseId === button?.dataset.mpOpen);
+      const category = source?.material.category || "未分類";
+      const key = ["培土","マット"].includes(category) ? "育苗資材" : category;
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(card);
+    });
+    const fragment = document.createDocumentFragment();
+    groups.forEach((items,name) => {
+      const section = document.createElement("section"), header = document.createElement("header"), title = document.createElement("h3"), count = document.createElement("small");
+      section.className = "ui-record-group"; header.className = "ui-group-heading"; title.textContent = name; count.textContent = `${items.length}件`;
+      header.append(title,count); section.append(header,...items); fragment.append(section);
+    });
+    container.insertBefore(fragment,container.querySelector(":scope > .ms-note"));
+  }
   function render() {
     const form = U.$("materialForm"), list = U.$("materialList"), purchases = U.$("materialPurchases"), stockEditor = U.$("materialStockEditor");
     if (!form || !list) return;
     let host = U.$("materialsLedgerHost");
     if (!host && document.createElement) { host = document.createElement("div"); host.id = "materialsLedgerHost"; form.before(host); }
+    let tabs = U.$("materialsModeTabs");
+    if (!tabs && document.createElement && host?.before) {
+      tabs = document.createElement("nav"); tabs.id = "materialsModeTabs"; tabs.className = "ml-modes";
+      tabs.setAttribute("aria-label","資材台帳の表示切替"); host.before(tabs);
+    }
+    if (tabs) tabs.innerHTML = [["materials","資材一覧"],["purchases","購入履歴"],["pending","納品待ち"]].map(([key,label]) => `<button type="button" data-material-mode="${key}" aria-pressed="${mode === key}">${label}</button>`).join("");
     const categories = [...new Set([...S.MATERIAL_CATEGORIES,U.$("mCategory").value].filter(Boolean))];
     U.setOptions(U.$("mCategory"),categories,U.$("mCategory").value || "肥料");
     const m = material(materialId), cross = view === "list" && mode !== "materials", pending = cross && mode === "pending";
@@ -386,11 +413,10 @@
     setHidden(stockEditor,view !== "stock-edit");
     if (stockEditor) stockEditor.innerHTML = view === "stock-edit" ? stockForm(m) : "";
     const title = {"stock-evidence":"在庫の計算根拠","stock-edit":"在庫を合わせる","material-detail":"資材の詳細","material-edit":U.$("editMaterialId").value ? "資材を編集" : "資材を追加","purchase-list":m ? `${m.name}の購入履歴` : "購入履歴","purchase-detail":"購入記録の詳細","purchase-edit":purchaseId ? "購入記録を編集" : "購入記録を追加"}[view] || "資材と購入の台帳";
-    if (host) host.innerHTML = `<div class="ml-heading"><h3>${U.escapeHTML(title)}</h3>${view !== "list" ? '<button type="button" class="secondary" data-material-back>戻る</button>' : ""}</div>${view === "list" ? `<div class="ml-modes" role="group" aria-label="台帳の表示"><button type="button" data-material-mode="materials" aria-pressed="${mode === "materials"}">資材一覧</button><button type="button" data-material-mode="purchases" aria-pressed="${mode === "purchases"}">購入履歴</button></div>${filters(cross)}<div class="ml-actions"><button type="button" class="primary" ${cross ? "data-mp-new" : "data-material-new"}>＋ ${cross ? "購入を追加" : "資材を追加"}</button></div>` : view === "purchase-list" ? `${filters(true)}<button type="button" class="primary" data-mp-new>＋ 購入を追加</button>` : ""}<p class="ml-error" role="alert">${U.escapeHTML(view === "material-edit" ? materialError : view === "stock-edit" ? stockError : view.startsWith("purchase-") ? purchaseError : listError)}</p>`;
+    if (host) host.innerHTML = `<div class="ml-heading"><h3>${U.escapeHTML(title)}</h3>${view !== "list" ? '<button type="button" class="secondary" data-material-back>戻る</button>' : ""}</div>${view === "list" ? `${filters(cross)}<div class="ml-actions"><button type="button" class="primary" ${cross ? "data-mp-new" : "data-material-new"}>＋ ${cross ? "購入を追加" : "資材を追加"}</button></div>` : view === "purchase-list" ? `${filters(true)}<button type="button" class="primary" data-mp-new>＋ 購入を追加</button>` : ""}<p class="ml-error" role="alert">${U.escapeHTML(view === "material-edit" ? materialError : view === "stock-edit" ? stockError : view.startsWith("purchase-") ? purchaseError : listError)}</p>`;
     if (view === "list" && host) {
       const heading = host.querySelector?.(".ml-heading h3");
       if (heading && cross) heading.textContent = pending ? "納品待ち" : "購入履歴";
-      host.querySelector?.(".ml-modes")?.insertAdjacentHTML("beforeend",`<button type="button" data-material-mode="pending" aria-pressed="${pending}">納品待ち</button>`);
       if (pending) host.insertAdjacentHTML?.("beforeend",`<label class="mi-pending-filter">納品状況<select id="materialPendingStatus">${[["all","すべて"],["waiting","納品待ち"],["partial","一部納品"],["overdue","予定日超過"]].map(([value,label]) => `<option value="${value}"${pendingStatus === value ? " selected" : ""}>${label}</option>`).join("")}</select></label>`);
       const links = '<div class="ml-actions mp-insight-links"><button type="button" class="secondary" data-material-costs="" aria-label="購入費と使用費">購入費用</button><button type="button" class="secondary" data-material-preparation aria-label="翌年の購入準備">翌年の準備</button></div>';
       host.querySelector?.(".ml-actions")?.insertAdjacentHTML?.("beforeend",links);
@@ -462,6 +488,8 @@
       const heading = U.$("screen-materials")?.querySelector?.(contextHeading);
       if (heading) heading.textContent = m?.name || "全資材";
     }
+    if (pending) groupPurchaseCards(purchases.querySelector?.(".mi-pending"));
+    else if (cross || view === "purchase-list") groupPurchaseCards(purchases.querySelector?.(".mp-history"));
   }
   function cancelEditor() {
     if (view === "material-edit") clearFields();
@@ -473,31 +501,39 @@
     restorePrevious();
   }
   function canHandleBack() { return view !== "list"; }
-  function handleBack() {
-    if (!canHandleBack()) return false;
-    if (externalDetail && view === "material-detail" && history.length === 1) {
-      resetForm();
-      return false;
-    }
+  function canLeave() {
     if (view === "purchase-edit") capturePurchase();
     if (view === "stock-edit") captureStock();
     if (view === "plan-edit") {
       capturePlan();
-      if (JSON.stringify(planDraft) !== planOriginal && !confirm("入力中の変更を取り消して戻りますか？")) return true;
-      cancelEditor(); return true;
+      return JSON.stringify(planDraft) === planOriginal || confirm("入力中の変更を取り消して戻りますか？");
     }
     if (view === "cancellation-edit") {
       captureCancellation();
-      if (JSON.stringify(cancellationDraft) !== cancellationOriginal && !confirm("入力中の変更を取り消して戻りますか？")) return true;
-      cancelEditor(); return true;
+      return JSON.stringify(cancellationDraft) === cancellationOriginal || confirm("入力中の変更を取り消して戻りますか？");
     }
     if (view === "receipt-edit") {
       captureReceipt();
-      if (JSON.stringify(receiptDraft) !== receiptOriginal && !confirm("入力中の変更を取り消して戻りますか？")) return true;
-      cancelEditor(); return true;
+      return JSON.stringify(receiptDraft) === receiptOriginal || confirm("入力中の変更を取り消して戻りますか？");
     }
     const dirty = view === "material-edit" ? JSON.stringify(materialDraftState()) !== materialOriginal : view === "purchase-edit" ? JSON.stringify(purchaseDraft) !== purchaseOriginal : view === "stock-edit" ? JSON.stringify(stockDraft) !== stockOriginal : false;
-    if (dirty && !confirm("入力中の変更を取り消して戻りますか？")) return true;
+    return !dirty || confirm("入力中の変更を取り消して戻りますか？");
+  }
+  function switchTab(next) {
+    if (!["materials","purchases","pending"].includes(next) || !canLeave()) return;
+    const root = history.find(row => row.view === "list");
+    tabState.set(mode,{year,category,pendingStatus,scrollY:view === "list" ? window.scrollY || 0 : root?.scrollY || tabState.get(mode)?.scrollY || 0});
+    const saved = tabState.get(next);
+    mode = next; year = saved?.year || "all"; category = saved?.category || "all"; pendingStatus = saved?.pendingStatus || "all";
+    view = "list"; history.length = 0; materialId = ""; purchaseId = ""; purchaseScope = ""; externalDetail = false;
+    purchaseDraft = null; stockDraft = null; receiptDraft = null; cancellationDraft = null; planDraft = null;
+    materialError = ""; purchaseError = ""; stockError = ""; planError = ""; listError = "";
+    render(); notify(); window.scrollTo?.({top:saved?.scrollY || 0,behavior:"instant"});
+  }
+  function handleBack() {
+    if (!canHandleBack()) return false;
+    if (externalDetail && view === "material-detail" && history.length === 1) { resetForm(); return false; }
+    if (!canLeave()) return true;
     if (view.endsWith("-edit")) cancelEditor(); else restorePrevious();
     return true;
   }
@@ -556,7 +592,7 @@
       render(); return;
     }
     const tab = match("[data-material-mode]");
-    if (tab) { mode = tab.dataset.materialMode; render(); return; }
+    if (tab) { switchTab(tab.dataset.materialMode); return; }
     if (match("[data-material-new]")) { editMaterial(""); return; }
     const stockNew = match("[data-ms-new]");
     if (stockNew) { editStock(stockNew.dataset.msNew); return; }
@@ -603,7 +639,7 @@
     if (bound) return;
     bound = true;
     render();
-    ["materialsLedgerHost","materialList","materialPurchases","materialStockEditor"].forEach(id => U.$(id)?.addEventListener("click",click));
+    ["materialsModeTabs","materialsLedgerHost","materialList","materialPurchases","materialStockEditor"].forEach(id => U.$(id)?.addEventListener("click",click));
     U.$("materialList")?.addEventListener("input",capturePlan);
     U.$("materialList")?.addEventListener("change",event => {
       if (event.target.id === "materialCostYear") { costYear = event.target.value; render(); }
@@ -693,5 +729,5 @@
     externalDetail = true;
     return true;
   }
-  R.screens.materials = {render,bind,resetForm,openPurchases,openDetail,canHandleBack,handleBack};
+  R.screens.materials = {render,bind,resetForm,openPurchases,openDetail,canHandleBack,handleBack,canLeave};
 })();

@@ -210,7 +210,7 @@
           <div><p class="eyebrow"><span>見通し</span><span>${U.escapeHTML(varietyName(outlook.field))}</span></p><h2>${U.escapeHTML(outlook.field.name)}</h2></div>
           <img src="assets/images/annual-story/schedule-harvest.png" alt="" decoding="async">
         </div>
-        <div class="outlook-next-hero"><div>${milestoneContent(outlook, nextMilestone(outlook))}</div>${outlookArt(outlook)}</div>
+        <header class="ui-group-heading"><h3>直近の見通し</h3></header><div class="outlook-next-hero"><div>${milestoneContent(outlook, nextMilestone(outlook))}</div>${outlookArt(outlook)}</div>
         <section class="outlook-detail-section"><h3>見通しの根拠</h3>
           <div class="outlook-source-list">${outlook.sources.map((item) => `<div class="outlook-source ${item.available ? "available" : ""}"><span>${U.escapeHTML(item.label)}</span><b>${stars(item.strength)}</b><small>${U.escapeHTML(item.detail)}</small></div>`).join("")}</div>
         </section>
@@ -261,7 +261,7 @@
       <div class="screen-head outlook-head outlook-watercolor-head"><h2>見通し</h2><img src="assets/images/annual-story/schedule-harvest.png" alt=""></div>
       <div class="outlook-toolbar"><label>対象圃場<select data-outlook-group><option value="all">全圃場</option>${groups.map((group) => `<option value="${U.attr(group.fieldGroupId)}" ${group.fieldGroupId === selectedGroupId ? "selected" : ""}>${U.escapeHTML(group.name)}</option>`).join("")}</select></label><button class="secondary" type="button" data-outlook-weather>${hasWeatherLocation ? "気象を再取得" : "現在地から気象を取得"}</button></div>
       <div class="outlook-actions"><p class="outlook-update-note">見通しを保存すると、予測と実績との差を翌年の補正に残せます。</p><button class="secondary" type="button" data-outlook-save>見通しを保存</button></div>
-      <div class="outlook-list">${rows.length ? rows.map(fieldCard).join("") : '<div class="empty-state">このグループに表示できる圃場がありません。</div>'}</div>`;
+      <header class="ui-group-heading"><h3>圃場ごとの見通し</h3><small>${rows.length}圃場</small></header><div class="outlook-list">${rows.length ? rows.map(fieldCard).join("") : '<div class="empty-state">このグループに表示できる圃場がありません。</div>'}</div>`;
     if (!options || !options.skipWeather) loadWeather({ silent: true });
   }
 

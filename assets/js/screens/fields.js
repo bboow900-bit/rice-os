@@ -967,7 +967,11 @@
         <div class="field-hub-filters"><input type="search" data-field-search placeholder="圃場名・品種・地区で検索" value="${U.attr(fieldSearch)}"><select data-field-group-filter>${groupOptions}</select></div>
         <div class="field-hub-groups">${groups.map((group) => `<div><button type="button" data-field-group-open="${U.attr(group.fieldGroupId)}"><span>${U.escapeHTML(group.unassigned ? "グループ未設定" : group.name)}</span><small>${group.fields.length}圃場 / ${Math.round(group.area * 10) / 10}a</small></button>${group.unassigned ? "" : `<button type="button" data-field-group-bulk="${U.attr(group.fieldGroupId)}">一括作業入力</button>`}</div>`).join("")}</div>
         <label class="field-herbicide-year">除草体系<select data-field-herbicide-year aria-label="除草体系の表示年度">${[...new Set([currentSeasonYear(), herbicideYear || currentSeasonYear(), ...(RiceOS.herbicide ? RiceOS.herbicide.assignments().map(row => Number(row.year)) : [])])].sort((a,b) => b-a).map(year => `<option value="${U.attr(String(year))}" ${year === (herbicideYear || currentSeasonYear()) ? "selected" : ""}>${U.escapeHTML(String(year))}年度</option>`).join("")}</select></label>
-        <div class="field-hub-cards">${visible.length ? visible.map(renderFieldListCard).join("") : '<div class="empty">条件に合う圃場はありません。</div>'}</div>
+        <div class="field-hub-cards is-grouped">${visible.length ? groups.map(group => {
+          const ids = new Set(group.fields.map(field => field.fieldId));
+          const rows = visible.filter(field => ids.has(field.fieldId));
+          return rows.length ? `<section class="ui-record-group"><header class="ui-group-heading"><h3>${U.escapeHTML(group.unassigned ? "グループ未設定" : group.name)}</h3><small>${rows.length}圃場</small></header><div class="ui-group-grid">${rows.map(renderFieldListCard).join("")}</div></section>` : "";
+        }).join("") : '<div class="empty">条件に合う圃場はありません。</div>'}</div>
       </section>
     `;
   }

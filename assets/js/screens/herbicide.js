@@ -39,8 +39,8 @@
 
   function programDetail(p) {
     const assignments = H.assignments().filter(a => a.programId === p.programId).sort((a, b) => Number(b.year) - Number(a.year));
-    return `<section class="hm-detail" data-h-program-detail="${attr(p.programId)}"><div class="hm-detail-heading"><h2>${esc(p.name)}</h2><p>第${esc(p.revision)}版 / 見直し目安 ${esc(p.reviewYears || 3)}年</p></div>
-      <ol class="herbicide-steps">${p.steps.map(s => `<li><b>${esc(s.category)} / ${esc(s.materialName || "資材未設定")}</b><dl><div><dt>予定の時期</dt><dd>${esc(s.plannedTiming || "未定")}</dd></div><div><dt>選択理由</dt><dd>${esc(s.purpose || "未登録")}</dd></div></dl></li>`).join("")}</ol>
+    return `<section class="hm-detail" data-h-program-detail="${attr(p.programId)}"><div class="hm-detail-heading"><h2>${esc(p.name)}</h2><p class="hm-program-meta"><span>第${esc(p.revision)}版</span><span>見直し目安 ${esc(p.reviewYears || 3)}年</span></p></div>
+      <h3>処理の組み立て</h3><ol class="herbicide-steps">${p.steps.map(s => `<li class="hm-treatment-item"><div class="hm-treatment-title"><small class="hm-treatment-category">${esc(s.category || "区分未設定")}</small><b>${esc(s.materialName || "資材未設定")}</b></div><dl><div><dt>予定の時期</dt><dd>${esc(s.plannedTiming || "未定")}</dd></div><div><dt>選択理由</dt><dd>${esc(s.purpose || "未登録")}</dd></div></dl></li>`).join("")}</ol>
       <div class="hm-actions"><button type="button" class="primary" data-h-edit="${attr(p.programId)}">編集</button><button type="button" class="secondary" data-h-assign="${attr(p.programId)}">年度・圃場へ割当</button><button type="button" class="hm-text-button hm-danger" data-h-delete-program="${attr(p.programId)}">削除</button></div>
       <section class="hm-assignment-history"><h3>年度割当の履歴</h3>${assignments.map(a => `<details><summary>${esc(a.year)}年 / ${esc(state.field(a.fieldId)?.name || "圃場未登録")}<small>${esc(a.name)} / 第${esc(a.revision)}版${a.active === false ? " / 変更前" : ""}</small></summary><ol>${(a.steps || []).map(s => `<li><b>${esc(s.category)} / ${esc(s.materialName || "当時の資材名は未保存")}</b><p>${esc(s.plannedTiming || "時期未定")}</p>${s.purpose ? `<p>${esc(s.purpose)}</p>` : ""}</li>`).join("")}</ol></details>`).join("") || '<p class="muted">年度割当はまだありません。</p>'}</section></section>`;
   }
@@ -48,7 +48,7 @@
   function assignmentView() {
     const programs = H.programs();
     const targets = [...state.fieldGroups().map(g => ({ value: `group:${g.fieldGroupId}`, label: `${g.name}グループ（${state.fieldsForGroup(g.fieldGroupId).length}圃場）` })), ...state.fields().map(f => ({ value: `field:${f.fieldId}`, label: f.name }))];
-    return `<section class="hm-assignment-view"><h2>年度・圃場へ割当</h2><form id="herbicideAssignmentForm" class="stack-form"><label>対象年度<input name="year" type="number" min="1900" max="2200" step="1" required value="${attr(assignmentDraft.year)}"></label><label>除草体系<select name="programId" id="herbicideAssignProgram" required>${option("", "体系を選択", assignmentDraft.programId)}${programs.map(p => option(p.programId, `${p.name} / 第${p.revision}版`, assignmentDraft.programId)).join("")}</select></label><label>対象グループ・圃場<select name="target" id="herbicideAssignTarget" required>${option("", "対象を選択", assignmentDraft.target)}${targets.map(t => option(t.value, t.label, assignmentDraft.target)).join("")}</select></label><p class="hm-error" role="alert">${esc(error)}</p><div class="form-actions"><button type="submit" class="primary">この年度に割当</button><button type="button" class="secondary" data-h-cancel-assignment>取り消す</button></div></form></section>`;
+    return `<section class="hm-assignment-view"><h2>年度・圃場へ割当</h2><form id="herbicideAssignmentForm" class="stack-form"><section class="hm-form-section"><h3>対象年度・体系</h3><label>対象年度<input name="year" type="number" min="1900" max="2200" step="1" required value="${attr(assignmentDraft.year)}"></label><label>除草体系<select name="programId" id="herbicideAssignProgram" required>${option("", "体系を選択", assignmentDraft.programId)}${programs.map(p => option(p.programId, `${p.name} / 第${p.revision}版`, assignmentDraft.programId)).join("")}</select></label></section><section class="hm-form-section"><h3>対象の圃場</h3><label>対象グループ・圃場<select name="target" id="herbicideAssignTarget" required>${option("", "対象を選択", assignmentDraft.target)}${targets.map(t => option(t.value, t.label, assignmentDraft.target)).join("")}</select></label></section><p class="hm-error" role="alert">${esc(error)}</p><div class="form-actions"><button type="submit" class="primary">この年度に割当</button><button type="button" class="secondary" data-h-cancel-assignment>取り消す</button></div></form></section>`;
   }
 
   function stepEditor(step, index) {
@@ -79,10 +79,12 @@
     const row = draft;
     U.$("herbicideProgramEditor").innerHTML = `<form class="stack-form" id="herbicideProgramForm" data-program-id="${attr(row.programId || "")}">
       <h2>${row.programId ? "体系を編集" : "体系を作成"}</h2>
+      <section class="hm-form-section"><h3>基本情報</h3>
       <label>体系名<input name="name" required value="${attr(row.name)}" placeholder="例: 残草対策体系A"></label>
-      <label>見直しの目安（年）<input name="reviewYears" type="number" min="1" max="20" required value="${attr(row.reviewYears === undefined ? 3 : row.reviewYears)}"></label>
+      <label>見直しの目安（年）<input name="reviewYears" type="number" min="1" max="20" required value="${attr(row.reviewYears === undefined ? 3 : row.reviewYears)}"></label></section>
+      <section class="hm-form-section"><h3>処理の組み立て</h3>
       <div id="herbicideStepEditors">${row.steps.map(stepEditor).join("")}</div>
-      <button type="button" class="secondary" data-h-add-step>処理を追加</button>
+      <button type="button" class="secondary" data-h-add-step>処理を追加</button></section>
       <p class="hm-error" role="alert">${esc(error)}</p><div class="form-actions"><button type="submit" class="primary">体系を保存</button><button type="button" class="secondary" data-h-cancel-program>取り消す</button></div></form>`;
   }
 

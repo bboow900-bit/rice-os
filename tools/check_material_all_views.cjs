@@ -22,6 +22,8 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
    const back=()=>page.locator("#appBackButton").click();
    await page.locator('.nav-item[data-screen="data"]:visible').click();await page.locator('[data-jump-screen="materials"]').click();
    const shot=async(name,view)=>{
+    assert.equal(await page.locator('#materialsModeTabs button').count(),3,`${name} keeps all three tabs`);
+    assert.equal(await page.locator('#materialsModeTabs [aria-pressed="true"]').count(),1,`${name} has one active tab`);
     assert.equal(await page.locator("#screen-materials").getAttribute("data-material-view"),view,name);
     await page.locator("#toast:not(.hidden)").waitFor({state:"hidden",timeout:10000});
     await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));

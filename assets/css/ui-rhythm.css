@@ -1,4 +1,15 @@
 /* Shared presentation rhythm. Record models, route targets and timelines stay intact. */
+.screen .ui-group-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:22px 0 12px; padding:0 0 9px; border-bottom:1px solid #b6c99e; }
+.screen .ui-group-heading h3 { margin:0; color:#294b36; font:700 22px/1.5 "Yu Mincho","Hiragino Mincho ProN",serif; overflow-wrap:anywhere; }
+.screen .ui-group-heading small { flex:0 0 auto; color:#647665; font-size:12px; }
+.screen .ui-record-group { min-width:0; margin:0 0 22px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.screen .ui-group-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; }
+.screen :is(.field-hub-cards,.shipment-list).is-grouped { display:block; }
+.screen :is(.section-title > h3,.calendar-entry-group > h4,.home-summary-heading,.home-today-plans h3,.home-decision-section-head h3,.outlook-detail-section > h3,.ss-note > h3) { font-family:"Yu Mincho","Hiragino Mincho ProN",serif; color:#294b36; }
+.screen :is(.calendar-entry-group > h4,.outlook-detail-section > h3) { padding-bottom:9px; border-bottom:1px solid #b6c99e; }
+.screen .form-section > summary { font-family:"Yu Mincho","Hiragino Mincho ProN",serif; }
+#screen-seeder-settings .ss-setting-group .ui-group-heading h3 { border:0; padding:0; font-size:20px; }
+#screen-seeder-settings .ss-setting-group dl { margin:0 0 18px; }
 body {
   --ui-ink: #263c35;
   --ui-muted: #596d66;

@@ -208,14 +208,14 @@
       ${renderRiceStock()}
       ${renderYearTotals(visible)}
       <div class="shipment-ledger-count">${visible.length}件</div>
-      <div class="shipment-list">${visible.length ? visible.map((row) => {
+      <div class="shipment-list is-grouped">${visible.length ? [...new Set(visible.map(row => row.kind))].map(kind => `<section class="ui-record-group"><header class="ui-group-heading"><h3>${U.escapeHTML(KINDS[kind] || "その他")}</h3><small>${visible.filter(row => row.kind === kind).length}件</small></header>${visible.filter(row => row.kind === kind).map((row) => {
         const total = totals(row.packages);
         const counted = hasPackages(row);
         const sales = salesFor(row);
         return `<button type="button" class="shipment-card" data-shipment-open="${U.attr(row.shipmentId)}" aria-label="${U.attr(`${row.date} ${row.recipient || "相手先未設定"}の記録を開く`)}">
           <span class="shipment-card-main"><span class="shipment-card-date">${U.escapeHTML(U.fd(row.date))} <span class="pill info">${U.escapeHTML(KINDS[row.kind] || "出荷")}</span></span><b>${U.escapeHTML(row.recipient || "相手先未設定")}</b><small>${U.escapeHTML(`${row.season}年産 / ${RICE_TYPES[row.riceType] || "種類未設定"} / ${varietyName(row.varietyId)}`)}</small><span class="shipment-card-packages">${counted ? U.escapeHTML(packageText(row.packages)) : "袋内訳未登録"}</span></span>
           <span class="shipment-card-side">${counted ? `<strong>${numberText(total.kg)}kg</strong><small>${numberText(total.bags)}袋</small>` : '<strong>未集計</strong>'}${!isNonSale(row.kind) && (sales.priced || sales.missing) ? salesHtml(sales) : ""}<span aria-hidden="true">›</span></span></button>`;
-      }).join("") : '<div class="empty shipment-empty">この条件の記録はありません。</div>'}</div></div>`;
+      }).join("")}</section>`).join("") : '<div class="empty shipment-empty">この条件の記録はありません。</div>'}</div></div>`;
   }
   function renderDetail(row) {
     const total = totals(row.packages);

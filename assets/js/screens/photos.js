@@ -51,7 +51,9 @@
     U.setOptions(U.$("photoField"), state.fields().map((field) => ({ value: field.fieldId, label: field.name })), current);
     const fieldId = currentFieldId();
     const rows = photoLogs(fieldId);
-    U.$("photoTimeline").innerHTML = rows.length ? rows.map(renderPhotoCard).join("") : '<div class="empty">写真付き生育ログはまだありません。</div>';
+    const monthKey = row => /^\d{4}-\d{2}/.test(String(row.date || "")) ? String(row.date).slice(0,7) : "";
+    const months = [...new Set(rows.map(monthKey))];
+    U.$("photoTimeline").innerHTML = rows.length ? months.map(month => `<section class="ui-record-group"><header class="ui-group-heading"><h3>${month ? `${U.escapeHTML(month.replace("-","年"))}月` : "日付未設定"}</h3><small>${rows.filter(row => monthKey(row) === month).length}件</small></header><div class="ui-group-grid">${rows.filter(row => monthKey(row) === month).map(renderPhotoCard).join("")}</div></section>`).join("") : '<div class="empty">写真付き生育ログはまだありません。</div>';
     renderCompare(fieldId);
   }
 
