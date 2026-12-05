@@ -13,7 +13,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
     await page.locator("#toast:not(.hidden)").waitFor({state:"hidden",timeout:30000});
     await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    assert.match(await page.locator(".hm-header > div").evaluate(el=>getComputedStyle(el,"::after").backgroundImage),/management-watercolor-approved/);
+    assert.match(await page.locator(".hm-header > div").evaluate(el=>getComputedStyle(el,"::after").backgroundImage),/recipe-watercolor-atlas/);
     const clipped=await page.locator('#screen-herbicide :is(h1,h2,b,dd,label,button)').evaluateAll(nodes=>nodes.filter(el=>el.getClientRects().length && el.scrollWidth>el.clientWidth+2).map(el=>el.textContent.slice(0,80)));
     assert.deepEqual(clipped,[],`clipped content in ${name}`);
     await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-herbicide-watercolor-${name}-${width}.png`,fullPage:true});
