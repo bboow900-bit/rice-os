@@ -10,8 +10,62 @@
   let inputMode = localStorage.getItem("riceGrowthInputMode") || "simple";
   let headingSaveApproved = false;
   let pendingHeadingSave = null;
+  let entryKind = "observation";
+  let entryDirty = false;
+  let photoSession = 0;
   // 履歴は入力の邪魔にならないよう、画面を開くたび閉じた状態から始める。
   let timelineOpen = false;
+
+  function syncEntryView() {
+    const editing = Boolean(U.$("editGrowthId").value);
+    const labels = { observation: "生育を記録", panicle: "幼穂を記録", heading: "出穂日を記録" };
+    for (const element of [U.$("screen-growth"), U.$("growthForm")]) {
+      element.dataset.growthEntry = entryKind;
+      element.dataset.growthEditing = String(editing);
+      element.dataset.growthHasPanicle = String(U.number(U.$("gPanicleLengthMm").value, 0) > 0);
+      element.dataset.growthGroup = String(entryKind !== "observation" && U.$("gPanicleTargetMode").value === "group" && !editing);
+    }
+    U.$("growthHeading").textContent = editing
+      ? ({ observation: "生育記録を編集", panicle: "幼穂確認を編集", heading: "出穂確認を編集" })[entryKind]
+      : labels[entryKind];
+    U.$$("[data-growth-entry]").filter(element => element.tagName === "BUTTON").forEach(button => {
+      const active = button.dataset.growthEntry === entryKind;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    const save = U.$("growthSaveButton");
+    if (save) save.textContent = editing ? "変更を保存" : entryKind === "panicle" ? "幼穂確認を保存" : "生育記録を保存";
+    const notice = U.$("growthObservationTargetNotice");
+    if (notice) {
+      notice.hidden = editing || entryKind !== "observation" || bulkFieldIds.length < 2;
+      notice.textContent = bulkFieldIds.length > 1 ? `${bulkFieldIds.length}圃場へ同じ観察を記録：${bulkFieldIds.map(id => state.field(id)?.name || "").join("・")}` : "";
+    }
+  }
+
+  function changeEntryKind(kind) {
+    if (!["observation", "panicle", "heading"].includes(kind)) return false;
+    if (kind === entryKind) return true;
+    if ((entryDirty || U.$("editGrowthId").value) && !confirm("入力中の内容を破棄して、別の記録入力に切り替えますか？保存済みの記録は変わりません。")) return false;
+    const date = U.$("gDate").value, fieldId = U.$("gField").value;
+    const groupMode = U.$("gPanicleTargetMode").value, groupId = U.$("gPanicleGroup").value;
+    const scheduleId = U.$("editGrowthId").value ? "" : sourceScheduleId;
+    const group = groupMode === "group" ? fieldGroups().find(item => item.fieldGroupId === groupId) : null;
+    const targets = group ? group.fields.map(field => field.fieldId) : bulkFieldIds.slice();
+    resetForm();
+    U.$("gDate").value = date;
+    U.$("gField").value = fieldId;
+    U.$("gPanicleTargetMode").value = groupMode;
+    U.$("gPanicleGroup").value = groupId;
+    sourceScheduleId = scheduleId;
+    setBulkFields(targets);
+    entryKind = kind;
+    U.$("growthPanicleSection").open = true;
+    renderPanicleTargets();
+    renderPanicleEntryState();
+    renderPaniclePanel();
+    syncEntryView();
+    return true;
+  }
 
   function setBulkFields(ids) {
     const activeIds = new Set(state.activeFields().map((field) => field.fieldId));
@@ -50,6 +104,12 @@
     const groupSelect = U.$("gPanicleGroup");
     if (!selectedField) return { name: "", fields: [], skipped: [] };
     if (!mode || mode.value !== "group") {
+      if (bulkFieldIds.length > 1 && !U.$("editGrowthId").value) {
+        const date = U.$("gDate").value || U.today();
+        const fields = bulkFieldIds.map(id => state.field(id)).filter(Boolean);
+        const recorded = field => kind === "heading" ? Boolean(observedHeadingDate(field.fieldId, date)) : Boolean(latestPanicleLog(field.fieldId, date));
+        return { name: `選択した${fields.length}圃場`, fields: fields.filter(field => !recorded(field)), skipped: fields.filter(recorded) };
+      }
       const alreadyRecorded = kind === "heading" && observedHeadingDate(selectedField.fieldId, U.$("gDate").value || U.today());
       return { name: selectedField.name, fields: alreadyRecorded ? [] : [selectedField], skipped: alreadyRecorded ? [selectedField] : [] };
     }
@@ -94,10 +154,10 @@
     const input = U.$("gPanicleLengthMm");
     const bulk = document.querySelector('[data-action="growth-bulk-panicle"]');
     const isGroup = U.$("gPanicleTargetMode") && U.$("gPanicleTargetMode").value === "group";
-    const locked = Boolean(!editing && (isGroup ? !targets.fields.length : latest));
+    const locked = Boolean(!editing && (isGroup || bulkFieldIds.length > 1 ? !targets.fields.length : latest));
     if (section) {
       section.classList.toggle("panicle-recorded", locked);
-      if (locked) section.open = false;
+      if (locked && entryKind !== "heading") section.open = false;
     }
     if (input) input.disabled = locked;
     if (bulk) bulk.classList.toggle("hidden", locked);
@@ -118,7 +178,12 @@
       const field = state.field(U.$("gField").value);
       const quickHeading = document.querySelector('[data-action="save-heading-observed"]');
       const headingDate = field ? observedHeadingDate(field.fieldId, U.$("gDate").value || U.today()) : "";
-      if (quickHeading) quickHeading.disabled = Boolean(headingDate);
+      if (quickHeading) quickHeading.disabled = !targetFieldsForStageRecord("heading").fields.length;
+      if (bulkFieldIds.length > 1 && !U.$("editGrowthId").value) {
+        const targets = targetFieldsForStageRecord(entryKind === "heading" ? "heading" : "panicle");
+        notice.textContent = `${bulkFieldIds.length}圃場：${bulkFieldIds.map(id => state.field(id)?.name || "").join("・")}。記録済み${targets.skipped.length}圃場を除き、${targets.fields.length}圃場へ保存します。`;
+        return;
+      }
       notice.textContent = field
         ? (headingDate ? `${field.name} は出穂確認済みです。修正はタイムラインから行えます。` : `${field.name} に個別記録します`)
         : "圃場を選択してください";
@@ -136,11 +201,12 @@
     const quickHeading = document.querySelector('[data-action="save-heading-observed"]');
     const recorded = panicleTargets.skipped.length ? ` 幼穂入力済み ${panicleTargets.skipped.length}圃場は除外します。` : "";
     const headed = headingTargets.skipped.length ? ` 出穂確認済み ${headingTargets.skipped.length}圃場は除外します。` : "";
-    const complete = !panicleTargets.fields.length && !headingTargets.fields.length
-      ? " このグループは幼穂・出穂を記録済みです。修正はタイムラインから行えます。"
+    const targets = entryKind === "heading" ? headingTargets : panicleTargets;
+    const complete = !targets.fields.length
+      ? " 登録済みです。修正はタイムラインから行えます。"
       : "";
     if (quickHeading) quickHeading.disabled = !headingTargets.fields.length;
-    notice.textContent = `${selected.name}グループの${selected.fields.length}圃場が対象です。幼穂長・出穂は未記録の圃場に同じ日付で保存します。${recorded}${headed}${complete}${caution}`;
+    notice.textContent = `${selected.name}グループの${selected.fields.length}圃場が対象です。${entryKind === "heading" ? "出穂日" : "幼穂長"}を未記録の${targets.fields.length}圃場へ保存します。${entryKind === "heading" ? headed : recorded}${complete}${caution}`;
   }
 
   function setInputMode(mode) {
@@ -148,10 +214,10 @@
     localStorage.setItem("riceGrowthInputMode", inputMode);
     const form = U.$("growthForm");
     if (form) form.dataset.growthMode = inputMode;
-    if (inputMode === "simple" && U.$("growthMemoSection")) U.$("growthMemoSection").open = true;
-    if (inputMode === "simple" && U.$("growthPhotoSection")) U.$("growthPhotoSection").open = true;
+    if (inputMode === "detail" && U.$("growthMeasurementsSection")) U.$("growthMeasurementsSection").open = true;
     U.$$("[data-growth-mode-select]").forEach((button) => {
       button.classList.toggle("active", button.dataset.growthModeSelect === inputMode);
+      button.setAttribute("aria-pressed", String(button.dataset.growthModeSelect === inputMode));
     });
   }
 
@@ -296,6 +362,7 @@
 
   function resetForm() {
     sourceScheduleId = "";
+    photoSession += 1;
     headingSaveApproved = false;
     closeHeadingConfirm();
     U.$("growthHeading").textContent = "生育ログ";
@@ -320,6 +387,12 @@
     U.$("gPhotoPreview").src = "";
     U.$("gPhotoPreview").dataset.photoData = "";
     U.$("gPhotoPreview").classList.add("hidden");
+    entryKind = "observation";
+    entryDirty = false;
+    U.$("growthStatusSection").open = true;
+    U.$("growthPhotoSection").open = false;
+    U.$("growthMemoSection").open = true;
+    if (U.$("growthMeasurementsSection")) U.$("growthMeasurementsSection").open = false;
     clearBulkFields();
     if (U.$("gPanicleTargetMode")) U.$("gPanicleTargetMode").value = "field";
     renderChoiceControls();
@@ -329,6 +402,7 @@
     renderTargetPanel();
     const deleteButton = U.$("deleteGrowthButton");
     if (deleteButton) deleteButton.classList.add("hidden");
+    syncEntryView();
   }
 
   function prefillField(fieldId) {
@@ -359,12 +433,15 @@
     renderPanicleTargets();
     renderPaniclePanel();
     renderTargetPanel();
+    syncEntryView();
     U.toast(`${bulkFieldIds.length}圃場へ同じ生育ログを登録します`);
   }
 
   function prefillStageRecord(date, fieldIds, options = {}) {
     prefillFields(date, fieldIds);
     sourceScheduleId = options.sourceScheduleId || "";
+    const schedule = state.data().schedules.find(item => item.scheduleId === sourceScheduleId);
+    entryKind = options.entryKind === "heading" || /出穂/.test(String(schedule && schedule.title || "")) ? "heading" : "panicle";
     const ids = (fieldIds || []).filter(Boolean);
     const matchingGroup = fieldGroups().find((group) => group.fields.length === ids.length && group.fields.every((field) => ids.includes(field.fieldId)));
     if (matchingGroup) {
@@ -374,7 +451,8 @@
     }
     const section = U.$("growthPanicleSection");
     if (section) section.open = true;
-    setTimeout(() => U.$("gPanicleLengthMm")?.focus(), 40);
+    syncEntryView();
+    if (entryKind === "panicle") setTimeout(() => U.$("gPanicleLengthMm")?.focus(), 40);
   }
 
   function renderOptions() {
@@ -539,9 +617,11 @@
     renderOptions();
     setInputMode(inputMode);
     renderTimeline();
+    syncEntryView();
   }
 
   function fillEdit(log) {
+    photoSession += 1;
     sourceScheduleId = log.sourceScheduleId || "";
     clearBulkFields();
     headingSaveApproved = false;
@@ -552,6 +632,7 @@
     if (deleteButton) deleteButton.classList.remove("hidden");
     U.$("gDate").value = log.date;
     U.$("gField").value = log.fieldId;
+    U.$("gPanicleTargetMode").value = "field";
     if (U.$("gLeafCount")) U.$("gLeafCount").value = log.leafCount || "";
     if (U.$("gTillerCount")) U.$("gTillerCount").value = log.tillerCount || "";
     if (U.$("gPlantHeight")) U.$("gPlantHeight").value = log.plantHeightCm || "";
@@ -575,8 +656,13 @@
     }
     renderChoiceControls();
     renderPanicleEntryState();
+    renderPanicleTargets();
     renderPaniclePanel();
     renderTargetPanel();
+    entryKind = log.headingObserved ? "heading" : U.number(log.panicleLengthMm, 0) > 0 ? "panicle" : "observation";
+    entryDirty = false;
+    U.$("growthStatusSection").open = entryKind === "observation";
+    syncEntryView();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -670,6 +756,14 @@
   }
 
   function bind() {
+    U.$("screen-growth").addEventListener("click", event => {
+      const tab = event.target.closest("button[data-growth-entry]");
+      if (tab) changeEntryKind(tab.dataset.growthEntry);
+      if (event.target.closest("[data-growth-heading-early]")) U.toast("出穂日は保存しませんでした。現場の状態に合わせて登録できます。");
+    });
+    U.$("growthForm").addEventListener("input", () => { entryDirty = true; });
+    U.$("growthForm").addEventListener("change", () => { entryDirty = true; syncEntryView(); });
+    U.$("gField").addEventListener("change", () => { clearBulkFields(); U.$("gPanicleTargetMode").value = "field"; syncEntryView(); });
     U.$("growthForm").addEventListener("click", (event) => {
       const modeButton = event.target.closest("[data-growth-mode-select]");
       if (modeButton) {
@@ -678,6 +772,7 @@
       }
       const quickHeading = event.target.closest('[data-action="save-heading-observed"]');
       if (quickHeading) {
+        if (U.$("editGrowthId").value) return;
         saveHeadingObservedOnly();
         return;
       }
@@ -686,6 +781,7 @@
       const select = U.$(button.dataset.growthSelect);
       if (!select) return;
       select.value = button.dataset.growthValue;
+      entryDirty = true;
       renderChoiceControls();
       renderTargetPanel();
     });
@@ -712,15 +808,18 @@
     U.$("gPhotoFile").addEventListener("change", async (event) => {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      const session = ++photoSession;
       try {
         const dataUrl = await U.imageFileToDataUrl(file);
+        if (session !== photoSession) return;
         U.$("gPhotoPreview").src = dataUrl;
         U.$("gPhotoPreview").dataset.photoData = dataUrl;
         U.$("gPhotoPreview").classList.remove("hidden");
         if (!U.$("gPhoto").value) U.$("gPhoto").value = file.name || "写真あり";
+        entryDirty = true;
         U.toast("写真を追加しました");
       } catch (error) {
-        alert(error.message);
+        if (session === photoSession) alert(error.message);
       }
     });
 
@@ -735,6 +834,14 @@
         return;
       }
       const existing = state.data().growthLogs.find((log) => log.logId === U.$("editGrowthId").value);
+      if (!existing && entryKind === "heading") {
+        saveHeadingObservedOnly();
+        return;
+      }
+      if (!existing && entryKind === "panicle" && !(U.number(U.$("gPanicleLengthMm").value, 0) > 0)) {
+        alert("幼穂長を0より大きい数値で入力してください。");
+        return;
+      }
       const headingObserved = U.$("gHeadingObserved") ? U.$("gHeadingObserved").checked : false;
       const approvedHeadingSave = headingSaveApproved;
       headingSaveApproved = false;
@@ -784,7 +891,7 @@
       const headingTargets = targetFieldsForStageRecord("heading");
       const groupedStageTargets = headingObserved ? headingTargets : panicleTargets;
       const isStageRecord = !common.logId && Boolean(common.panicleLengthMm || headingObserved);
-      const isGroupStageRecord = isStageRecord && U.$("gPanicleTargetMode") && U.$("gPanicleTargetMode").value === "group";
+      const isGroupStageRecord = isStageRecord && (U.$("gPanicleTargetMode").value === "group" || bulkFieldIds.length > 1);
       if (isGroupStageRecord && !groupedStageTargets.fields.length) {
         U.toast(`${groupedStageTargets.name || "このグループ"}は、選択日の${headingObserved ? "出穂" : "幼穂"}をすでに登録済みです`);
         return;
@@ -851,6 +958,7 @@
     if (U.$("growthFilterField")) U.$("growthFilterField").addEventListener("change", renderTimeline);
     if (U.$("growthRange")) U.$("growthRange").addEventListener("change", renderTimeline);
     if (U.$("gPanicleTargetMode")) U.$("gPanicleTargetMode").addEventListener("change", () => {
+      if (U.$("gPanicleTargetMode").value === "field") clearBulkFields();
       renderPanicleTargets();
       renderPanicleEntryState();
     });
@@ -862,12 +970,14 @@
       timelineOpen = U.$("growthTimelineSection").open;
     });
     document.querySelector('[data-action="growth-quick-input"]').addEventListener("click", () => {
+      if (!changeEntryKind("observation")) return;
       U.$("growthBasicSection").open = true;
       U.$("gDate").value = U.today();
       U.$("growthForm").scrollIntoView({ behavior: "smooth", block: "start" });
       setTimeout(() => U.$("gTillerCount").focus(), 350);
     });
     document.querySelector('[data-action="growth-bulk-panicle"]').addEventListener("click", () => {
+      if (!changeEntryKind("panicle")) return;
       U.$("growthPanicleSection").open = true;
       U.$("gPanicleTargetMode").value = "group";
       renderPanicleTargets();
@@ -875,10 +985,12 @@
       setTimeout(() => U.$("gPanicleLengthMm").focus(), 350);
     });
     document.querySelector('[data-action="clear-growth-photo"]').addEventListener("click", () => {
+      photoSession += 1;
       U.$("gPhotoFile").value = "";
       U.$("gPhotoPreview").src = "";
       U.$("gPhotoPreview").dataset.photoData = "";
       U.$("gPhotoPreview").classList.add("hidden");
+      entryDirty = true;
     });
   }
 

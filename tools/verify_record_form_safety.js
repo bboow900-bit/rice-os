@@ -132,13 +132,13 @@ function installListHandler(file, hostId) {
   assert(start >= 0 && stop > start, hostId);
   // Use the production reset and list listener, with only unrelated rendering stubbed.
   const script = `(function () { const U = RiceOS.utils; const state = RiceOS.state;
-    let workFormSession = 0, sourceScheduleId = '', headingSaveApproved = false, pendingScheduleId = '', cropYearPinned = false, cropYearLegacyEdit = false, cropYearDirty = false;
+    let workFormSession = 0, sourceScheduleId = '', headingSaveApproved = false, pendingScheduleId = '', cropYearPinned = false, cropYearLegacyEdit = false, cropYearDirty = false, entryKind = 'observation', entryDirty = false, photoSession = 0;
     function noop() {}
     const setTargetScope = noop, setWorker = noop, loadHerbicideWork = noop,
       loadHarvestReview = noop, renderMaterialPicker = noop, setSelectedFieldIds = noop,
       clearBulkFields = noop, closeHeadingConfirm = noop, renderChoiceControls = noop,
       renderPanicleEntryState = noop, renderPanicleTargets = noop, renderPaniclePanel = noop,
-      renderTargetPanel = noop, invalidateWorkWeather = noop;
+      renderTargetPanel = noop, syncEntryView = noop, invalidateWorkWeather = noop;
     ${code.includes("function setCropYear(") ? extractFunction(code, "setCropYear") : ""}
     ${extractFunction(code, "resetForm")}
     ${code.slice(start, stop + "\n    });".length)}
