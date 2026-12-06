@@ -244,30 +244,4 @@ body:has(#screen-materials.active) { overflow-x:clip; overflow-y:visible; }
  #screen-materials :is(.mp-grid,.form-grid.dense) { grid-template-columns:minmax(0,1fr); }
 }
 
-/* The shared source-work form inherits this style only from a ledger entry. */
-body:has(#screen-field-work.material-linked-input.active) .app-header { background:#fffefb !important; color:#294b36; border-bottom:1px solid #cbd8c5; box-shadow:none; }
-body:has(#screen-field-work.material-linked-input.active) .app-header h1 { color:#294b36; font:700 19px/1.5 "Yu Mincho","Hiragino Mincho ProN",serif; }
-#screen-field-work.material-linked-input { color:#294b36; font-family:"Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; }
-#screen-field-work.material-linked-input > .screen-head { display:flex; flex-direction:row; gap:12px; padding-bottom:14px; border-bottom:1px solid #cbd8c5; }
-#screen-field-work.material-linked-input > .screen-head > div { flex:1; min-width:0; padding:0 0 0 50px; text-align:left; }
-#screen-field-work.material-linked-input > .screen-head h2 { width:auto; text-align:left; font:700 26px/1.5 "Yu Mincho","Hiragino Mincho ProN",serif; }
-#screen-field-work.material-linked-input > .screen-head::after { content:""; flex:0 0 95px; width:95px; height:75px; background:url("../images/management/management-watercolor-approved.png") no-repeat -11.4px -596px / 461.24px 922.48px; -webkit-mask-image:radial-gradient(ellipse at center,#000 60%,transparent 100%); mask-image:radial-gradient(ellipse at center,#000 60%,transparent 100%); }
-#screen-field-work.material-linked-input #fieldWorkForm { border:0; background:transparent; box-shadow:none; }
-#screen-field-work.material-linked-input #fieldWorkForm .form-section { border:0; border-bottom:1px solid #cbd8c5; border-radius:0; background:transparent; box-shadow:none; }
-#screen-field-work.material-linked-input #fieldWorkForm summary { font:700 19px/1.6 "Yu Mincho","Hiragino Mincho ProN",serif; }
-#screen-field-work.material-linked-input #fieldWorkForm label { font-size:14px; line-height:1.6; }
-#screen-field-work.material-linked-input #fieldWorkForm :is(input,select,textarea) { min-height:46px; border:1px solid #cbd8c5; border-radius:6px; background:#fffefb; color:#294b36; font-size:16px; }
-#screen-field-work.material-linked-input :is(button,select) { min-height:44px; min-width:44px; }
-#screen-field-work.material-linked-input button { white-space:normal; overflow-wrap:anywhere; }
-#screen-field-work.material-linked-input summary { min-height:44px; }
-#screen-field-work.material-linked-input .work-log-menu > summary { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; }
-#screen-field-work.material-linked-input .work-log-card:has(.work-log-menu[open]) { z-index:10; overflow:visible; }
-#screen-field-work.material-linked-input .work-log-menu[open] { z-index:11; }
-#screen-field-work.material-linked-input .work-log-menu > div { top:calc(100% + 4px); width:132px; border-radius:8px; }
-#screen-field-work.material-linked-input .work-log-menu button { font-size:14px; }
-#screen-field-work.material-linked-input .work-log-detail > summary { display:flex; align-items:center; padding:8px 0; }
-#screen-field-work.material-linked-input .work-log-card { padding-right:58px; border-color:#d9e2d2; border-radius:8px; background:#fffefb; box-shadow:0 1px 2px #294b3610; }
-#screen-field-work.material-linked-input .work-log-title b { font-size:16px; }
-#screen-field-work.material-linked-input .work-log-title span { font-size:11px; }
-#screen-field-work.material-linked-input :is(.work-log-meta,.work-log-dap) { font-size:12px; line-height:1.6; }
-#screen-field-work.material-linked-input .work-log-tags span { font-size:12px; border-radius:4px; }
+/* Shared source-work presentation is owned by work-input-watercolor.css. */

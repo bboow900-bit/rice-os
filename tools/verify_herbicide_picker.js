@@ -104,7 +104,7 @@ async function main() {
   }
   assert.equal(card.classList.contains("selected"), false);
   assert.equal(card["aria-pressed"], "false");
-  assert.equal(node("fwFields").closest("details").hidden, true);
+  assert.equal(node("fwFields").closest("details.form-section").hidden, true);
   await fire("fwTargetScope", "change", "field");
   assert.equal(card.classList.contains("selected"), false, "Returning to field scope must not restore stale field IDs");
   console.log("PASS herbicide picker saved restoration, actual reasons, free input, missing master, persisted review links and scope default clearing");

@@ -55,7 +55,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
    await page.locator('[data-stock-work="material-view-work"]').first().click();
    assert.ok(await page.locator("#screen-field-work.material-linked-input.active").count());
    const title=await page.locator('#screen-field-work > .screen-head h2').boundingBox(),backBox=await page.locator('#appBackButton').boundingBox();
-   assert.ok(title.x>=backBox.x+backBox.width,"shared work heading does not overlap back");
+   assert.ok(title.x>=backBox.x+backBox.width || title.y>=backBox.y+backBox.height || title.y+title.height<=backBox.y,"shared work heading does not overlap back");
    const smallControls=await page.locator('#screen-field-work.material-linked-input :is(button,summary):visible').evaluateAll(nodes=>nodes.filter(el=>el.getBoundingClientRect().height<44).map(el=>el.textContent.trim()));
    assert.deepEqual(smallControls,[],"source-work actions meet 44px minimum");
    const menu=page.locator('#screen-field-work .work-log-menu').first();
@@ -65,6 +65,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
    const hit=await menu.locator('button').first().evaluate(el=>{
     const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===el || el.contains(hit);
    });
+   if(!hit)console.log('MENU_HIT_DIAGNOSTIC',await menu.locator('button').first().evaluate(el=>{const r=el.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {rect:r.toJSON(),viewport:{w:innerWidth,h:innerHeight},hit:h?.outerHTML.slice(0,300)};}));
    assert.ok(hit,"open menu is not covered by adjacent history");
    await menu.locator('summary').click();
    await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));await page.screenshot({path:path.join(os.tmpdir(),`rice-material-all-source-work-${width}.png`)});

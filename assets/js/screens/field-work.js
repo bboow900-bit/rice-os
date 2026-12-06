@@ -302,7 +302,7 @@
     const selectedName = U.$("fwName").value;
     const workNames = offField ? S.OTHER_WORK_NAMES : selectedName && !S.FIELD_WORK_NAMES.includes(selectedName) ? [...S.FIELD_WORK_NAMES,selectedName] : S.FIELD_WORK_NAMES;
     U.setOptions(U.$("fwName"), workNames, selectedName);
-    U.$("fwFields").closest("details").hidden = offField;
+    U.$("fwFields").closest("details.form-section").hidden = offField;
     U.$("fwTemplatePicks").parentElement.hidden = offField;
     U.$("fwWeatherStatus").closest(".weather-panel").hidden = offField;
     U.$("fwWeather").closest("label").hidden = offField;
@@ -475,11 +475,19 @@
     const selectedStrip = U.$("fwSelectedFields");
     if (selectedStrip) {
       selectedStrip.innerHTML = fields.length ? fields.map((field) => `
-        <button type="button" data-fw-remove-field="${U.attr(field.fieldId)}">
-          ${U.escapeHTML(field.name)}<span>${U.escapeHTML(String(field.areaA || 0))}a</span>
+        <button type="button" class="fw-selected-card" data-fw-remove-field="${U.attr(field.fieldId)}" aria-label="${U.attr(`${field.name}の選択を解除`)}">
+          <span class="fw-selected-check" aria-hidden="true">✓</span><span class="fw-selected-copy"><b>${U.escapeHTML(field.name)}</b><small>${U.escapeHTML(state.variety(field.varietyId)?.name || "品種未設定")}・${U.escapeHTML(String(field.areaA || 0))}a</small></span>
         </button>
       `).join("") : '<span>圃場を選ぶとここに表示されます</span>';
     }
+    syncNotebookSummary();
+  }
+
+  function syncNotebookSummary() {
+    const year = U.$("fwNotebookYear"), count = U.$("fwNotebookFieldCount"), memo = U.$("fwNotebookMemoSummary");
+    if (year) year.textContent = U.$("fwCropYear")?.value ? `${U.$("fwCropYear").value}年産` : "年産未設定";
+    if (count) count.textContent = `${state.activeFields().length}圃場`;
+    if (memo) memo.textContent = [U.$("fwMemo")?.value?.trim() || U.$("fwPhoto")?.value?.trim() ? "メモあり" : "", U.$("fwPhotoPreview")?.dataset?.photoData ? "写真あり" : ""].filter(Boolean).join("・");
   }
 
   function setSelectedFieldIds(ids) {
@@ -707,7 +715,7 @@
       const variety = state.variety(field.varietyId);
       return `
         <button type="button" class="select-card" aria-pressed="false" data-id="${U.attr(field.fieldId)}">
-          <b>${U.escapeHTML(field.name)}</b><br>
+          <b>${U.escapeHTML(field.name)}</b>
           <span class="muted">${U.escapeHTML(variety && variety.name || "")} / ${U.escapeHTML(String(field.areaA || 0))}a</span>
         </button>
       `;
@@ -752,7 +760,7 @@
     invalidateWorkWeather();
     setTargetScope("field");
     U.$("fwCustomName").value = "";
-    U.$("fieldWorkHeading").textContent = "作業入力";
+    U.$("fieldWorkHeading").textContent = "作業を記録";
     U.$("editFieldWorkId").value = "";
     loadHerbicideWork(null);
     U.$("fwDate").value = U.today();
@@ -958,14 +966,16 @@
     form.dataset.workMode = workInputMode;
     renderHarvestQuick(targetScope() === "field" && isHarvestWork(U.$("fwName").value));
     const sections = form.querySelectorAll("details.form-section:not(#fwHarvestReview)");
-    const detail = sections[1];
+    const detail = U.$("fwWorkDetails") || sections[1];
     if (detail) {
       detail.hidden = workInputMode !== "detail";
       if (workInputMode === "detail" && !silent) detail.open = true;
     }
     form.querySelectorAll("[data-work-mode-select]").forEach((button) => {
       button.classList.toggle("active", button.dataset.workModeSelect === workInputMode);
+      button.setAttribute("aria-pressed", String(button.dataset.workModeSelect === workInputMode));
     });
+    syncNotebookSummary();
   }
 
   function setWeatherStatus(message) {
@@ -1117,6 +1127,9 @@
   }
 
   function bind() {
+    U.$("fieldWorkList").addEventListener("toggle", event => {
+      if (event.target.classList?.contains("work-log-menu") && event.target.open) event.target.querySelector(":scope > div")?.scrollIntoView({block:"nearest",behavior:"instant"});
+    }, true);
     U.$("fieldWorkForm").addEventListener("click",event => { if (event.target.closest("#fwTimingReview > summary")) timingReviewOpen = !U.$("fwTimingReview").open; });
     U.$("fieldWorkForm").addEventListener("toggle",event => { if (event.target.id === "fwTimingReview") timingReviewOpen = event.target.open; },true);
     const captureTiming = event => {
@@ -1194,7 +1207,7 @@
     U.$("fieldWorkForm").addEventListener("click", (event) => {
       if (event.target.closest("#fwFields, [data-fw-select], [data-fw-group], [data-fw-remove-field], [data-fw-template]")) invalidateWorkWeather();
     }, true);
-    U.$("fieldWorkForm").addEventListener("input", () => { workFormSession += 1; });
+    U.$("fieldWorkForm").addEventListener("input", () => { workFormSession += 1; syncNotebookSummary(); });
     U.$("fieldWorkForm").addEventListener("click", () => { workFormSession += 1; });
     U.$("fieldWorkForm").addEventListener("change", (event) => {
       workFormSession += 1;
@@ -1284,9 +1297,9 @@
         renderHarvestTiming(true);
         return;
       }
-      const modeButton = event.target.closest("[data-work-mode-select]");
+      const modeButton = event.target.closest("[data-work-mode-select], [data-fw-open-details]");
       if (modeButton) {
-        setWorkInputMode(modeButton.dataset.workModeSelect);
+        setWorkInputMode(modeButton.dataset.workModeSelect || "detail");
         return;
       }
       const actionButton = event.target.closest("[data-fw-select]");
@@ -1358,6 +1371,7 @@
           U.$("fwPhotoPreview").dataset.photoData = dataUrl;
           U.$("fwPhotoPreview").classList.remove("hidden");
           if (!U.$("fwPhoto").value) U.$("fwPhoto").value = file.name || "写真あり";
+          syncNotebookSummary();
         } catch (error) {
           alert(error.message);
         }
@@ -1569,6 +1583,7 @@
         U.$("fwPhotoPreview").src = "";
         U.$("fwPhotoPreview").dataset.photoData = "";
         U.$("fwPhotoPreview").classList.add("hidden");
+        syncNotebookSummary();
       });
     }
     document.querySelector('[data-action="use-current-location"]').addEventListener("click", useCurrentLocation);

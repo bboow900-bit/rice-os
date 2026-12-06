@@ -39,7 +39,7 @@ const assert = require("node:assert/strict");
       await page.screenshot({path:path.join(out,`field-cards-${width}.png`)});
       await page.locator('#sheetOpenRecord').click();
       await page.locator('#fwTargetScope').selectOption('offField');
-      assert.equal(await page.locator('#fieldWorkHeading').innerText(),'作業入力');
+      assert.equal(await page.locator('#fieldWorkHeading').innerText(),'作業を記録');
       await page.screenshot({path:path.join(out,`off-field-${width}.png`)});
       assert.deepEqual(errors,[]); await context.close(); console.log(`PASS ${width}px final two-column cards and scope heading`); continue;
     }

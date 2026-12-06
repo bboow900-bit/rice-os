@@ -2815,40 +2815,6 @@
   }
 }
 
-/* Field work mobile lock: keep template and time controls inside phone width. */
-@media (max-width: 900px) {
-  body:has(#screen-field-work.active) .app-shell,
-  body:has(#screen-field-work.active) .content,
-  #screen-field-work.active,
-  #screen-field-work.active .stack-form,
-  #screen-field-work.active .form-section,
-  #screen-field-work.active .work-template-panel,
-  #screen-field-work.active .work-time-tools,
-  #screen-field-work.active .form-grid.dense {
-    box-sizing: border-box !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    overflow-x: hidden !important;
-  }
-
-  #screen-field-work.active .work-template-panel,
-  #screen-field-work.active .work-time-tools {
-    overflow: visible !important;
-  }
-
-  #screen-field-work.active #fwTemplatePicks,
-  #screen-field-work.active .work-time-tools {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-
-  #screen-field-work.active #fwTemplatePicks button,
-  #screen-field-work.active .work-time-tools button {
-    min-width: 0 !important;
-    max-width: 100% !important;
-  }
-}
-
 /* Final override: field management master top. */
 @media (max-width: 900px) {
   #screen-fields {

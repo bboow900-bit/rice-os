@@ -48,6 +48,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
         const openNew = async () => {
           await page.evaluate(date => { RiceOS.app.openInput("field-work","home"); RiceOS.screens.fieldWork.prefillDate(date); },f.date);
           await page.locator("#fwName").selectOption("稲刈り");
+          if (!await page.locator('.fw-group-tools').evaluate(el=>el.open)) await page.locator('.fw-group-tools > summary').click();
           await page.locator(`[data-fw-group="${f.group}"]`).click();
           for (const id of [f.a,f.b]) await page.locator(`[data-harvest-field="${id}"][value="complete"]`).check();
           await expand();
