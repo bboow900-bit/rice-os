@@ -126,22 +126,22 @@
       && targetFields.every((field) => RiceOS.state.groupForField(field)?.fieldGroupId === groupIds[0]) ? groupIds[0] : "";
     const groupName = groupId ? RiceOS.state.fieldGroup(groupId)?.name || "" : "";
     return `
-      <div class="mini-card ${U.attr(entry.kind)} ${U.attr(toneClass)}">
+      <div class="mini-card calendar-entry-row ${U.attr(entry.kind)} ${U.attr(toneClass)}">
         <b>${U.escapeHTML(entry.title)}</b>
         ${entryStatusLabel(entry) ? `<em class="mini-status ${U.attr(entry.tone || entry.kind)}">${U.escapeHTML(entryStatusLabel(entry))}</em>` : ""}
         <span>${U.escapeHTML(entry.subtitle || "")}</span>
-        ${entry.record && entry.record.cropYear && ["work", "other", "schedule", "schedule-completed"].includes(entry.kind) ? `<small>対象年度（年産）: ${U.escapeHTML(entry.record.cropYear)}</small>` : ""}
-        ${entry.memo ? `<small>${U.escapeHTML(entry.memo)}</small>` : ""}
+        ${canCompleteSchedule && (entry.record.plannedFertilizerName || entry.record.plannedFertilizerRateKg10a) ? `<small class="calendar-plan-amount">予定量 ${U.escapeHTML(entry.record.plannedFertilizerName || "")}${entry.record.plannedFertilizerRateKg10a ? ` ${U.escapeHTML(entry.record.plannedFertilizerRateKg10a)}kg/10a` : ""}</small>` : ""}
         ${entry.hasPhoto ? '<span class="pill info">写真あり</span>' : ""}
         ${entry.kind === "shipment" && entry.record?.shipmentId ? `<button class="secondary" type="button" data-calendar-open-shipment="${U.attr(entry.record.shipmentId)}">出荷の詳細を見る</button>` : ""}
         ${id ? `
-          ${canCompleteSchedule ? `<button class="primary" type="button" data-calendar-action="${confirmationOnly ? "confirm" : "complete"}" data-kind="${U.attr(entry.kind)}" data-id="${U.attr(id)}">${confirmationOnly ? "確認済みにする" : "実施を記録"}</button>` : ""}
+          ${canCompleteSchedule ? `<div class="calendar-entry-primary-actions"><button class="primary" type="button" data-calendar-action="${confirmationOnly ? "confirm" : "complete"}" data-kind="${U.attr(entry.kind)}" data-id="${U.attr(id)}">${confirmationOnly ? "確認済みにする" : "実施を記録"}</button><button class="secondary" type="button" data-calendar-action="edit" data-kind="schedule" data-id="${U.attr(id)}">編集</button></div>` : ""}
           <details class="calendar-entry-menu"><summary>操作</summary>
-          <div class="record-actions mini-actions">
+          ${entry.record?.cropYear ? `<small>年産 ${U.escapeHTML(entry.record.cropYear)}</small>` : ""}${entry.memo ? `<small class="calendar-entry-memo">${U.escapeHTML(entry.memo)}</small>` : ""}
+          <div class="record-actions mini-actions calendar-entry-actions">
             ${groupName ? `<button class="secondary" type="button" data-calendar-open-group="${U.attr(groupId)}">${U.escapeHTML(groupName)}グループを見る</button>` : ""}
             ${!groupName && fieldIds.length === 1 ? `<button class="secondary" type="button" data-calendar-open-field="${U.attr(fieldId)}">圃場を見る</button>` : ""}
             ${!groupName && fieldIds.length > 1 ? '<button class="secondary" type="button" data-calendar-open-group="">対象圃場を見る</button>' : ""}
-            <button class="secondary" type="button" data-calendar-action="edit" data-kind="${U.attr(entry.kind)}" data-id="${U.attr(id)}">編集</button>
+            ${canCompleteSchedule ? "" : `<button class="secondary" type="button" data-calendar-action="edit" data-kind="${U.attr(entry.kind)}" data-id="${U.attr(id)}">編集</button>`}
             <button class="danger" type="button" data-calendar-action="delete" data-kind="${U.attr(entry.kind)}" data-id="${U.attr(id)}">削除</button>
           </div>
           </details>
@@ -160,7 +160,9 @@
     const modeLabel = displayMode === "all" ? "予定・実績" : "予定";
     const selectionMode = U.$("calendarSelectionMode");
     if (selectionMode) selectionMode.textContent = displayMode === "all" ? "予定・実績" : "予定のみ";
-    U.$("selectedDateTitle").textContent = `${U.fd(selectedDate)} の${modeLabel}`;
+    const parts = selectedDate.split("-");
+    U.$("selectedDateTitle").textContent = `${Number(parts[1])}月${Number(parts[2])}日の${displayMode === "all" ? "記録" : "予定"}`;
+    if (U.$("selectedDateYear")) U.$("selectedDateYear").textContent = `${parts[0]}年`;
     const entries = visibleEntries(selectedDate);
     const meta = U.$("selectedDateMeta");
     if (meta) {
@@ -264,6 +266,10 @@
             return;
           }
           U.toast("作業入力を開けません。画面を開き直してください。");
+          return;
+        }
+        if (action.dataset.calendarAction === "edit" && entry.kind === "schedule") {
+          if (RiceOS.bottomSheet && RiceOS.bottomSheet.editSchedule) RiceOS.bottomSheet.editSchedule(entry.record);
           return;
         }
         if (action.dataset.calendarAction === "edit" && RiceOS.recordActions) {

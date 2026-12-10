@@ -64,7 +64,8 @@
     if (!button) return;
     const mod = screenModule(activeScreen);
     const hasRoute = Boolean(RiceOS.navigation && RiceOS.navigation.current && RiceOS.navigation.current());
-    const sheetOpen = Boolean(RiceOS.bottomSheet && RiceOS.bottomSheet.isOpen && RiceOS.bottomSheet.isOpen());
+    const sheetOpen = Boolean(RiceOS.bottomSheet && RiceOS.bottomSheet.isOpen && RiceOS.bottomSheet.isOpen()
+      || RiceOS.screens.fertilizer?.isOpen?.());
     const canGoBack = sheetOpen || hasRoute || Boolean(inputOriginScreen) || Boolean(mod && typeof mod.canHandleBack === "function" && mod.canHandleBack());
     button.classList.toggle("hidden", !canGoBack);
   }
@@ -113,6 +114,11 @@
   }
 
   function back() {
+    if (RiceOS.screens.fertilizer?.isOpen?.()) {
+      RiceOS.screens.fertilizer.close();
+      updateBackButton();
+      return;
+    }
     // The record sheet is a temporary layer over its origin screen. Close it
     // first so Home/Calendar state and any selected calendar date remain.
     if (RiceOS.bottomSheet && RiceOS.bottomSheet.isOpen && RiceOS.bottomSheet.isOpen()) {

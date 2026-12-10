@@ -29,7 +29,7 @@ const RiceOS = {
   navigation: { clear: () => calls.push("clear") },
   app: { openInput: (...args) => calls.push(args) },
   screens: { shipments: { openDetail: (id) => calls.push(["detail", id]) } },
-  bottomSheet: { open: (...args) => calls.push(["record", ...args]), openSchedule: (...args) => calls.push(["plan", ...args]), openScheduleCompletion: (row) => calls.push(["complete", row.id]) }
+  bottomSheet: { editSchedule: (row) => calls.push(["sheet-edit", row]), open: (...args) => calls.push(["record", ...args]), openSchedule: (...args) => calls.push(["plan", ...args]), openScheduleCompletion: (row) => calls.push(["complete", row.id]) }
 };
 const before = JSON.stringify(entries);
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../assets/js/screens/calendar.js"), "utf8"), { window: { RiceOS }, document: { querySelectorAll: () => [] } });
@@ -82,7 +82,7 @@ assert.deepEqual(calls.splice(0), [], "A batch schedule for f1 must not be actio
 choose("group:g1");
 assert.match(ids.selectedDateEntries.innerHTML, /Pending batch/);
 click("[data-calendar-action]", { calendarAction: "edit", kind: "schedule", id: "plan" });
-assert.deepEqual(calls.splice(0), [["edit", "schedule", "plan"]]);
+assert.deepEqual(calls.splice(0), [["sheet-edit", entries[0].record]], "Schedule editing must open the full sheet form instead of record-action prompts");
 const regressionRows = [
   { kind: "schedule-completed", title: "Completed f1", record: { id: "done-f1", fieldIds: ["f1"], batchFieldIds: ["f1", "f2"] } },
   { kind: "work", title: "Actual f1 only", record: { id: "actual-f1", fieldId: "f1", batchFieldIds: ["f1", "f2"] } },
@@ -128,6 +128,7 @@ console.log("PASS calendar stable-ID field/group/offField filters, planned water
           toggle(value, on) { if (on) classes.add(value); else classes.delete(value); }
         },
         querySelector: (selector) => node(`${id}:${selector}`),
+        querySelectorAll: () => [], closest: () => null,
         setAttribute() {}, focus() {}, addEventListener(type, handler) { this.handlers[type] = handler; }
       });
     }
@@ -165,7 +166,7 @@ console.log("PASS calendar stable-ID field/group/offField filters, planned water
     }
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../assets/js/screens/bottom-sheet.js"), "utf8"), {
-    window: { RiceOS: app }, document: { querySelector: () => null }, setTimeout: (fn) => fn(), alert() {}
+    window: { RiceOS: app }, document: { querySelector: () => null }, setTimeout: (fn) => fn(), alert() {}, confirm: () => true
   });
   app.screens.bottomSheet.bind();
   const clickSheet = (selector, dataset = {}) => node("dateSheet").handlers.click({ target: { closest: (query) => query === selector ? { dataset } : null } });

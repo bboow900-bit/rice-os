@@ -14,6 +14,7 @@
   let scheduleFieldIds = [];
   let scheduleCropYearLegacy = false;
   let scheduleCropYearDirty = false;
+  let scheduleDraftBaseline = "";
   let harvestScope = {};
 
   function entryId(entry) {
@@ -22,7 +23,7 @@
   }
 
   function openEntry(entry) {
-    close();
+    if (!close()) return;
     if (entry.kind === "other") {
       if (RiceOS.navigation && RiceOS.navigation.openRecord && RiceOS.navigation.openRecord("other", entryId(entry))) return;
       if (RiceOS.screens.otherWork) {
@@ -35,7 +36,8 @@
   }
 
   function renderSelectionCards(hostId, ids, disabled) {
-    U.$(hostId).innerHTML = state.activeFields().map((field) => `
+    const fields = disabled ? ids.map((id) => state.field(id) || { fieldId: id, name: "保存済み対象（圃場情報なし）" }) : state.activeFields();
+    U.$(hostId).innerHTML = fields.map((field) => `
       <button type="button" class="select-card ${ids.includes(field.fieldId) ? "selected" : ""}"
         data-sheet-field="${U.attr(field.fieldId)}" aria-pressed="${ids.includes(field.fieldId)}" ${disabled ? "disabled" : ""}>
         <b>${U.escapeHTML(field.name)}</b><small>${U.escapeHTML(String(field.areaA || 0))}a</small>
@@ -82,7 +84,7 @@
     const canCompleteSchedule = entry.kind === "schedule" && id && !scheduleDone(entry.record);
     const isWaterConfirmation = state.isWaterConfirmationSchedule && state.isWaterConfirmationSchedule(entry.record);
     return `
-      <div class="mini-card ${U.attr(entry.kind)} ${U.attr(toneClass)}">
+      <div class="mini-card calendar-entry-row ${U.attr(entry.kind)} ${U.attr(toneClass)}">
         <b>${U.escapeHTML(entry.title)}</b>
         ${entryStatusLabel(entry) ? `<em class="mini-status ${U.attr(entry.tone || entry.kind)}">${U.escapeHTML(entryStatusLabel(entry))}</em>` : ""}
         <span>${U.escapeHTML(entry.subtitle || "")}</span>
@@ -90,7 +92,7 @@
         ${entry.hasPhoto ? '<span class="pill info">写真あり</span>' : ""}
         ${entry.kind === "shipment" && entry.record.shipmentId ? `<button class="secondary" type="button" data-sheet-open-shipment="${U.attr(entry.record.shipmentId)}">${entry.record.kind === "household" ? "自家用の詳細を見る" : "出荷の詳細を見る"}</button>` : ""}
         ${id ? `
-          <div class="record-actions mini-actions">
+          <div class="record-actions mini-actions calendar-entry-actions">
             ${canCompleteSchedule ? `<button class="primary" type="button" data-sheet-action="${isWaterConfirmation ? "confirm" : "complete"}" data-kind="${U.attr(entry.kind)}" data-id="${U.attr(id)}">${isWaterConfirmation ? "確認済みにする" : "実施を記録"}</button>` : ""}
             <button class="secondary" type="button" data-sheet-action="edit" data-kind="${U.attr(entry.kind)}" data-id="${U.attr(id)}">${entry.kind === "other" ? "表示" : "編集"}</button>
             ${entry.kind !== "other" ? `<button class="danger" type="button" data-sheet-action="delete" data-kind="${U.attr(entry.kind)}" data-id="${U.attr(id)}">削除</button>` : ""}
@@ -107,7 +109,9 @@
   }
 
   function render(target) {
-    U.$("sheetDateTitle").textContent = `${U.fd(selectedDate)} の記録`;
+    if (!savingSchedule && !discardScheduleDraft()) return;
+    U.$("sheetDateTitle").textContent = "記録を追加";
+    if (U.$("sheetDateContext")) U.$("sheetDateContext").textContent = U.fd(selectedDate);
     if (!savingSchedule) hideScheduleForm();
     hideWaterQuick();
     renderTargetSelect(target);
@@ -130,6 +134,8 @@
   }
 
   function open(date, fieldId, target) {
+    if (!discardScheduleDraft()) return false;
+    hideScheduleForm();
     const selection = initialTarget(fieldId, target);
     selectedDate = date || U.today();
     harvestScope = { season: target && (target.season || target.cropYear), varietyId: target && target.varietyId };
@@ -145,13 +151,17 @@
     sheet.classList.remove("hidden");
     sheet.setAttribute("aria-hidden", "false");
     if (RiceOS.app && RiceOS.app.syncBackButton) RiceOS.app.syncBackButton();
+    return true;
   }
 
   function close() {
+    if (!discardScheduleDraft()) return false;
+    hideScheduleForm();
     const sheet = U.$("dateSheet");
     sheet.classList.add("hidden");
     sheet.setAttribute("aria-hidden", "true");
     if (RiceOS.app && RiceOS.app.syncBackButton) RiceOS.app.syncBackButton();
+    return true;
   }
 
   function isOpen() {
@@ -295,11 +305,12 @@
     const title = String(U.$("sheetScheduleTitle").value || "");
     const presets = U.$("sheetScheduleTargetMode").value === "offField"
       ? RiceOS.schema.OTHER_WORK_NAMES.map((name) => ({ title: `${name}予定`, label: name })) : SCHEDULE_PRESETS;
-    root.innerHTML = presets.map((preset) => {
+    const presetHtml = (preset) => {
       const selected = title === preset.title;
       return `<button type="button" class="${selected ? "active" : ""}" aria-pressed="${selected}" data-schedule-preset="${U.attr(preset.title)}"><span>${U.escapeHTML(preset.label)}</span></button>`;
-      return `<button type="button" class="${selected ? "active" : ""}${art ? " schedule-illustrated-preset" : ""}" aria-pressed="${selected}" data-schedule-preset="${U.attr(preset.title)}">${art ? '<small>予定</small>' : ""}<span>${U.escapeHTML(art && preset.title === "除草剤散布予定" ? "除草剤散布" : preset.label)}</span>${art ? `<img src="assets/images/${art}" alt="" loading="lazy">` : ""}</button>`;
-    }).join("");
+    };
+    root.innerHTML = presets.slice(0, 4).map(presetHtml).join("")
+      + (presets.length > 4 ? `<details class="calendar-preset-more"><summary>その他の予定</summary><div>${presets.slice(4).map(presetHtml).join("")}</div></details>` : "");
   }
 
   function hideScheduleForm() {
@@ -307,6 +318,32 @@
     if (!form) return;
     form.classList.add("hidden");
     editingScheduleId = "";
+    scheduleDraftBaseline = "";
+    U.$("sheetDateTitle").textContent = "記録を追加";
+    if (U.$("sheetDateContext")) U.$("sheetDateContext").textContent = U.fd(selectedDate);
+  }
+
+  function scheduleDraftSnapshot() {
+    return JSON.stringify({
+      values: ["sheetScheduleTitle", "sheetScheduleMemo", "sheetScheduleCropYear",
+        "sheetScheduleTargetMode", "sheetScheduleGroup", "sheetScheduleFertilizerName",
+        "sheetScheduleFertilizerRate"].map((id) => U.$(id) ? U.$(id).value : ""),
+      fieldIds: scheduleFieldIds,
+      cropYearDirty: scheduleCropYearDirty
+    });
+  }
+
+  function discardScheduleDraft() {
+    const form = U.$("sheetScheduleForm");
+    if (!form || form.classList.contains("hidden") || !scheduleDraftBaseline
+      || scheduleDraftSnapshot() === scheduleDraftBaseline) return true;
+    return confirm("入力中の予定を破棄しますか？保存していない変更は失われます。");
+  }
+
+  function cancelScheduleForm() {
+    if (!discardScheduleDraft()) return false;
+    hideScheduleForm();
+    return true;
   }
 
   function hideWaterQuick() {
@@ -315,13 +352,14 @@
   }
 
   function showWaterQuick() {
-    hideScheduleForm();
+    if (!cancelScheduleForm()) return;
     const panel = U.$("sheetWaterQuick");
     if (!panel) return;
     panel.classList.remove("hidden");
   }
 
   function showScheduleForm(record) {
+    if (!discardScheduleDraft()) return;
     const form = U.$("sheetScheduleForm");
     if (!form) return;
     editingScheduleId = record && record.scheduleId || "";
@@ -342,7 +380,13 @@
     renderFertilizerScheduleFields(record);
     const head = form.querySelector(".sheet-schedule-head b");
     if (head) head.textContent = editingScheduleId ? "予定を編集" : "予定を登録";
+    U.$("sheetDateTitle").textContent = editingScheduleId ? "予定を編集" : "予定を登録";
+    if (U.$("sheetDateContext")) U.$("sheetDateContext").textContent = U.fd(selectedDate);
+    form.querySelectorAll("details").forEach((fold) => { fold.open = false; });
+    const memoFold = U.$("sheetScheduleMemo").closest("details");
+    if (memoFold && U.$("sheetScheduleMemo").value) memoFold.open = true;
     form.classList.remove("hidden");
+    scheduleDraftBaseline = scheduleDraftSnapshot();
     setTimeout(() => U.$("sheetScheduleTitle").focus(), 50);
   }
 
@@ -409,7 +453,7 @@
       return;
     }
     const originScreen = RiceOS.app && RiceOS.app.currentScreen ? RiceOS.app.currentScreen() : "home";
-    close();
+    if (!close()) return;
     if (screen !== "harvest-ledger" && RiceOS.navigation && RiceOS.navigation.clear) RiceOS.navigation.clear();
     if (RiceOS.app && RiceOS.app.openInput) RiceOS.app.openInput(screen, originScreen);
     else RiceOS.app.show(screen);
@@ -436,7 +480,7 @@
     const fieldIds = (record.fieldIds || []).filter((id) => state.field(id));
     if (!fieldIds.length && record.targetScope !== "offField") return;
     const originScreen = RiceOS.app && RiceOS.app.currentScreen ? RiceOS.app.currentScreen() : "home";
-    close();
+    if (!close()) return;
     if (RiceOS.navigation && RiceOS.navigation.clear) RiceOS.navigation.clear();
     if (target.kind === "water") {
       if (RiceOS.app && RiceOS.app.openInput) RiceOS.app.openInput("irrigation", originScreen);
@@ -489,13 +533,17 @@
       });
     }
     U.$("dateSheet").addEventListener("click", (event) => {
+      // Do not let a sibling action replace a draft after discard was refused.
+      if (!event.target.closest("#sheetScheduleForm")
+        && event.target.closest("[data-sheet-add], [data-sheet-action], [data-sheet-open-shipment], #sheetOpenRecord, [data-sheet-water-type]")
+        && !cancelScheduleForm()) return;
       const shipment = event.target.closest("[data-sheet-open-shipment]");
       if (shipment) {
         const id = shipment.dataset.sheetOpenShipment;
         const exists = RiceOS.calendar.entriesForDate(selectedDate).some((entry) => entry.kind === "shipment" && entry.record.shipmentId === id);
         if (!exists || !RiceOS.app || !RiceOS.screens.shipments || !RiceOS.screens.shipments.openDetail) return;
         const originScreen = RiceOS.app.currentScreen ? RiceOS.app.currentScreen() : "home";
-        close();
+        if (!close()) return;
         if (RiceOS.navigation) RiceOS.navigation.clear();
         RiceOS.app.openInput("shipments", originScreen);
         RiceOS.screens.shipments.openDetail(id);
@@ -605,16 +653,22 @@
       });
     }
     if (document.querySelector("[data-sheet-schedule-cancel]")) {
-      document.querySelector("[data-sheet-schedule-cancel]").addEventListener("click", hideScheduleForm);
+      document.querySelectorAll("[data-sheet-schedule-cancel]").forEach((button) => button.addEventListener("click", cancelScheduleForm));
     }
   }
 
   function openSchedule(date, target) {
-    open(date, "", target);
+    if (!open(date, "", target)) return;
     showScheduleForm();
   }
 
-  RiceOS.bottomSheet = { open, close, isOpen, render, openScheduleCompletion, openSchedule };
+  function editSchedule(record) {
+    if (!record || !record.scheduleId) return;
+    if (!open(record.date, "", { mode: record.targetScope === "offField" ? "offField" : "field" })) return;
+    showScheduleForm(record);
+  }
+
+  RiceOS.bottomSheet = { open, close, isOpen, render, openScheduleCompletion, openSchedule, editSchedule };
   RiceOS.screens = RiceOS.screens || {};
   RiceOS.screens.bottomSheet = { bind };
 })();

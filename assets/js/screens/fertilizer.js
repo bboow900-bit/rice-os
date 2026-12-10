@@ -6,6 +6,15 @@
   const state = RiceOS.state;
   let activeSchedule = null;
   let afterSave = null;
+  let initialDraft = "";
+
+  function draft() {
+    return JSON.stringify(["fertilizerDate", "fertilizerMaterial", "fertilizerRate", "fertilizerBags", "fertilizerMemo"].map((id) => U.$(id).value));
+  }
+
+  function isOpen() {
+    return Boolean(activeSchedule && !U.$("fertilizerSheet").classList.contains("hidden"));
+  }
 
   function number(value) {
     const parsed = Number(value);
@@ -100,13 +109,17 @@
     `;
   }
 
-  function close() {
+  function close(force) {
     const sheet = U.$("fertilizerSheet");
-    if (!sheet) return;
+    if (!sheet) return false;
+    if (force !== true && isOpen() && draft() !== initialDraft && !confirm("入力内容を破棄して戻りますか？")) return false;
     sheet.classList.add("hidden");
     sheet.setAttribute("aria-hidden", "true");
     activeSchedule = null;
     afterSave = null;
+    initialDraft = "";
+    RiceOS.app?.syncBackButton?.();
+    return true;
   }
 
   function open(schedule, callback) {
@@ -120,12 +133,16 @@
     U.$("fertilizerRate").value = "";
     U.$("fertilizerBags").value = "";
     U.$("fertilizerMemo").value = "";
+    initialDraft = draft();
+    U.$$("#fertilizerSheet details").forEach((fold) => { fold.open = false; });
     renderSummary();
     renderGrowthContext();
     renderTotalPreview();
     const sheet = U.$("fertilizerSheet");
     sheet.classList.remove("hidden");
     sheet.setAttribute("aria-hidden", "false");
+    sheet.querySelector(".sheet-panel").scrollTop = 0;
+    RiceOS.app?.syncBackButton?.();
   }
 
   function save() {
@@ -154,12 +171,12 @@
     });
     if (!saved) return;
     const callback = afterSave;
-    close();
+    close(true);
     if (typeof callback === "function") callback();
   }
 
   function bind() {
-    U.$$('[data-fertilizer-close]').forEach((button) => button.addEventListener("click", close));
+    U.$$('[data-fertilizer-close]').forEach((button) => button.addEventListener("click", () => close()));
     U.$("fertilizerDate").addEventListener("change", () => {
       renderGrowthContext();
       renderTotalPreview();
@@ -182,5 +199,5 @@
   }
 
   RiceOS.screens = RiceOS.screens || {};
-  RiceOS.screens.fertilizer = { open, close, bind };
+  RiceOS.screens.fertilizer = { open, close, bind, isOpen };
 })();

@@ -1,0 +1,224 @@
+/* Calendar day lists and temporary input layers share the approved notebook. */
+:is(#dateSheet,#fertilizerSheet,#selectedDateSummary) {
+  --ci-ink:#294b36;
+  --ci-rule:#cbd8c5;
+  --ci-gold:#926813;
+  --ci-serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;
+  --ci-gothic:"Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;
+  color:var(--ci-ink);
+  font-family:var(--ci-gothic);
+  letter-spacing:0;
+}
+:is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel {
+  box-sizing:border-box;
+  width:min(100%,520px);
+  max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px);
+  padding:10px 18px calc(24px + env(safe-area-inset-bottom,0px));
+  border:1px solid var(--ci-rule);
+  border-radius:8px 8px 0 0;
+  background:#fffefb;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+}
+:is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel > .section-title {
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  min-height:118px;
+  margin:0 0 12px;
+  padding:10px 122px 12px 0;
+  border-bottom:1px solid var(--ci-rule);
+}
+:is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel > .section-title::after {
+  content:"";
+  position:absolute;
+  right:0;
+  bottom:3px;
+  width:138px;
+  height:108px;
+  background:url("../images/work-input/work-notebook.png") center / contain no-repeat;
+  pointer-events:none;
+}
+:is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel > .section-title h3 {
+  margin:8px 0;
+  color:var(--ci-ink);
+  font:700 25px/1.5 var(--ci-serif);
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+:is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel > .section-title > div { min-width:0; width:100%; }
+#dateSheet .calendar-date-context { margin:0; color:var(--ci-gold); text-align:left; font:400 18px/1.6 Georgia,var(--ci-serif); }
+body:has(:is(#dateSheet,#fertilizerSheet):not(.hidden)) #appBackButton { z-index:10010; top:14px; left:12px; width:44px; height:44px; }
+:is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel { padding-top:52px; }
+#screen-calendar #selectedDateTitle { text-align:left; }
+:is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel > .section-title [class*="icon-button"] {
+  position:absolute;
+  top:0;
+  right:0;
+  z-index:1;
+  width:44px;
+  padding:0;
+  border:1px solid var(--ci-rule);
+  background:#fff;
+}
+:is(#dateSheet,#fertilizerSheet) :is(button,input,select,textarea,summary) {
+  box-sizing:border-box;
+  min-width:0;
+  min-height:44px;
+  letter-spacing:0;
+}
+:is(#dateSheet,#fertilizerSheet) button {
+  border-radius:5px;
+  box-shadow:none;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  font:600 14px/1.5 var(--ci-gothic);
+}
+:is(#dateSheet,#fertilizerSheet) button.primary {
+  border:1px solid #226c37;
+  background:#226c37;
+  color:#fff;
+}
+:is(#dateSheet,#fertilizerSheet) button.secondary {
+  border:1px solid #52805a;
+  background:#fff;
+  color:var(--ci-ink);
+}
+:is(#dateSheet,#fertilizerSheet) :is(input:not([type="hidden"]),select,textarea) {
+  width:100%;
+  max-width:100%;
+  padding:7px 10px;
+  border:1px solid #bcc9bd;
+  border-radius:5px;
+  background:#fff;
+  color:var(--ci-ink);
+  font:400 16px/1.5 var(--ci-gothic);
+}
+:is(#dateSheet,#fertilizerSheet) input:is([type="date"],[type="number"]) {
+  color:var(--ci-gold);
+  font:400 20px/1.5 Georgia,var(--ci-serif);
+}
+:is(#dateSheet,#fertilizerSheet) textarea { min-height:100px; resize:vertical; }
+:is(#dateSheet,#fertilizerSheet) :is(.sheet-schedule-form,.fertilizer-form) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+:is(#dateSheet,#fertilizerSheet) label {
+  display:grid;
+  grid-template-columns:80px minmax(0,1fr);
+  gap:8px;
+  align-items:center;
+  min-width:0;
+  font:500 14px/1.6 var(--ci-gothic);
+}
+:is(#dateSheet,#fertilizerSheet) .calendar-form-heading {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  padding:12px 0 6px;
+  border-top:1px solid var(--ci-rule);
+  color:var(--ci-ink);
+  font:700 20px/1.5 var(--ci-serif);
+}
+:is(#dateSheet,#fertilizerSheet) .calendar-form-heading::before {
+  content:"";
+  width:4px;
+  height:22px;
+  flex:0 0 4px;
+  background:#b99a37;
+}
+#dateSheet .sheet-schedule-head { display:none; }
+#dateSheet :is(.sheet-record-kind,.sheet-target-step) { margin:0 0 12px; padding:0 0 12px; border:0; border-bottom:1px solid var(--ci-rule); border-radius:0; background:transparent; box-shadow:none; }
+#dateSheet :is(.sheet-record-kind,.sheet-target-step) > p { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; margin:0; padding:8px 0; }
+#dateSheet :is(.sheet-record-kind,.sheet-target-step) > p b { color:var(--ci-ink); font:700 20px/1.5 var(--ci-serif); }
+#dateSheet :is(.sheet-record-kind,.sheet-target-step) small { color:#647665; font:400 12px/1.6 var(--ci-gothic); }
+#dateSheet .sheet-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#dateSheet .sheet-actions .sheet-action { display:flex; align-items:center; gap:8px; min-height:48px; padding:8px; border:1px solid #b6cbb1; border-radius:5px; background:#fff; color:var(--ci-ink); }
+#dateSheet .sheet-actions .sheet-action span { width:28px; height:28px; border-radius:4px; background:#edf4e4; color:var(--ci-ink); font-size:15px; }
+#dateSheet .sheet-actions .sheet-action b { font-size:15px; }
+#dateSheet .sheet-actions .sheet-action.selected { border-color:#52805a; background:#edf4e4; }
+#dateSheet .sheet-target-select { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+#dateSheet .sheet-secondary-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
+#dateSheet .sheet-secondary-actions button { border:1px solid #52805a; background:#fff; color:var(--ci-ink); }
+#dateSheet #sheetEntries .mini-card { position:relative; display:grid; grid-template-columns:minmax(0,1fr); gap:5px; margin:10px 0; padding:10px; border:1px solid #b6cbb1; border-radius:6px; background:#fff; box-shadow:none; }
+#dateSheet #sheetEntries .mini-card > b { padding:0 45px 0 0; font:700 17px/1.5 var(--ci-gothic); }
+#dateSheet #sheetEntries .mini-card > :is(span,small) { font:400 13px/1.6 var(--ci-gothic); white-space:normal; overflow-wrap:anywhere; }
+#dateSheet #sheetEntries .mini-status { position:absolute; right:8px; top:8px; padding:2px 5px; font:400 12px/1.5 var(--ci-gothic); }
+#dateSheet #sheetEntries .mini-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; }
+#dateSheet #sheetEntries .mini-actions button { flex:1; padding:7px; }
+#dateSheet .sheet-water-quick { padding:10px 0; border:0; border-block:1px solid var(--ci-rule); border-radius:0; background:transparent; }
+#dateSheet .sheet-water-quick-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#dateSheet .sheet-water-quick-grid button { border:1px solid #b6cbb1; background:#fff; color:var(--ci-ink); }
+#dateSheet:has(#sheetScheduleForm:not(.hidden)) :is(.sheet-record-kind,#sheetKindActions,#sheetTargetStep,.sheet-secondary-actions,#sheetEntries,#sheetWaterQuick) { display:none; }
+#dateSheet .sheet-schedule-targets,
+#dateSheet .sheet-fertilizer-fields,
+#fertilizerSheet .form-grid.dense { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+#dateSheet .sheet-schedule-targets,
+#dateSheet .sheet-fertilizer-fields { padding:0; border:0; border-radius:0; background:transparent; }
+#dateSheet .schedule-preset-picks { display:flex; flex-wrap:wrap; gap:6px; margin:0; }
+#dateSheet .schedule-preset-picks button { flex:1 0 65px; padding:6px; background:#fff; border:1px solid #b6cbb1; color:var(--ci-ink); }
+#dateSheet .schedule-preset-picks button.active { background:#e8f1e1; border-color:#52805a; }
+#dateSheet .sheet-field-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+#dateSheet .sheet-field-cards button { padding:7px; border:1px solid #b6cbb1; background:#fff; color:var(--ci-ink); text-align:left; }
+#dateSheet .sheet-field-cards button:is(.active,.selected) { background:#edf4e4; border-color:#7d9e61; }
+#dateSheet .sheet-field-cards button:disabled { opacity:1; }
+#dateSheet .calendar-preset-more { width:100%; border-bottom:1px solid var(--ci-rule); }
+#dateSheet .calendar-preset-more > summary { display:flex; align-items:center; justify-content:space-between; padding:7px; list-style:none; cursor:pointer; font-size:14px; }
+#dateSheet .calendar-preset-more > summary::after { content:"⌄"; }
+#dateSheet .calendar-preset-more > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:6px 0; }
+#dateSheet .sheet-field-cards button :is(b,span,small) { white-space:normal; overflow-wrap:anywhere; }
+#dateSheet .sheet-field-cards button small { color:#526653; }
+:is(#dateSheet,#fertilizerSheet) .calendar-number-unit { display:flex; align-items:center; gap:7px; min-width:0; }
+:is(#dateSheet,#fertilizerSheet) .calendar-number-unit input { flex:1; width:0; color:var(--ci-gold); font:400 20px/1.5 Georgia,var(--ci-serif); }
+:is(#dateSheet,#fertilizerSheet) .calendar-number-unit > span { white-space:nowrap; font-size:13px; }
+:is(#dateSheet,#fertilizerSheet) .calendar-form-fold { border:0; border-block:1px solid var(--ci-rule); border-radius:0; padding:0; background:transparent; }
+:is(#dateSheet,#fertilizerSheet) .calendar-form-fold > summary { display:flex; align-items:center; padding:10px 0; list-style:none; cursor:pointer; font:600 17px/1.6 var(--ci-serif); }
+:is(#dateSheet,#fertilizerSheet) .calendar-form-fold > summary::-webkit-details-marker { display:none; }
+:is(#dateSheet,#fertilizerSheet) .calendar-form-fold > summary::before { content:none; }
+:is(#dateSheet,#fertilizerSheet) .calendar-form-fold > summary::after { content:"›"; margin-left:auto; }
+:is(#dateSheet,#fertilizerSheet) .calendar-form-fold[open] > summary::after { transform:rotate(90deg); }
+:is(#dateSheet,#fertilizerSheet) .calendar-form-fold > label { margin:8px 0 12px; }
+:is(#dateSheet,#fertilizerSheet) form > button:is(.primary,.secondary) { width:100%; min-height:46px; font:700 18px/1.5 var(--ci-serif); }
+#fertilizerSheet #fertilizerUsePlan { width:auto; justify-self:end; min-height:44px; padding:7px; font:500 13px/1.5 var(--ci-gothic); }
+#fertilizerSheet .fertilizer-schedule-summary { padding:10px 0; border:0; border-bottom:1px solid var(--ci-rule); border-radius:0; background:transparent; color:var(--ci-gold); }
+#fertilizerSheet .fertilizer-schedule-summary div { display:grid; gap:4px; }
+#fertilizerSheet .fertilizer-schedule-summary :is(b,span,small) { font:500 14px/1.6 var(--ci-gothic); overflow-wrap:anywhere; }
+#fertilizerSheet .fertilizer-total-preview { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:6px 12px; margin:0; padding:10px; border:0; border-radius:6px; background:#fff3cd; color:var(--ci-gold); }
+#fertilizerSheet .fertilizer-total-preview :is(b,span) { color:inherit; font:500 18px/1.5 Georgia,var(--ci-serif); }
+#fertilizerSheet .fertilizer-growth-card { padding:8px 0; border:0; border-bottom:1px solid var(--ci-rule); border-radius:0; background:transparent; }
+#fertilizerSheet .fertilizer-growth-card em { font-size:13px; }
+#screen-calendar #selectedDateSummary { position:relative; padding-top:22px; padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)); }
+#screen-calendar #selectedDateSummary > .section-title { min-height:90px; padding:4px 110px 12px 0; }
+#screen-calendar #selectedDateSummary > .section-title::after { content:""; position:absolute; top:12px; right:0; width:108px; height:90px; background:url("../images/light-icons/farm-calendar.png") center / contain no-repeat; pointer-events:none; }
+#screen-calendar #selectedDateTitle { font:700 22px/1.5 var(--ci-serif); }
+#screen-calendar #selectedDateYear { margin:0; text-align:left; color:var(--ci-gold); font:400 18px/1.5 Georgia,var(--ci-serif); }
+#screen-calendar #calendarSelectionMode { color:#647665; }
+#screen-calendar .calendar-entry-group h4 { display:flex; gap:12px; align-items:center; margin:10px 0; padding-top:10px; border-top:1px solid var(--ci-rule); font:700 21px/1.5 var(--ci-serif); }
+#screen-calendar .calendar-entry-group h4::before { content:""; width:4px; height:22px; background:#b99a37; }
+#screen-calendar .calendar-entry-group h4 span { padding:0; background:transparent; color:var(--ci-gold); font:400 18px/1.5 Georgia,var(--ci-serif); }
+#screen-calendar #selectedDateEntries .mini-card { margin:0 0 10px; padding:10px; border:1px solid #b6cbb1; border-radius:6px; background:#fffefb; }
+#screen-calendar #selectedDateEntries .mini-card > b { font:700 18px/1.5 var(--ci-gothic); }
+#screen-calendar #selectedDateEntries .mini-card > :is(span,small) { font:400 14px/1.6 var(--ci-gothic); }
+#screen-calendar .calendar-add-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:16px 0 8px; }
+#screen-calendar .calendar-add-actions button { min-height:46px; font:600 17px/1.5 var(--ci-serif); }
+#screen-calendar #selectedDateEntries .calendar-entry-primary-actions { display:flex; flex-wrap:wrap; gap:6px; grid-column:1/-1; }
+#screen-calendar #selectedDateEntries .calendar-entry-primary-actions button { flex:1; font-size:14px; }
+#screen-calendar #selectedDateEntries .calendar-plan-amount { color:var(--ci-gold); }
+#screen-calendar #selectedDateEntries .mini-card.schedule { grid-template-columns:minmax(0,1fr) 112px; gap:4px 8px; }
+#screen-calendar #selectedDateEntries .mini-card.schedule > .mini-status { display:none; }
+#screen-calendar #selectedDateEntries .mini-card.schedule > span { grid-column:1; grid-row:2; }
+#screen-calendar #selectedDateEntries .mini-card.schedule > .calendar-plan-amount { grid-column:1; grid-row:3; }
+#screen-calendar #selectedDateEntries .mini-card.schedule > .calendar-entry-primary-actions { grid-column:2; grid-row:1/4; display:grid; gap:6px; }
+#screen-calendar #selectedDateEntries .mini-card.schedule.schedule-overdue > b::after { content:"・期限超過"; color:#9b5426; font-size:12px; }
+#screen-calendar .calendar-entry-menu small { display:block; padding:4px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(min-width:700px) {
+  :is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel { margin-inline:auto; }
+}
