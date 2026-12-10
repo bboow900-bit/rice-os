@@ -2630,6 +2630,7 @@
     return mutate((d) => {
       rows.forEach((record) => {
         const saved = saveDryPeriodToDraft(d, record);
+        linkLegacyWaterBatchRecord(d, record, "dry", saved.dryPeriodId);
         completeLinkedWaterSchedule(d, saved, "dry", saved.dryPeriodId);
       });
     }, saveTargetsFeedback(message || `中干し記録を${rows.length}件保存しました`, rows, "dryPeriods", "dryPeriodId"));
@@ -2735,6 +2736,7 @@
     return mutate((d) => {
       rows.forEach((record) => {
         const saved = saveIrrigationToDraft(d, record);
+        linkLegacyWaterBatchRecord(d, record, "irrigation", saved.irrigationId);
         completeLinkedWaterSchedule(d, saved, "irrigation", saved.irrigationId);
       });
     }, saveTargetsFeedback(message || `水管理を${rows.length}件保存しました`, rows, "irrigations", "irrigationId"));
@@ -3163,6 +3165,7 @@
         && String(row.startDate || row.date || "") === String(period.startDate)
         && String(row.actualEndDate || "") === String(period.actualEndDate));
       const same = selected || matchingDirectWaterRow(directRows, fieldId, period);
+      const carryover = legacyWaterCarryover(period, "旧作業記録から取り込み", d);
       periodId = same ? (same.dryPeriodId || same.irrigationId) : "";
       if (!periodId) {
         periodId = U.id(period.kind === "dry" ? "dry" : "irrigation", period.startDate || period.actualEndDate || U.today());
@@ -3176,7 +3179,7 @@
           referenceRecordIds: period.sourceWorkIds.slice(),
           batchId: period.raw && period.raw.batchId || "",
           batchFieldIds: period.raw && period.raw.batchFieldIds || [],
-        ...legacyWaterCarryover(period, "旧作業記録から取り込み", d)
+        ...carryover
       };
         if (period.kind === "dry") saveDryPeriodToDraft(d, { ...base, dryPeriodId: periodId });
         else saveIrrigationToDraft(d, { ...base, irrigationId: periodId, method: WATER_PERIOD_TYPES[period.kind].method });
@@ -3185,9 +3188,9 @@
         directRows[index] = {
           ...same,
           referenceRecordIds: Array.from(new Set([...(same.referenceRecordIds || []), ...period.sourceWorkIds])),
-          memo: mergeWaterMemo(same.memo, base.memo),
-          photo: same.photo || base.photo,
-          photoData: same.photoData || base.photoData,
+          memo: mergeWaterMemo(same.memo, carryover.memo),
+          photo: same.photo || carryover.photo,
+          photoData: same.photoData || carryover.photoData,
           updatedAt: U.now()
         };
       }
@@ -3206,7 +3209,45 @@
     return saved ? periodId : "";
   }
 
-  function adoptLegacyWaterPeriod(fieldId, legacyKey) {
+  function previewLegacyWaterPeriod(fieldId, legacyKey) {
+    const period = legacyWaterPeriodsFor(fieldId, "", { includeMigrated: true, includeUnreviewed: true }).find(item => item.legacyKey === legacyKey);
+    if (!period || period.migrated || !period.sourceWorkIds.length || (!period.startDate && !period.actualEndDate)) return null;
+    const rows = period.kind === "dry" ? data().dryPeriods : data().irrigations;
+    const existing = matchingDirectWaterRow(rows, fieldId, period);
+    const id = existing ? existing.dryPeriodId || existing.irrigationId : U.id(period.kind === "dry" ? "dry" : "irrigation", period.startDate || period.actualEndDate);
+    const carryover = legacyWaterCarryover(period, "旧作業記録から引き継ぎ（期間を確認）", data());
+    return { kind: period.kind, id, record: {
+      ...existing,
+      [period.kind === "dry" ? "dryPeriodId" : "irrigationId"]: id,
+      fieldId, date: existing?.date || period.startDate || period.actualEndDate,
+      startDate: period.startDate || "", actualEndDate: period.actualEndDate || "",
+      ...(period.kind === "dry" ? {} : { method: WATER_PERIOD_TYPES[period.kind].method }),
+      status: period.actualEndDate ? "完了" : "実施中", periodStatus: period.actualEndDate ? "完了" : "実施中",
+      batchId: existing?.batchId || period.raw?.batchId || "",
+      batchFieldIds: existing?.batchFieldIds || period.raw?.batchFieldIds || [],
+      referenceRecordIds: Array.from(new Set([...(existing?.referenceRecordIds || []), ...period.sourceWorkIds])),
+      memo: mergeWaterMemo(existing?.memo, carryover.memo), photo: existing?.photo || carryover.photo, photoData: existing?.photoData || carryover.photoData,
+      legacyWaterKey: legacyKey
+    } };
+  }
+
+  // Transient legacyWaterKey is not persisted by the record normalizers.
+  function linkLegacyWaterBatchRecord(d, record, source, periodId) {
+    if (!record.legacyWaterKey) return;
+    const period = legacyWaterPeriodsFor(record.fieldId, "", { includeMigrated: true, includeUnreviewed: true }).find(item => item.legacyKey === record.legacyWaterKey);
+    if (!period || period.migrated || !period.sourceWorkIds.length || (period.kind === "dry") !== (source === "dry")) throw new Error("以前の水管理を引き継げません。履歴を確認してください。");
+    period.sourceWorkIds.forEach(workId => {
+      const work = d.fieldWorks.find(item => item.workId === workId);
+      if (!work) throw new Error("引き継ぐ元の作業記録が見つかりません。");
+      const links = work.waterMigrationLinks || [];
+      const linked = links.find(link => link.fieldId === record.fieldId && link.kind === period.kind && link.legacyKey === period.legacyKey);
+      if (linked && linked.periodId !== periodId) throw new Error("同じ水管理が複数含まれています。");
+      if (!linked) work.waterMigrationLinks = [...links, { fieldId: record.fieldId, kind: period.kind, legacyKey: period.legacyKey, periodId, linkedAt: U.now() }];
+      work.updatedAt = U.now();
+    });
+  }
+
+  function adoptLegacyWaterPeriod(fieldId, legacyKey, review) {
     const period = legacyWaterPeriodsFor(fieldId, "", { includeMigrated: true, includeUnreviewed: true })
       .find((item) => item.legacyKey === legacyKey);
     if (!period || period.migrated || !period.sourceWorkIds.length || (!period.startDate && !period.actualEndDate)) return null;
@@ -3240,6 +3281,30 @@
           photoData: existing.photoData || base.photoData,
           updatedAt: U.now()
         };
+      }
+      // The reviewed dates, carryover and source links commit together.
+      if (review) {
+        const current = directRows.find(row => (row.dryPeriodId || row.irrigationId) === periodId);
+        const startDate = review.startDate === undefined ? current.startDate : review.startDate;
+        const actualEndDate = review.actualEndDate === undefined ? current.actualEndDate : review.actualEndDate;
+        const enteredMemo = String(review.memo || "").trim();
+        const inheritedMemo = String(current.memo || "");
+        if (!startDate) throw new Error("開始日を入力してください。");
+        if ((current.waterMovements || []).some(movement => String(movement.startDate) < String(startDate)
+          || actualEndDate && movement.endDate && String(movement.endDate) > String(actualEndDate))) {
+          throw new Error("親期間の日付は、期間内の入水・落水の記録を含む範囲にしてください。");
+        }
+        const record = {
+          ...current,
+          ...(review.manualEnd && actualEndDate ? { harvestEndOverride: true } : {}),
+          date: current.date || startDate,
+          startDate, actualEndDate,
+          status: actualEndDate ? "完了" : "実施中",
+          periodStatus: actualEndDate ? "完了" : "実施中",
+          memo: !enteredMemo || inheritedMemo.includes(enteredMemo) ? inheritedMemo : `${inheritedMemo}\n${enteredMemo}`
+        };
+        const savedRecord = period.kind === "dry" ? saveDryPeriodToDraft(d, record) : saveIrrigationToDraft(d, record);
+        completeLinkedWaterSchedule(d, savedRecord, period.kind === "dry" ? "dry" : "irrigation", periodId);
       }
       period.sourceWorkIds.forEach((workId) => {
         const index = d.fieldWorks.findIndex((row) => row.workId === workId);
@@ -4266,6 +4331,7 @@
     directWaterMatchesForLegacy,
     importLegacyWaterPeriod,
     adoptLegacyWaterPeriod,
+    previewLegacyWaterPeriod,
     seasonNotesForField,
     saveSeasonNote,
     deleteSeasonNote,

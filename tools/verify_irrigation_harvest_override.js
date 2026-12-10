@@ -7,16 +7,18 @@ const nodes = new Map();
 function node(id) {
   if (!nodes.has(id)) nodes.set(id, { value: "", hidden: false, listeners: {}, classList: { add() {}, remove() {} },
     scrollIntoView() {}, addEventListener(type, fn) { this.listeners[type] = fn; },
+    get parentElement() { return node("waterEditActions"); },
     insertAdjacentHTML() { node("waterManualEndConfirm").hidden = true; }
   });
   return nodes.get(id);
 }
 const data = { irrigations: [], dryPeriods: [] };
 let saved;
+let confirmation = true;
 function save(record) { saved = record; return data; }
 const RiceOS = { utils: { today: () => "2026-10-04", $: id => id === "waterManualEndConfirm" ? nodes.get(id) : node(id) },
   state: { data: () => data, saveIrrigation: save, saveDryPeriod: save } };
-const context = vm.createContext({ window: { RiceOS, dispatchEvent() {} }, CustomEvent: class {}, document: { querySelector: () => node("reset") }, alert() {}, console });
+const context = vm.createContext({ window: { RiceOS, dispatchEvent() {} }, CustomEvent: class {}, document: { querySelector: () => node("reset") }, alert() {}, confirm: () => confirmation, console });
 let source = fs.readFileSync(path.resolve(__dirname, "../assets/js/screens/irrigation.js"), "utf8");
 // Run the real editor/event handlers; unrelated dashboard rendering is isolated.
 source = source.replace("RiceOS.screens.irrigation = {", "render = () => {}; RiceOS.screens.irrigation = { resetEdit, fillEdit,");
@@ -42,7 +44,9 @@ fixture(); node("waterEditEnd").listeners.input(); screen.resetEdit(); fixture()
 assert(!saved.harvestEndOverride);
 fixture("dry"); node("waterEditEnd").listeners.change(); submit(); assert.equal(saved.harvestEndOverride, true);
 fixture("irrigation", true); assert.equal(node("waterManualEndConfirm").hidden, true); submit(); assert(!saved.harvestEndOverride);
-fixture(); node("waterEditEnd").value = ""; node("waterEditEnd").listeners.input(); submit(); assert(!saved.harvestEndOverride);
+fixture(); node("waterEditEnd").value = ""; node("waterEditEnd").listeners.input();
+confirmation = false; submit(); assert.equal(saved, undefined); assert.equal(node("waterEditEnd").value, "");
+confirmation = true; submit(); assert(!saved.harvestEndOverride);
 assert(source.includes("harvestEndOverride: true, status:"));
 assert(source.includes("収穫後の入落水記録があります。日付を要確認"));
 console.log("PASS irrigation harvest override: memo ownership, same-date explicit submit/change, reset/cancel, dry, blocked and blank guards");

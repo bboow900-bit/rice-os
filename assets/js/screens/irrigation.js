@@ -17,6 +17,8 @@
   let selectedHistory = null;
   let editBaseline = "";
   let bound = false;
+  let otherTypesOpen = false;
+  let ledgerVisited = false;
 
   function notifyView() { window.dispatchEvent(new CustomEvent("riceos:navigationchange")); }
   function showNode(node, show) {
@@ -27,13 +29,21 @@
   function ensureLedger() {
     const root = U.$("screen-irrigation");
     if (!root || U.$("waterLedgerToolbar")) return;
-    root.querySelector(".screen-head").insertAdjacentHTML("afterend", '<div id="waterLedgerToolbar"></div><div id="waterLedgerDetail" class="water-history hidden" hidden></div>');
+    (root.querySelector(".water-view-tabs") || root.querySelector(".screen-head")).insertAdjacentHTML("afterend", '<div id="waterLedgerToolbar"></div><div id="waterLedgerDetail" class="water-history hidden" hidden></div>');
     U.$("waterEditForm").insertAdjacentHTML("beforeend", '<button type="button" class="secondary" data-water-cancel-edit>取り消す</button>');
+    U.$("waterEditForm").insertAdjacentHTML("beforeend", '<button type="button" class="danger" id="waterDeleteButton" data-water-delete hidden>この記録を削除</button>');
   }
   function applyView() {
     const root = U.$("screen-irrigation");
     if (!root || !root.dataset || typeof root.querySelector !== "function") return;
     root.dataset.waterView = view;
+    const heading = U.$("waterHeading");
+    if (heading) heading.textContent = view === "input" ? "水管理を記録" : view === "edit" ? "水管理を編集" : "水管理の履歴";
+    root.querySelectorAll("[data-water-view-select]").forEach(button => {
+      const selected = button.dataset.waterViewSelect === (view === "input" ? "input" : "list");
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
     showNode(root.querySelector(".water-management-target"), view === "input");
     showNode(U.$("waterFlowChart"), view === "input");
     showNode(U.$("waterCurrentStatus"), view === "input");
@@ -43,6 +53,31 @@
     showNode(U.$("waterHistory"), view === "list");
     showNode(U.$("waterLedgerDetail"), view === "detail");
     showNode(U.$("waterLedgerToolbar"), view !== "input" || inputFromLedger);
+    showNode(U.$("waterReferenceSection"), view === "input");
+    const type = U.$("waterEditType").value;
+    const record = type === "dry" ? state.data().dryPeriods.find(item => item.dryPeriodId === U.$("waterEditId").value)
+      : state.data().irrigations.find(item => item.irrigationId === U.$("waterEditId").value);
+    if (U.$("waterEditContext")) U.$("waterEditContext").textContent = `${state.field(U.$("waterEditField").value)?.name || "圃場"} / ${type === "dry" ? "中干し" : type === "legacy" ? "以前の水管理" : record?.method || "水管理"}`;
+    showNode(U.$("waterDeleteButton"), view === "edit" && type !== "legacy" && Boolean(record));
+    const movementType = record && WATER_TYPES.find(item => item.method === record.method);
+    const movementContent = U.$("waterEditMovementContent");
+    if (movementContent) movementContent.innerHTML = supportsMovement(movementType) ? renderMovementTimeline(movementType, record, record.actualEndDate || U.today(), true) : "";
+    showNode(U.$("waterEditMovements"), view === "edit" && Boolean(movementContent?.innerHTML));
+  }
+
+  function selectView(next) {
+    if (next !== "input" && next !== "list") return;
+    if (view === next) return;
+    if (view === "edit" && editValues() !== editBaseline && !confirm("入力中の変更を取り消して表示を切り替えますか？")) return;
+    if (next === "list" && !ledgerVisited) {
+      ledgerYear = cropYear(U.$("waterDate").value || U.today());
+      ledgerTarget = bulkFieldIds.length > 1 ? "all" : U.$("waterTargetMode").value === "group" ? `group:${U.$("waterGroup").value}` : `field:${U.$("waterField").value}`;
+      ledgerVisited = true;
+    }
+    if (view === "edit") resetEdit();
+    view = next;
+    inputFromLedger = next === "input";
+    render(); notifyView();
   }
   function ledgerFields() {
     if (ledgerTarget.startsWith("field:")) return state.fields().filter(f => f.fieldId === ledgerTarget.slice(6));
@@ -52,7 +87,7 @@
   function renderLedgerToolbar() {
     const host = U.$("waterLedgerToolbar"); if (!host) return;
     if (view !== "list") {
-      host.innerHTML = `<div class="form-actions"><button type="button" class="secondary" data-water-ledger-back>${view === "detail" ? "一覧に戻る" : "取り消す"}</button></div>`;
+      host.innerHTML = "";
       return;
     }
     const years = [...new Set([U.today().slice(0, 4), ledgerYear, ...[...(state.data().dryPeriods || []), ...(state.data().irrigations || []), ...(state.data().fieldWorks || [])].map(r => String(r.season || r.startDate || r.date || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y))])].sort((a, b) => Number(b) - Number(a));
@@ -72,13 +107,22 @@
     const legacy = selectedHistory.type === "legacy", type = typeForKey(item.kind);
     const start = item.startDate || item.date || "", end = item.actualEndDate || "";
     const duration = start && end ? U.daysBetween(start, end) : "";
-    host.innerHTML = `<section class="water-history-head"><div><h3>${U.escapeHTML(item.label || "水管理")}</h3><small>${U.escapeHTML(state.field(item.fieldId)?.name || "圃場未登録")}</small></div></section><article class="water-history-card ${U.attr(item.tone)}"><div><span>${legacy ? "旧作業記録の照合候補" : item.planned ? "予定" : "実績"}</span><b>${U.escapeHTML(start ? U.fd(start) : "開始日未確認")} - ${U.escapeHTML(end ? U.fd(end) : "終了日未記録")}</b>${Number.isFinite(duration) && duration >= 0 ? `<small>${U.escapeHTML(String(duration))}日間</small>` : ""}<p>${U.escapeHTML(item.raw && item.raw.memo || "")}</p></div></article>${supportsMovement(type) && item.raw ? renderMovementTimeline(type, item.raw, ledgerYear === U.today().slice(0, 4) ? U.today() : `${ledgerYear}-12-31`) : ""}${legacy ? '<p class="muted">元の作業記録は変更しません。日付を確認したものだけ専用履歴へ引き継ぎます。</p>' : ""}${item.raw && item.raw.harvestAutoEnd && item.raw.harvestAutoEnd.blocked ? '<p class="water-edit-guide">収穫後の水の動きがあります。期間と日付を確認してください。</p>' : ""}<button type="button" class="primary" data-water-edit="${legacy ? "legacy" : U.attr(item.editType)}" data-id="${U.attr(item.editId || "")}" data-water-field="${U.attr(item.fieldId)}" data-water-legacy-key="${U.attr(item.legacyKey || "")}">${legacy ? "日付を確認して引き継ぐ" : "編集"}</button>`;
+    const elapsed = start && !end ? U.daysBetween(start, U.today()) : duration;
+    host.innerHTML = `<p class="water-notebook-context">${U.escapeHTML(ledgerYear)}年 / ${U.escapeHTML(state.field(item.fieldId)?.name || "圃場未登録")}</p>
+      <section class="water-detail-period"><h3>${U.escapeHTML(item.label || "水管理")} <small>${legacy ? "照合候補" : item.planned ? "予定" : end ? "完了" : "継続中"}</small></h3>
+      <dl class="water-detail-facts"><div><dt>${item.planned ? "開始予定" : "開始日"}</dt><dd>${U.escapeHTML(start ? U.fd(start) : "開始日未確認")}</dd></div><div><dt>${item.planned ? "終了予定" : "終了日"}</dt><dd>${U.escapeHTML(end ? U.fd(end) : item.planned ? "未登録" : "継続中")}</dd></div>${!item.planned && Number.isFinite(elapsed) && elapsed >= 0 ? `<div><dt>${end ? "期間" : "経過"}</dt><dd>${U.escapeHTML(String(elapsed))}日</dd></div>` : ""}</dl></section>
+      ${supportsMovement(type) && item.raw ? renderMovementTimeline(type, item.raw, end || U.today(), true) : ""}
+      <section class="water-detail-memo"><h3>メモ</h3><p>${U.escapeHTML(item.raw?.memo || "メモはありません")}</p></section>
+      ${legacy ? '<p class="muted">元の作業記録は変更しません。日付を確認したものだけ専用履歴へ引き継ぎます。</p>' : ""}
+      ${item.raw?.harvestAutoEnd?.blocked ? '<p class="water-edit-guide">収穫後の水の動きがあります。期間と日付を確認してください。</p>' : ""}
+      <div class="form-actions"><button type="button" class="primary" data-water-edit="${legacy ? "legacy" : U.attr(item.editType)}" data-id="${U.attr(item.editId || "")}" data-water-field="${U.attr(item.fieldId)}" data-water-legacy-key="${U.attr(item.legacyKey || "")}">${legacy ? "日付を確認して引き継ぐ" : "この履歴を編集"}</button><button type="button" class="secondary" data-water-ledger-back>一覧に戻る</button></div>`;
   }
   function editValues() { return JSON.stringify(["waterEditType", "waterEditId", "waterEditField", "waterEditStart", "waterEditEnd", "waterEditMemo"].map(id => U.$(id).value)); }
   function enterLedger(typeKey = "") {
     ensureLedger(); resetEdit(); bulkFieldIds = []; pendingWaterSchedule = null;
     ledgerTypeKey = typeForKey(typeKey) ? typeKey : "";
     ledgerYear = U.today().slice(0, 4); ledgerTarget = "all"; selectedHistory = null; inputFromLedger = false; view = "list";
+    ledgerVisited = true;
     render(); notifyView();
   }
   function finishEdit(type, id, record) {
@@ -422,17 +466,22 @@
     return `${movementLabel(type, active ? active.phase : movements.at(-1).phase)}${active ? `中${elapsed === "" ? "" : ` ${Math.max(0, Number(elapsed)) + 1}日目`}` : "を記録済み"} / ${movements.length}区間`;
   }
 
-  function renderMovementTimeline(type, record, date) {
+  function renderMovementTimeline(type, record, date, expanded = false) {
     const timeline = RiceOS.agro && RiceOS.agro.waterMovementTimeline
       ? RiceOS.agro.waterMovementTimeline(record, { asOf: date })
       : null;
     if (!timeline || !timeline.segments.length) return "";
     const label = (phase) => movementLabel(type, phase);
+    const shortDate = value => {
+      const parsed = new Date(`${value}T00:00:00`);
+      return Number.isNaN(parsed.getTime()) ? "日付未確認" : U.dateYear(value) === U.dateYear(timeline.segments[0].startDate) ? `${parsed.getMonth() + 1}/${parsed.getDate()}` : U.fd(value);
+    };
     const summary = `${label("flood")} ${timeline.flood.count}回・計${timeline.flood.days}日 / ${label("drain")} ${timeline.drain.count}回・計${timeline.drain.days}日${timeline.wait.count ? ` / ${label("wait")} ${timeline.wait.count}回・計${timeline.wait.days}日` : ""}`;
     return `<section class="water-movement-timeline" aria-label="${U.attr(`${type.label}の期間内の水の動き`)}">
-      <div class="water-movement-timeline-head"><b>水の動き</b><small>${U.escapeHTML(summary)}</small></div>
-      <div class="water-movement-timeline-bar">${timeline.segments.map((item) => `<span class="${U.attr(item.phase)} ${item.active ? "active" : ""}" style="--movement-days:${U.attr(String(item.days))}"><b>${U.escapeHTML(label(item.phase))}</b><em>${U.escapeHTML(`${item.days}日`)}</em></span>`).join("")}</div>
-      <div class="water-movement-timeline-dates"><span>${U.escapeHTML(U.fd(timeline.segments[0].startDate))}</span><span>${U.escapeHTML(timeline.active ? "継続中" : U.fd(timeline.segments.at(-1).displayEndDate))}</span></div>
+      <div class="water-movement-timeline-head">${expanded ? "<h3>水の動き</h3>" : "<b>水の動き</b>"}<small>${U.escapeHTML(summary)}</small></div>
+      <div class="water-movement-timeline-bar">${timeline.segments.map((item) => `<span class="${U.attr(item.phase)} ${item.active ? "active" : ""}" style="--movement-days:${U.attr(String(item.days))}" title="${U.attr(`${shortDate(item.startDate)}〜${item.active ? "継続中" : shortDate(item.displayEndDate)} ${label(item.phase)} ${item.days}日`)}"><b>${U.escapeHTML(label(item.phase))}</b><em>${U.escapeHTML(`${item.days}日`)}</em></span>`).join("")}</div>
+      <div class="water-movement-timeline-dates"><span>${U.escapeHTML(shortDate(timeline.segments[0].startDate))}</span><span>${U.escapeHTML(timeline.active ? "継続中" : shortDate(timeline.segments.at(-1).displayEndDate))}</span></div>
+      ${expanded ? `<div class="water-detail-movement-list">${timeline.segments.map(item => `<div class="water-detail-movement-row"><span>${U.escapeHTML(shortDate(item.startDate))}〜${U.escapeHTML(item.active ? "継続中" : shortDate(item.displayEndDate))}</span><b class="${U.attr(item.phase)}">${U.escapeHTML(label(item.phase))}</b><em>${U.escapeHTML(String(item.days))}${item.active ? "日目" : "日間"}</em></div>`).join("")}</div>` : ""}
     </section>`;
   }
 
@@ -501,37 +550,47 @@
     // the user confirms the first factual water movement.
     const activeRecord = activeItem ? activeItem.raw : null;
     const currentMovement = activeRecord && openMovement(activeRecord);
+    const movementStates = summary.active.map(field => ({ field, record: activePeriod(field, type, date)?.raw })).map(item => ({ ...item, movement: openMovement(item.record) }));
+    const currentForAll = phase => movementStates.length > 0 && movementStates.every(item => item.movement?.phase === phase);
+    const sameMovement = movementStates.length > 0 && movementStates.every(item => item.movement?.phase === currentMovement?.phase && item.movement?.startDate === currentMovement?.startDate);
+    const phaseDays = currentMovement ? U.daysBetween(currentMovement.startDate, date) : "";
     const movementControls = activeItem && activeRecord && supportsMovement(type) ? `
       <div class="water-movement-controls">
-        <div><span>期間内の水の動き</span><b>${U.escapeHTML(movementSummary(type, activeRecord, date))}</b></div>
+        <div class="water-active-phase ${U.attr(currentMovement?.phase || "")}"><b>${U.escapeHTML(isGroup && !sameMovement ? "圃場ごとに状態・日数が異なります" : currentMovement ? `${movementStatus(type, currentMovement.phase)}${phaseDays === "" ? "" : ` ${Math.max(0, Number(phaseDays)) + 1}日目`}` : "水の動きは未記録")}</b>${currentMovement && (!isGroup || sameMovement) ? `<small>${U.escapeHTML(U.fd(currentMovement.startDate))}から</small>` : ""}</div>
+        ${isGroup ? `<details class="water-group-phases"><summary>${activeCount}圃場の状況</summary>${movementStates.map(item => `<p><b>${U.escapeHTML(item.field.name)}</b><span>${U.escapeHTML(movementSummary(type, item.record, date))}</span></p>`).join("")}</details>` : ""}
+        <h4>水の動きを記録</h4>
         <div class="water-movement-buttons">
-          <button type="button" class="water-movement-button ${currentMovement?.phase === "flood" ? "current" : ""}" data-water-movement="${U.attr(`${type.key}-flood`)}" ${currentMovement?.phase === "flood" ? "disabled" : ""}>${U.escapeHTML(type.key === "saturated" ? "給水・飽水を開始" : "入水スタート")}</button>
-          <button type="button" class="water-movement-button ${currentMovement?.phase === "drain" ? "current" : ""}" data-water-movement="${U.attr(`${type.key}-drain`)}" ${currentMovement?.phase === "drain" ? "disabled" : ""}>${U.escapeHTML(type.key === "saturated" ? "自然落水へ" : "落水スタート")}</button>
-          <button type="button" class="water-movement-button wait ${currentMovement?.phase === "wait" ? "current" : ""}" data-water-movement="${U.attr(`${type.key}-wait`)}" ${currentMovement?.phase === "wait" ? "disabled" : ""}>${U.escapeHTML(type.key === "saturated" ? "水が切れた・給水待ち" : "水が切れた・入水待ち")}</button>
+          <button type="button" class="water-movement-button ${currentForAll("flood") ? "current" : ""}" data-water-movement="${U.attr(`${type.key}-flood`)}" ${currentForAll("flood") ? "disabled" : ""}>${U.escapeHTML(type.key === "saturated" ? "給水・飽水を開始" : "入水スタート")}</button>
+          <button type="button" class="water-movement-button ${currentForAll("drain") ? "current" : ""}" data-water-movement="${U.attr(`${type.key}-drain`)}" ${currentForAll("drain") ? "disabled" : ""}>${U.escapeHTML(type.key === "saturated" ? "自然落水へ" : "落水スタート")}</button>
+          <button type="button" class="water-movement-button wait ${currentForAll("wait") ? "current" : ""}" data-water-movement="${U.attr(`${type.key}-wait`)}" ${currentForAll("wait") ? "disabled" : ""}>${U.escapeHTML(type.key === "saturated" ? "水が切れた・給水待ち" : "水が切れた・入水待ち")}</button>
         </div>
         ${activeItem.source === "legacy-work" ? '<small class="water-movement-legacy-note">以前の作業記録です。最初の操作時に専用水管理へ引き継ぎます。元の記録は残ります。</small>' : ""}
       </div>` : "";
     return `
       <article class="water-period-card ${U.attr(type.tone)} ${focusedTypeKey === type.key ? "focus" : ""}" data-water-type-card="${U.attr(type.key)}">
-        <div class="water-period-card-head"><span class="water-period-icon" aria-hidden="true">${U.escapeHTML(type.icon)}</span><div><b>${U.escapeHTML(type.label)}</b><small>${U.escapeHTML(countNote || (activeCount ? `開始 ${startLabel}` : (finished ? `完了 ${U.fd(latestItem.actualEndDate)}` : "期間を記録")))}</small></div><strong class="water-period-status ${activeCount ? "active" : (finished ? "done" : "waiting")}">${U.escapeHTML(status)}</strong></div>
+        <div class="water-period-card-head"><span class="water-period-icon" aria-hidden="true">${U.escapeHTML(type.icon)}</span><div><b>${U.escapeHTML(type.label)}</b>${countNote ? `<small>${U.escapeHTML(countNote)}</small>` : ""}</div><strong class="water-period-status ${activeCount ? "active" : (finished ? "done" : "waiting")}">${U.escapeHTML(status)}</strong></div>
         <div class="water-period-facts">
-          <span>最新 ${U.escapeHTML(startLabel)}</span>
+          <span>${latestItem ? "開始 " : ""}${U.escapeHTML(startLabel)}</span>
           ${activeItem ? `<span>経過 ${U.escapeHTML(periodDays(activeItem, date))}</span>` : (finished ? `<span>実績 ${U.escapeHTML(periodDays(latestItem, latestItem.actualEndDate))}</span>` : "")}
-          ${targetDays ? `<span>目安 ${U.escapeHTML(String(targetDays))}日</span>` : ""}
         </div>
-        ${stage ? `<p class="water-period-stage"><span>${isGroup ? `代表: ${stageField.name}` : "生育との重なり"}</span><b>${U.escapeHTML(stage)}</b></p>` : ""}
         ${movementControls}
-        ${activeRecord && supportsMovement(type) ? renderMovementTimeline(type, activeRecord, date) : ""}
+        ${activeRecord && supportsMovement(type) ? `${isGroup ? `<p class="water-graph-representative">グラフは代表：${U.escapeHTML(stageField.name)}</p>` : ""}${renderMovementTimeline(type, activeRecord, date)}` : ""}
         <div class="water-period-actions">
-          <button type="button" class="secondary" data-water-plan="${U.attr(`${type.key}-${phase}`)}" ${unscheduled.length ? "" : "disabled"}>${U.escapeHTML(planLabel)}</button>
           <button type="button" class="primary" data-water-action="${U.attr(`${type.key}-${phase}`)}" ${activeCount ? (endEnabled ? "" : "disabled") : (startEnabled ? "" : "disabled")}>${U.escapeHTML(actualLabel)}</button>
+          <button type="button" class="secondary" data-water-plan="${U.attr(`${type.key}-${phase}`)}" ${unscheduled.length ? "" : "disabled"}>${U.escapeHTML(planLabel)}</button>
         </div>
+        ${stage || targetDays ? `<details class="water-period-reference"><summary>期間・生育との重なり</summary>${stage ? `<p class="water-period-stage"><span>${isGroup ? `代表: ${stageField.name}` : "開始時の生育"}</span><b>${U.escapeHTML(stage)}</b></p>` : ""}${targetDays ? `<small>目安 ${U.escapeHTML(String(targetDays))}日</small>` : ""}</details>` : ""}
         ${summary.rows.length > 1 ? `<small class="water-period-history-note">過去を含めて ${isGroup ? `合計${summary.rows.length}件` : `${summary.rows.length}回`}</small>` : ""}
       </article>`;
   }
 
   function renderActions() {
-    U.$("waterActionGrid").innerHTML = WATER_TYPES.map(renderTypeCard).join("");
+    const date = U.$("waterDate").value || U.today();
+    let primary = WATER_TYPES.filter(type => type.key === focusedTypeKey || typeActiveFields(type, date).length > 0);
+    if (!primary.length) primary = [WATER_TYPES[0]];
+    if (focusedTypeKey) primary.sort((a, b) => Number(b.key === focusedTypeKey) - Number(a.key === focusedTypeKey));
+    const others = WATER_TYPES.filter(type => !primary.includes(type));
+    U.$("waterActionGrid").innerHTML = primary.map(renderTypeCard).join("") + (others.length ? `<details class="water-other-types" ${otherTypesOpen ? "open" : ""}><summary><b>他の水管理</b><small>${others.map(type => U.escapeHTML(type.label)).join("・")}</small></summary>${others.map(renderTypeCard).join("")}</details>` : "");
   }
 
   function irrigationRecord(field, method, startDate, endDate, memo) {
@@ -599,12 +658,8 @@
   function editableRecordForPeriod(field, period) {
     if (!period) return null;
     if (period.source === "direct") return period.raw || null;
-    if (period.source !== "legacy-work" || !period.legacyKey || !state.adoptLegacyWaterPeriod) return null;
-    const adopted = state.adoptLegacyWaterPeriod(field.fieldId, period.legacyKey);
-    if (!adopted) return null;
-    return adopted.kind === "dry"
-      ? state.data().dryPeriods.find((row) => row.dryPeriodId === adopted.id) || null
-      : state.data().irrigations.find((row) => row.irrigationId === adopted.id) || null;
+    if (period.source !== "legacy-work" || !period.legacyKey || !state.previewLegacyWaterPeriod) return null;
+    return state.previewLegacyWaterPeriod(field.fieldId, period.legacyKey)?.record || null;
   }
 
   function recordAction(action) {
@@ -638,7 +693,7 @@
         const active = activePeriod(field, type, date);
         const editable = editableRecordForPeriod(field, active);
         const linkedSchedule = matchingWaterSchedule(field.fieldId, type, "end", date);
-        if (!editable) return null;
+        if (!editable) return { invalid: true, field };
         const closed = supportsMovement(type) ? closeOpenMovement(editable, date) : { ok: true, record: editable };
         if (!closed.ok) return { invalid: true, field };
         return { ...closed.record, date: closed.record.date || closed.record.startDate, actualEndDate: date, harvestEndOverride: true, status: "完了", periodStatus: "完了", sourceScheduleId: linkedSchedule?.scheduleId || closed.record.sourceScheduleId || "", sourceSchedulePhase: linkedSchedule ? "end" : closed.record.sourceSchedulePhase || "" };
@@ -670,20 +725,20 @@
     }
     const contexts = fields.map((field) => ({ field, period: activePeriod(field, type, date) }))
       .filter((item) => item.period);
-    const invalid = contexts.find(({ period }) => {
-      const current = period.raw && openMovement(period.raw);
-      return current && String(date) <= String(current.startDate);
-    });
-    if (invalid) {
-      U.toast(`${invalid.field.name}: 切替日は、現在の区間を始めた翌日以降にしてください。変更は保存していません。`);
-      return;
-    }
     const targets = contexts.filter(({ period }) => {
       const current = period.raw && openMovement(period.raw);
       return !current || current.phase !== nextPhase;
     });
     if (!targets.length) {
       U.toast(`すでに${movementStatus(type, nextPhase)}です。`);
+      return;
+    }
+    const invalid = targets.find(({ period }) => {
+      const current = period.raw && openMovement(period.raw);
+      return current && String(date) <= String(current.startDate);
+    });
+    if (invalid) {
+      U.toast(`${invalid.field.name}: 切替日は、現在の区間を始めた翌日以降にしてください。変更は保存していません。`);
       return;
     }
     const legacyCount = targets.filter(({ period }) => period.source === "legacy-work").length;
@@ -912,13 +967,30 @@
     });
     root.addEventListener("click", event => {
       const button = event.target.closest("button"); if (!button) return;
+      if (button.hasAttribute("data-water-view-select")) { selectView(button.dataset.waterViewSelect); return; }
       if (button.hasAttribute("data-water-ledger-new")) { const type = ledgerTypeKey; resetForm(); inputFromLedger = true; focusedTypeKey = type; render(); notifyView(); }
       if (button.hasAttribute("data-water-ledger-back")) handleBack();
       if (button.hasAttribute("data-water-cancel-edit")) { if (!cancelEdit() && RiceOS.app && RiceOS.app.back) RiceOS.app.back(); }
       if (button.hasAttribute("data-water-open")) { selectedHistory = historySelection(button.dataset.waterOpen, button.dataset.id, button.dataset.waterField, button.dataset.waterLegacyKey); view = "detail"; render(); notifyView(); }
       if (button.hasAttribute("data-water-edit")) fillEdit(button.dataset.waterEdit, button.dataset.id, button.dataset.waterField, button.dataset.waterLegacyKey, true);
+      if (button.hasAttribute("data-water-delete")) {
+        const type = U.$("waterEditType").value, id = U.$("waterEditId").value;
+        const collection = () => type === "dry" ? state.data().dryPeriods : state.data().irrigations;
+        const key = type === "dry" ? "dryPeriodId" : "irrigationId";
+        const item = collection().find(row => row[key] === id);
+        if (!["dry", "irrigation"].includes(type) || !item || !RiceOS.recordActions?.remove) return;
+        if (!RiceOS.recordActions.remove(type, item) || collection().some(row => row[key] === id)) return;
+        const returnToLedger = editFromLedger;
+        resetEdit(); selectedHistory = null;
+        view = returnToLedger ? "list" : "input";
+        render(); notifyView();
+        if (!returnToLedger && RiceOS.navigation?.current()?.type === "record") RiceOS.app?.back();
+      }
     });
-    if (!U.$("waterManualEndConfirm")) U.$("waterEditForm").insertAdjacentHTML("beforeend", '<button type="submit" class="secondary" id="waterManualEndConfirm" hidden>終了日を手動確定して保存</button>');
+    U.$("waterActionGrid").addEventListener("toggle", event => {
+      if (event.target.classList?.contains("water-other-types")) otherTypesOpen = event.target.open;
+    }, true);
+    if (!U.$("waterManualEndConfirm")) U.$("waterEditSubmit").parentElement.insertAdjacentHTML("afterend", '<button type="submit" class="secondary" id="waterManualEndConfirm" hidden>終了日を手動確定して保存</button>');
     U.$("waterEditEnd").addEventListener("input", () => { manualWaterEndEdited = true; });
     U.$("waterEditEnd").addEventListener("change", () => { manualWaterEndEdited = true; });
     ["waterTargetMode", "waterField", "waterGroup"].forEach((id) => U.$(id).addEventListener("change", () => { bulkFieldIds = []; render(); }));
@@ -941,26 +1013,25 @@
         const fieldId = U.$("waterEditField").value;
         if (!fieldId || !state.adoptLegacyWaterPeriod) return;
         if (!confirm("開始日と終了日を確認しましたか？ 元の作業記録は残したまま、この圃場の専用水管理履歴へ引き継ぎます。")) return;
-        const adopted = state.adoptLegacyWaterPeriod(fieldId, id);
+        const adopted = state.adoptLegacyWaterPeriod(fieldId, id, {
+          startDate: U.$("waterEditStart").value,
+          actualEndDate: U.$("waterEditEnd").value,
+          memo: U.$("waterEditMemo").value,
+          manualEnd
+        });
         if (!adopted) return;
         const item = adopted.kind === "dry"
           ? state.data().dryPeriods.find((row) => row.dryPeriodId === adopted.id)
           : state.data().irrigations.find((row) => row.irrigationId === adopted.id);
         if (!item) return;
-        const enteredMemo = U.$("waterEditMemo").value.trim();
-        const inheritedMemo = String(item.memo || "");
-        const memo = !enteredMemo || inheritedMemo.includes(enteredMemo)
-          ? inheritedMemo
-          : [inheritedMemo, enteredMemo].filter(Boolean).join("\n");
-        const record = { ...item, ...(manualEnd ? { harvestEndOverride: true } : {}), date: item.date || U.$("waterEditStart").value, startDate: U.$("waterEditStart").value, actualEndDate: U.$("waterEditEnd").value, status: U.$("waterEditEnd").value ? "完了" : "実施中", periodStatus: U.$("waterEditEnd").value ? "完了" : "実施中", memo };
-        const saved = adopted.kind === "dry" ? state.saveDryPeriod(record) : state.saveIrrigation(record);
-        if (saved !== null) finishEdit(adopted.kind === "dry" ? "dry" : "irrigation", adopted.id, record);
+        finishEdit(adopted.kind === "dry" ? "dry" : "irrigation", adopted.id, item);
         return;
       }
       const item = type === "dry" ? state.data().dryPeriods.find((row) => row.dryPeriodId === id) : state.data().irrigations.find((row) => row.irrigationId === id);
       if (!item) return;
       const startDate = U.$("waterEditStart").value;
       const endDate = U.$("waterEditEnd").value;
+      if (item.actualEndDate && !endDate && !confirm("終了日を取り消して継続中に戻しますか？関連する終了予定の実施状況も見直されます。")) return;
       if (type === "irrigation" && !periodCoversMovements(item, startDate, endDate)) {
         alert("親期間の日付は、期間内の入水・落水の記録を含む範囲にしてください。");
         return;

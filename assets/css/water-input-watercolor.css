@@ -1,0 +1,126 @@
+/* Water notebook presentation only. Phase and growth-stage colors stay semantic. */
+html:has(#appBackButton) body[data-season-theme]:has(#screen-irrigation.active) .app-header { display:flex !important; position:relative; align-items:center; justify-content:space-between; box-sizing:border-box; min-height:58px; width:100%; max-width:none; margin:0; padding:12px 18px 12px 66px; border:0; border-bottom:1px solid #cbd8c5; border-radius:0; background:#fffefb !important; color:#294b36; box-shadow:none; }
+body:has(#screen-irrigation.active) .app-header > div:first-child { display:flex; align-items:center; gap:9px; width:auto; min-width:0; }
+body:has(#screen-irrigation.active) .app-header h1 { color:#294b36; font:700 19px/1.5 "Yu Mincho","Hiragino Mincho ProN",serif; }
+body:has(#screen-irrigation.active) #saveStatus:not([data-save-state="error"]) { color:#294b36; border-color:#cbd8c5; }
+body:has(#screen-irrigation.active) #saveStatus[data-save-state="saved"] { min-width:60px; font-size:0; text-align:center; }
+body:has(#screen-irrigation.active) #saveStatus[data-save-state="saved"]::after { content:"保存済み"; font:600 12px/1.6 "Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; }
+#screen-irrigation { --wi-ink:#294b36; --wi-rule:#cbd8c5; --wi-gold:#926813; --wi-serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif; --wi-gothic:"Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; min-width:0; color:var(--wi-ink); font-family:var(--wi-gothic); letter-spacing:0; }
+#screen-irrigation .screen-head.water-notebook-head { position:relative; display:flex; flex-direction:row; align-items:center; min-height:118px; margin:0; padding:4px 0 12px; border:0; }
+#screen-irrigation .screen-head.water-notebook-head > div { flex:1; min-width:0; width:auto; padding:0 120px 0 0; text-align:left; }
+#screen-irrigation .screen-head.water-notebook-head h2 { width:auto; margin:6px 0; color:var(--wi-ink); font:700 28px/1.5 var(--wi-serif); text-align:left; overflow-wrap:anywhere; }
+#screen-irrigation .water-notebook-head .eyebrow { margin:0; color:#647665; font:400 13px/1.6 var(--wi-gothic); }
+#screen-irrigation .water-notebook-head::after { content:""; position:absolute; right:0; bottom:4px; width:132px; height:108px; background:url("../images/water-input/water-notebook.png") center / contain no-repeat; pointer-events:none; }
+#screen-irrigation .water-notebook-head > button { display:none; }
+#screen-irrigation :is(button,input,select,textarea,summary) { box-sizing:border-box; min-width:0; min-height:44px; letter-spacing:0; }
+#screen-irrigation button { white-space:normal; overflow-wrap:anywhere; box-shadow:none; font:600 14px/1.5 var(--wi-gothic); }
+#screen-irrigation :is(input:not([type="hidden"]),select,textarea) { width:100%; max-width:100%; min-width:0; min-height:44px; padding:7px 10px; border:1px solid #bcc9bd; border-radius:5px; background:#fff; color:var(--wi-ink); font:400 16px/1.5 var(--wi-gothic); }
+#screen-irrigation input[type="date"] { color:var(--wi-gold); font:400 20px/1.5 Georgia,var(--wi-serif); }
+#screen-irrigation textarea { min-height:100px; resize:vertical; }
+#screen-irrigation label { min-width:0; color:var(--wi-ink); font:500 14px/1.6 var(--wi-gothic); }
+#screen-irrigation .form-grid.dense { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+#screen-irrigation .form-grid > label { display:grid; grid-template-columns:minmax(80px,30%) minmax(0,1fr); gap:8px; align-items:center; }
+#screen-irrigation .water-view-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; margin:0; padding:0; border-bottom:1px solid var(--wi-rule); }
+#screen-irrigation .water-view-tabs button { margin:0; padding:8px 3px; border:0; border-bottom:3px solid transparent; border-radius:0; background:transparent; color:#526653; font-size:16px; }
+#screen-irrigation[data-water-view="input"] [data-water-view-select="input"], #screen-irrigation:is([data-water-view="list"],[data-water-view="detail"],[data-water-view="edit"]) [data-water-view-select="list"] { border-bottom-color:#a88827; color:var(--wi-ink); font-weight:700; }
+#screen-irrigation :is(.water-management-target,.water-action-section,#waterLedgerToolbar,#waterLedgerDetail,#waterHistory,#waterEditSection,.water-reference-fold) { min-width:0; margin:0; padding:0 0 12px; border:0; border-bottom:1px solid var(--wi-rule); border-radius:0; background:transparent; box-shadow:none; }
+#screen-irrigation :is(.water-management-target > h3,.water-action-section h3,.water-history-head h3,#waterEditSection > summary,.water-detail-title) { display:flex; align-items:center; gap:9px; margin:0; padding:12px 0; color:var(--wi-ink); font:700 20px/1.5 var(--wi-serif); }
+#screen-irrigation :is(.water-management-target > h3,.water-action-section h3,.water-history-head h3,#waterEditSection > summary,.water-detail-title)::before { content:""; flex:0 0 4px; width:4px; height:23px; margin:0; background:#b99a37; }
+#screen-irrigation .water-action-section > .section-title { margin:0; padding:0; }
+#screen-irrigation .water-target-notice { margin-top:8px; color:var(--wi-gold); font-size:13px; line-height:1.6; }
+#screen-irrigation .water-notebook-context { margin:0; padding:12px 0; border-bottom:1px solid var(--wi-rule); color:var(--wi-gold); font:500 17px/1.6 var(--wi-serif); text-align:center; overflow-wrap:anywhere; }
+#screen-irrigation #waterEditForm { display:grid; gap:12px; min-width:0; margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+#screen-irrigation .water-edit-memo { display:grid; gap:10px; padding-top:12px; border-top:1px solid var(--wi-rule); }
+#screen-irrigation .water-edit-memo { font:700 19px/1.5 var(--wi-serif); }
+#screen-irrigation .water-edit-memo > span, #screen-irrigation .water-movement-timeline-head h3 { display:flex; align-items:center; gap:9px; margin:0; padding:8px 0; font:700 20px/1.5 var(--wi-serif); }
+#screen-irrigation .water-edit-memo > span::before, #screen-irrigation .water-movement-timeline-head h3::before { content:""; width:4px; height:23px; flex:0 0 4px; background:#b99a37; }
+#screen-irrigation .water-edit-date-note { margin:0; color:#647665; font:400 13px/1.6 var(--wi-gothic); }
+#screen-irrigation .water-edit-guide { margin:0; padding:8px 0; border:0; border-radius:0; background:transparent; color:#647665; font:400 13px/1.6 var(--wi-gothic); }
+#screen-irrigation :is(.form-actions,.water-period-actions) { display:grid; gap:8px; margin:12px 0 0; }
+#screen-irrigation :is(.primary,[data-water-cancel-edit]) { min-height:46px; border-radius:6px; font:700 18px/1.5 var(--wi-serif); }
+#screen-irrigation .primary { border:1px solid #226c37; background:#226c37; color:#fff; }
+#screen-irrigation :is(.secondary,.water-movement-button) { border:1px solid #52805a; border-radius:5px; background:#fff; color:var(--wi-ink); }
+#screen-irrigation :is(.danger,[data-water-delete]) { min-height:44px; margin-top:16px; padding:8px; border:1px solid #ac443c; border-radius:5px; background:#fff; color:#a33029; }
+#screen-irrigation summary { display:flex; align-items:center; gap:8px; padding:9px 0; list-style:none; cursor:pointer; color:var(--wi-ink); font:500 15px/1.6 var(--wi-gothic); }
+#screen-irrigation summary::-webkit-details-marker { display:none; }
+#screen-irrigation summary::before { content:none; }
+#screen-irrigation :is(.water-reference-fold,.water-other-types) > summary::after { content:"›"; margin-left:auto; }
+#screen-irrigation :is(.water-reference-fold,.water-other-types)[open] > summary::after { transform:rotate(90deg); }
+#screen-irrigation #waterEditSection > summary { cursor:default; pointer-events:none; }
+#screen-irrigation #waterEditSection > summary::after { content:none; }
+#screen-irrigation .water-action-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
+#screen-irrigation .water-period-card { display:grid; gap:8px; min-width:0; margin:0; padding:8px 0 12px; border:0; border-bottom:1px solid var(--wi-rule); border-radius:0; outline:0; background:#fff; box-shadow:none; }
+#screen-irrigation .water-period-card-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; }
+#screen-irrigation .water-period-icon { display:none; }
+#screen-irrigation .water-period-card-head b { color:var(--wi-ink); font:700 23px/1.5 var(--wi-serif); }
+#screen-irrigation .water-period-card-head small { overflow:visible; white-space:normal; color:#647665; font:400 13px/1.6 var(--wi-gothic); }
+#screen-irrigation .water-period-status { border-radius:4px; font:500 13px/1.5 var(--wi-gothic); }
+#screen-irrigation .water-period-facts { display:flex; flex-wrap:wrap; gap:4px 12px; }
+#screen-irrigation .water-period-facts span { padding:0; border:0; border-radius:0; background:transparent; color:var(--wi-gold); box-shadow:none; font:400 15px/1.6 Georgia,var(--wi-serif); }
+#screen-irrigation .water-period-stage { color:#647665; font-size:13px; }
+#screen-irrigation .water-period-stage b { overflow:visible; white-space:normal; }
+#screen-irrigation .water-group-phases p { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:8px; margin:0; padding:8px 0; border-bottom:1px solid var(--wi-rule); overflow-wrap:anywhere; }
+#screen-irrigation .water-graph-representative { margin:0; color:#647665; font:400 12px/1.6 var(--wi-gothic); }
+#screen-irrigation .water-active-phase { display:grid; gap:2px; padding:8px 10px; border-radius:6px; text-align:center; font:600 20px/1.5 var(--wi-serif); }
+#screen-irrigation .water-active-phase small { font:400 13px/1.5 var(--wi-gothic); }
+#screen-irrigation .water-movement-controls .water-active-phase b { color:inherit; font:600 20px/1.5 var(--wi-serif); }
+#screen-irrigation .water-active-phase.flood { background:#e1f1fc; color:#235d7d; }
+#screen-irrigation .water-active-phase.drain { background:#e6eee4; color:#36553c; }
+#screen-irrigation .water-active-phase.wait { background:#fff0be; color:#77571e; }
+#screen-irrigation .water-other-types { border-bottom:1px solid var(--wi-rule); }
+#screen-irrigation .water-other-types > summary { font:600 16px/1.6 var(--wi-serif); }
+#screen-irrigation .water-other-types > summary small { flex:1; min-width:0; color:#647665; font:400 11px/1.6 var(--wi-gothic); text-align:right; }
+#screen-irrigation .water-other-types .water-period-card { background:#fff; }
+#screen-irrigation .water-movement-controls { gap:8px; padding:10px 0 0; border:0; border-top:1px solid var(--wi-rule); border-radius:0; background:transparent; }
+#screen-irrigation .water-movement-controls > div:first-child { color:var(--wi-ink); font-family:var(--wi-serif); }
+#screen-irrigation .water-movement-controls span, #screen-irrigation .water-movement-controls b { color:var(--wi-ink); font-size:14px; }
+#screen-irrigation .water-movement-controls h4 { margin:0; padding:8px 0 0; border-top:1px solid var(--wi-rule); font:700 18px/1.5 var(--wi-serif); }
+#screen-irrigation .water-period-actions { grid-template-columns:minmax(0,1fr); }
+#screen-irrigation .water-period-actions > .secondary { border:0; border-bottom:1px solid var(--wi-rule); border-radius:0; text-align:left; }
+#screen-irrigation .water-period-actions > .secondary::after { content:"›"; float:right; }
+#screen-irrigation :is(.water-period-reference,.water-group-phases) > summary::after { content:"›"; margin-left:auto; }
+#screen-irrigation :is(.water-period-reference,.water-group-phases)[open] > summary::after { transform:rotate(90deg); }
+#screen-irrigation .water-movement-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#screen-irrigation .water-movement-button { min-height:44px; padding:7px; font:500 15px/1.5 var(--wi-serif); }
+#screen-irrigation .water-movement-button.wait { grid-column:1/-1; }
+#screen-irrigation .water-movement-button.current { background:#e4eee2; color:#3f6846; }
+#screen-irrigation .water-movement-button:disabled { opacity:.75; }
+#screen-irrigation .water-movement-timeline { display:grid; gap:7px; min-width:0; margin:0; padding:8px 0; border:0; border-radius:0; background:transparent; }
+#screen-irrigation .water-movement-timeline-head { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; }
+#screen-irrigation .water-movement-timeline-head b { color:var(--wi-ink); font-size:15px; }
+#screen-irrigation .water-movement-timeline-head small { color:#526653; font:400 12px/1.6 var(--wi-gothic); text-align:left; }
+/* Zero basis, padding and borders keep narrow segments proportional to days. */
+#screen-irrigation .water-movement-timeline-bar { display:flex; width:100%; min-width:0; height:30px; border-radius:6px; box-shadow:none; }
+#screen-irrigation .water-movement-timeline-bar > span { box-sizing:border-box; flex:var(--movement-days) 1 0; min-width:0; padding:0; border:0; container-type:inline-size; }
+#screen-irrigation .water-movement-timeline-bar :is(b,em) { max-width:100%; overflow:hidden; text-overflow:clip; font:500 11px/1.2 var(--wi-gothic); }
+#screen-irrigation .water-movement-timeline-bar .flood { background:#b8dffa; color:#214d70; }
+#screen-irrigation .water-movement-timeline-bar .drain { background:#d6e2d2; color:#334a38; }
+#screen-irrigation .water-movement-timeline-bar .wait { background:#ffe8a3; color:#6f561f; }
+#screen-irrigation .water-movement-timeline-dates { color:var(--wi-ink); font:400 13px/1.5 Georgia,var(--wi-serif); }
+#screen-irrigation .water-detail-facts { display:grid; grid-template-columns:minmax(80px,35%) minmax(0,1fr); margin:0 0 16px; }
+#screen-irrigation :is(.water-detail-period,.water-detail-memo) { margin:0; padding:0 0 12px; border-bottom:1px solid var(--wi-rule); }
+#screen-irrigation :is(.water-detail-period,.water-detail-memo) > h3 { display:flex; align-items:center; gap:9px; margin:0; padding:12px 0; color:var(--wi-ink); font:700 20px/1.5 var(--wi-serif); }
+#screen-irrigation :is(.water-detail-period,.water-detail-memo) > h3::before { content:""; flex:0 0 4px; width:4px; height:23px; background:#b99a37; }
+#screen-irrigation .water-detail-period h3 small { padding:2px 7px; border:1px solid #cbd8c5; border-radius:4px; background:#edf4e7; font:500 12px/1.5 var(--wi-gothic); }
+#screen-irrigation .water-detail-memo > p { margin:0; font:400 15px/1.7 var(--wi-gothic); white-space:pre-wrap; overflow-wrap:anywhere; }
+#screen-irrigation .water-detail-facts > div { display:contents; }
+#screen-irrigation .water-detail-facts :is(dt,dd) { min-width:0; margin:0; padding:8px 0; border-bottom:1px solid var(--wi-rule); }
+#screen-irrigation .water-detail-facts dt { font:500 14px/1.6 var(--wi-gothic); }
+#screen-irrigation .water-detail-facts dd { color:var(--wi-gold); font:400 18px/1.5 Georgia,var(--wi-serif); overflow-wrap:anywhere; }
+#screen-irrigation .water-detail-movement-list { display:grid; gap:0; margin:0; padding:0; }
+#screen-irrigation .water-detail-movement-row { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(42px,.6fr); gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid var(--wi-rule); font:400 14px/1.6 var(--wi-gothic); }
+#screen-irrigation .water-detail-movement-row > :last-child { color:var(--wi-gold); text-align:right; }
+#screen-irrigation .water-detail-movement-row em { font-style:normal; }
+#screen-irrigation .water-detail-movement-row b { padding:2px 4px; border-radius:4px; text-align:center; font-weight:500; }
+#screen-irrigation .water-detail-movement-row .flood { background:#d3eaff; color:#214d70; }
+#screen-irrigation .water-detail-movement-row .drain { background:#e1e9de; color:#334a38; }
+#screen-irrigation .water-detail-movement-row .wait { background:#ffedb8; color:#6f561f; }
+#screen-irrigation .water-history-card { min-width:0; padding:12px 0; border:0; border-bottom:1px solid var(--wi-rule); border-radius:0; background:#fff; box-shadow:none; }
+#screen-irrigation .water-history-card :is(b,p,small) { overflow-wrap:anywhere; white-space:normal; }
+#screen-irrigation .water-history-head { margin:0; }
+#screen-irrigation #waterLedgerDetail > .primary { width:100%; margin-top:16px; }
+#screen-irrigation #waterLedgerToolbar > .form-grid { padding:12px 0; }
+#screen-irrigation :is(#waterEditSection,#waterEditContext)[hidden], #screen-irrigation [hidden] { display:none !important; }
+#screen-irrigation:not([data-water-view="input"]) #waterReferenceSection,
+#screen-irrigation:not([data-water-view="edit"]) #waterEditContext { display:none; }
+@container (max-width:45px) { #screen-irrigation .water-movement-timeline-bar :is(b,em) { visibility:hidden; } }
