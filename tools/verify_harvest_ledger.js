@@ -49,7 +49,7 @@ const screen = R.screens.harvestLedger, shipments = R.screens.shipments;
 const before = raw();
 screen.setScope({ season: 2026, varietyId: "v" }); screen.bind(); screen.bind();
 assert.match(hosts.harvestLedgerContent.innerHTML, /class="hl-balance"/);
-assert.match(hosts.harvestLedgerContent.innerHTML, /rice-sack\.png/);
+assert.match(hosts.harvestLedgerContent.innerHTML, /harvest-notebook\.png/);
 const click = (attribute, dataset = {}) => hosts.harvestLedgerContent.listeners.click({ target: { closest: () => ({ disabled: false, dataset, hasAttribute: name => name === attribute }) } });
 click("data-harvest-ledger-new-shipment");
 assert.deepEqual(JSON.parse(JSON.stringify(routes.pop())), ["shipments", "harvest-ledger", { nested: true }]);

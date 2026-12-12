@@ -102,6 +102,10 @@
     let nav = U.$("resultsLedgerNav");
     if (!nav) { nav = document.createElement("div"); nav.id = "resultsLedgerNav"; U.$("millingContent").before(nav); }
     const family = ledgerView.split("-")[0], list = ledgerView.endsWith("-list"), edit = ledgerView.endsWith("-edit");
+    screen.dataset.harvestView = ledgerView;
+    const heading = U.$("resultsNotebookHeading"), context = U.$("resultsNotebookContext");
+    if (heading) heading.textContent = family === "milling" ? (edit ? millingOriginal ? "収量を編集" : "収量を登録" : list ? "収量の記録" : "収量の詳細") : family === "issue" ? (edit ? issueOriginal ? "対応記録を編集" : "対応を記録" : "出荷の対応記録") : "従来の品種結果";
+    if (context) context.textContent = family === "milling" ? "籾摺り後の玄米" : family === "issue" ? "理由・対応・費用を残す" : "在庫には加算しない集計記録";
     nav.innerHTML = `<div class="form-actions" role="group" aria-label="収穫台帳の表示">${[["milling","収量・在庫"],["result","従来の品種結果"],["issue","出荷対応記録"]].map(([kind,label]) => `<button type="button" class="${family === kind ? "primary" : "secondary"}" data-results-ledger="${kind}" aria-pressed="${family === kind}">${label}</button>`).join("")}</div><div class="section-title"><h3>${list ? "一覧" : edit ? "入力・編集" : "記録の詳細"}</h3>${list ? `<button type="button" class="secondary" data-results-new="${family}">＋ 新規入力</button>` : '<button type="button" class="secondary" data-results-back>戻る</button>'}</div>`;
     visible(U.$("millingContent"),family === "milling"); visible(U.$("shipmentIssuesSection"),family === "issue"); visible(U.$("legacyHarvestResults"),family === "result");
     for (const id of ["shipmentIssuesSection","legacyHarvestResults"]) { const el = U.$(id); if (el) { el.open = true; visible(el.querySelector(":scope > summary"),false); } }
@@ -222,12 +226,16 @@
     host.innerHTML = `<div class="section-title"><h3>籾摺り後の収量</h3><button type="button" class="secondary" data-milling-new>新規入力</button></div>
       <form id="millingForm" class="stack-form"><input id="editMillingId" type="hidden" value="${U.attr(millingOriginal && millingOriginal.millingId || "")}">
       <h4>${millingOriginal ? "籾摺り記録を編集" : "籾摺り収量を登録"}</h4>
+      <h3 class="harvest-form-heading">基本情報</h3>
       <div class="form-grid dense"><label>実施日<input id="millingDate" type="date" value="${U.attr(d.date)}" required></label><label>年産<input id="millingSeason" type="number" min="1900" max="2200" step="1" value="${U.attr(d.season)}" required></label><label class="wide">品種<select id="millingVariety" required>${ledgerVarieties(d.varietyId)}</select></label></div>
-      <fieldset class="milling-fields"><legend>圃場（任意）</legend>${fields.map(f => `<label><input type="checkbox" data-milling-field="${U.attr(f.fieldId)}"${d.fieldIds.includes(f.fieldId) ? " checked" : ""}>${U.escapeHTML(f.name)}</label>`).join("") || '<p class="muted">品種を選択してください。</p>'}<small id="millingScope">${d.fieldIds.length > 1 ? "選択圃場の合算（圃場別には分割しません）" : d.fieldIds.length ? "選択圃場の収量" : "圃場未選択：品種集計"}</small></fieldset>
+      <h3 class="harvest-form-heading">集計する対象</h3>
+      <details class="harvest-field-fold"${d.fieldIds.length ? " open" : ""}><summary>${d.fieldIds.length ? "圃場を指定" : "品種全体・圃場を選ぶ"}</summary><fieldset class="milling-fields"><legend>圃場（任意）</legend>${fields.map(f => `<label><input type="checkbox" data-milling-field="${U.attr(f.fieldId)}"${d.fieldIds.includes(f.fieldId) ? " checked" : ""}>${U.escapeHTML(f.name)}</label>`).join("") || '<p class="muted">品種を選択してください。</p>'}</fieldset></details>
+      <small id="millingScope">${d.fieldIds.length > 1 ? "選択圃場の合算（圃場別には分割しません）" : d.fieldIds.length ? "選択圃場の収量" : "圃場未選択：品種集計"}</small>
+      <h3 class="harvest-form-heading">袋の内訳</h3>
       <div class="milling-package-presets">${[30,10,60].map(kg => `<button class="secondary" type="button" data-milling-add-package="${kg}">+ ${kg}kg袋</button>`).join("")}</div>
       <div id="millingPackages">${d.packages.map((p,i) => `<div class="milling-package-row"><label>1袋のkg<input type="number" min="0.01" step="any" data-milling-kg="${i}" value="${U.attr(p.kg)}" required></label><label>袋数<input type="number" min="1" step="1" data-milling-bags="${i}" value="${U.attr(p.bags)}" required></label><button type="button" class="secondary" data-milling-remove-package="${i}" aria-label="この袋を除く">×</button></div>`).join("")}</div>
       <label>袋に入れていない端数（kg）<input id="millingLooseKg" type="number" min="0" step="any" value="${U.attr(d.looseKg ?? "")}"></label>
-      <output id="millingTotal" class="milling-total"></output><label>メモ<textarea id="millingMemo">${U.escapeHTML(d.memo || "")}</textarea></label>
+      <output id="millingTotal" class="milling-total"></output><details class="harvest-form-fold"${d.memo ? " open" : ""}><summary>メモ</summary><label>メモ<textarea id="millingMemo">${U.escapeHTML(d.memo || "")}</textarea></label></details>
       <p id="millingError" class="milling-warning" role="alert">${U.escapeHTML(millingError)}</p>
       <div class="form-actions"><button type="button" class="secondary" data-milling-cancel>${millingOriginal ? "編集を取消" : "入力をクリア"}</button><button type="submit" class="primary">${millingOriginal ? "変更を保存" : "籾摺り収量を保存"}</button></div></form>
       <section id="millingStock" class="milling-stock"></section>

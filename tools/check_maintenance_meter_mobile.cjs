@@ -32,6 +32,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
           await page.screenshot({ path: file }); console.log(file);
         };
         const open = async id => page.locator(`[data-maintenance-open="${id}"]`).click();
+        const reveal = async selector => {
+          const fold = page.locator(selector).locator("xpath=ancestor::details[1]");
+          if (await fold.count() && !await fold.evaluate(el => el.open)) await fold.locator(":scope > summary").click();
+        };
         const save = () => page.locator('#maintenanceForm button[type="submit"]').click();
         const remove = () => page.locator("[data-maintenance-delete]");
         const confirm = async accept => {
@@ -56,6 +60,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
         await meter(8120);
         await open(f.maintenanceId);
         await page.locator('#maintenanceForm [name="meterHours"]').fill("812");
+        await reveal('#maintenanceForm [name="memo"]');
         await page.locator('#maintenanceForm [name="memo"]').fill("Corrected draft");
         const beforeFailure = await snapshot();
         await failure(true);
@@ -85,6 +90,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
         await page.locator('#machineForm [name="meterHours"]').fill("1200");
         await page.locator('#machineForm button[type="submit"]').click();
         await meter(1200);
+        await reveal('[data-maintenance-add="エンジンオイル"]');
         await page.locator('[data-maintenance-add="エンジンオイル"]').click();
         await page.locator('#maintenanceForm [name="meterHours"]').fill("900");
         await save();
@@ -109,6 +115,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
         assert.ok(blankId);
         await open(blankId);
         assert.equal(await page.locator('#maintenanceForm [name="meterHours"]').inputValue(),"","Existing blank meter must not inherit current machine hours");
+        await reveal('#maintenanceForm [name="memo"]');
         await page.locator('#maintenanceForm [name="memo"]').fill("Memo-only edit");
         await save();
         assert.equal(await page.evaluate(id => RiceOS.state.maintenanceRecordsFor(RiceOS.state.data().maintenanceRecords.find(r => r.maintenanceId === id).machineId).find(r => r.maintenanceId === id).meterHours,blankId),"");

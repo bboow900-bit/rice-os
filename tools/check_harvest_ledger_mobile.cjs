@@ -24,6 +24,10 @@ const UI = {
       const raw = () => page.evaluate(() => localStorage.getItem(RiceOS.schema.STORE_KEY));
       const data = () => page.evaluate(() => JSON.parse(localStorage.getItem(RiceOS.schema.STORE_KEY)));
       const click = selector => page.locator(`${selector}:visible`).click();
+      const revealField = async selector => {
+        const details = page.locator(selector).locator("xpath=ancestor::details[1]");
+        if (await details.count() && !await details.evaluate(el => el.open)) await details.locator(":scope > summary").click();
+      };
       const shot = async name => {
         await page.locator("#toast").waitFor({ state: "hidden", timeout: 10000 });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "Horizontal overflow");
@@ -92,7 +96,7 @@ const UI = {
         await page.locator("#millingVariety").selectOption(fixture.v);
         await click('[data-milling-add-package="30"]');
         await page.locator("[data-milling-bags]").last().fill("6");
-        await page.locator("#millingLooseKg").fill("5"); await page.locator("#millingMemo").fill("QA independent new milling");
+        await page.locator("#millingLooseKg").fill("5"); await revealField("#millingMemo"); await page.locator("#millingMemo").fill("QA independent new milling");
         await shot("milling-form"); await click('#millingForm [type="submit"]');
         const milling = (await data()).millingRecords.find(r => r.memo === "QA independent new milling");
         assert.ok(milling); assert.equal(milling.packages.reduce((n, p) => n + p.kg * p.bags, 0) + milling.looseKg, 185);
@@ -112,13 +116,14 @@ const UI = {
         await click(UI.shipmentNew);
         await page.locator("#shipmentDate").fill("2027-01-02"); await page.locator("#shipmentSeason").fill("2026");
         await page.locator("#shipmentKind").selectOption("sale"); await page.locator("#shipmentRecipient").fill("QA independent buyer");
-        await page.locator("#shipmentVariety").selectOption(fixture.v); await page.locator("#shipmentRiceType").selectOption("brown");
+        await page.locator("#shipmentVariety").selectOption(fixture.v); await revealField("#shipmentRiceType"); await page.locator("#shipmentRiceType").selectOption("brown");
         await page.locator("[data-shipment-bags]").first().fill("2"); await page.locator("#shipmentPricePer60Kg").fill("24000");
         const grade = page.locator(UI.grade);
+        await revealField(UI.grade);
         const gradeValue = await grade.evaluate(el => el.tagName === "SELECT" ? Array.from(el.options).find(o => o.value)?.value : "QA grade 1");
         assert.ok(gradeValue, "Grade control needs a nonblank option");
         if (await grade.evaluate(el => el.tagName === "SELECT")) await grade.selectOption(gradeValue); else await grade.fill(gradeValue);
-        await page.locator("#shipmentMemo").fill("QA independent shipment"); await shot("shipment-form");
+        await revealField("#shipmentMemo"); await page.locator("#shipmentMemo").fill("QA independent shipment"); await shot("shipment-form");
         await click('#shipmentForm [type="submit"]'); await page.locator(UI.ledger).waitFor();
         const saved = (await data()).shipments.find(r => r.memo === "QA independent shipment");
         assert.ok(saved); assert.equal(saved.pricePer60Kg, 24000); assert.equal(saved.grade, gradeValue); assert.equal(saved.season, 2026);
@@ -134,6 +139,7 @@ const UI = {
         approve = true; await click('#shipmentForm .form-actions [data-shipment-back]'); approve = false;
         assert.equal(await raw(), beforeEdit);
         await click("[data-shipment-edit]"); await page.locator("#shipmentPricePer60Kg").fill("26000");
+        await revealField(UI.grade);
         const changedGrade = await page.locator(UI.grade).evaluate((el, old) => el.tagName === "SELECT" ? Array.from(el.options).find(o => o.value && o.value !== old)?.value : "QA grade 2", gradeValue);
         assert.ok(changedGrade, "Grade editor needs a second grade");
         if (await page.locator(UI.grade).evaluate(el => el.tagName === "SELECT")) await page.locator(UI.grade).selectOption(changedGrade); else await page.locator(UI.grade).fill(changedGrade);
@@ -170,6 +176,7 @@ const UI = {
         stage = "stored grade destination and unknown fields UI roundtrip";
         await click('[data-harvest-ledger-record="qa-old-brown"]');
         await page.locator("[data-shipment-edit]").waitFor(); await click("[data-shipment-edit]");
+        await revealField("#shipmentGrade"); await revealField("#shipmentDestinationName");
         assert.equal(await page.locator("#shipmentGrade").inputValue(), "custom historical grade");
         assert.equal(await page.locator("#shipmentDestinationName").inputValue(), "historical destination");
         await click('#shipmentForm [type="submit"]'); await page.locator(UI.ledger).waitFor();
@@ -183,6 +190,7 @@ const UI = {
         const editMilling = `[data-milling-detail="${milling.millingId}"] [data-milling-action="edit"]`;
         const deleteMilling = `[data-milling-detail="${milling.millingId}"] [data-milling-action="delete"]`;
         const beforeMillingEdit = await raw(); await click(editMilling);
+        await revealField("#millingMemo");
         await page.locator("#millingMemo").fill("QA cancelled source edit");
         await click("[data-milling-cancel]"); assert.equal(await raw(), beforeMillingEdit);
         await click(editMilling); await page.locator("[data-milling-bags]").first().fill("7");

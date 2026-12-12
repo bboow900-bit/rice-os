@@ -1,0 +1,91 @@
+/* Machine notebook, scoped to this ledger and its child forms. */
+#screen-machines { --mn-ink:#294b36; --mn-rule:#cbd8c5; --mn-gold:#926813; --mn-serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif; --mn-gothic:"Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; color:var(--mn-ink); background:#fffefb; font-family:var(--mn-gothic); letter-spacing:0; min-width:0; padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)); }
+html:has(#appBackButton) body:has(#screen-machines.active) .app-header { display:flex !important; align-items:center; justify-content:space-between; position:fixed !important; top:0; left:0; right:0; z-index:150; box-sizing:border-box; min-height:58px; width:100%; max-width:none; margin:0; padding:12px 18px 12px 66px; border:0; border-bottom:1px solid #cbd8c5; border-radius:0; background:#fffefb !important; color:#294b36; box-shadow:none; }
+body:has(#screen-machines.active) { padding-top:58px; }
+body:has(#screen-machines.active) #appBackButton { z-index:151; }
+body:has(#screen-machines.active) .app-header > div:first-child { display:flex; align-items:center; gap:9px; width:auto; min-width:0; }
+body:has(#screen-machines.active) .app-header h1 { color:#294b36; font:700 19px/1.5 "Yu Mincho","Hiragino Mincho ProN",serif; }
+body:has(#screen-machines.active) #saveStatus:not([data-save-state="error"]) { color:#294b36; border-color:#cbd8c5; }
+html:has(#screen-machines.active) { scroll-padding-top:66px; }
+#screen-machines :is(label,summary,input,select,textarea,button) { scroll-margin-top:66px; }
+#screen-machines :is(button,input,select,textarea,summary) { box-sizing:border-box; min-width:0; min-height:44px; letter-spacing:0; }
+#screen-machines button { padding:8px 10px; border-radius:5px; white-space:normal; overflow-wrap:anywhere; box-shadow:none; font:600 14px/1.5 var(--mn-gothic); }
+#screen-machines button.primary { border:1px solid #226c37; background:#226c37; color:#fff; }
+#screen-machines button.secondary { border:1px solid #52805a; background:#fff; color:var(--mn-ink); }
+#screen-machines button.danger { border:1px solid #b75b53; background:#fff; color:#a33029; }
+#screen-machines :is(h2,h3,h4) { color:var(--mn-ink); font-family:var(--mn-serif); overflow-wrap:anywhere; letter-spacing:0; }
+#screen-machines .machine-head.machine-notebook-head { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-height:104px; margin:0 0 8px; padding:0 0 8px; border:0; border-bottom:1px solid var(--mn-rule); border-radius:0; background:transparent; box-shadow:none; }
+#screen-machines .machine-head.machine-notebook-head > div { position:relative; flex:1 0 100%; width:100%; min-width:0; min-height:104px; padding:12px 130px 8px 0; text-align:left; }
+#screen-machines .machine-head.machine-notebook-head > div::after { content:""; position:absolute; top:auto; bottom:3px; right:0; transform:none; width:138px; height:102px; background:url("../images/maintenance-input/maintenance-notebook.png") center / contain no-repeat; mask-image:none; -webkit-mask-image:none; pointer-events:none; }
+#screen-machines .machine-head.machine-notebook-head h2 { width:auto; margin:4px 0; padding:0; text-align:left; font:700 27px/1.45 var(--mn-serif); }
+#screen-machines .machine-head.machine-notebook-head :is(.eyebrow,small) { margin:0; color:var(--mn-gold); font:400 14px/1.6 var(--mn-gothic); overflow-wrap:anywhere; }
+#screen-machines .machine-head.machine-notebook-head > button[data-machine-edit] { margin-left:auto; min-height:40px; padding:5px 10px; font-size:13px; }
+#screen-machines .machine-head.machine-notebook-head > button[data-machine-add] { min-height:44px; flex-basis:auto; margin-left:auto; }
+#screen-machines .machine-form { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:0; margin:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+#screen-machines .machine-notebook-section { margin:0; padding:0 0 10px; border:0; border-bottom:1px solid var(--mn-rule); border-radius:0; background:transparent; box-shadow:none; }
+#screen-machines .machine-notebook-section > h3 { display:flex; align-items:center; gap:8px; margin:0; padding:10px 0; font:700 19px/1.5 var(--mn-serif); }
+#screen-machines .machine-notebook-section > h3::before { content:""; width:4px; height:21px; flex:0 0 4px; background:#b99a37; }
+#screen-machines .machine-notebook-section > label { display:grid; grid-template-columns:100px minmax(0,1fr); align-items:center; gap:8px; margin:8px 0; font:500 14px/1.6 var(--mn-gothic); }
+#screen-machines .machine-detail-actions { display:flex; justify-content:flex-end; margin:0 0 8px; }
+#screen-machines .machine-detail-actions button { min-height:40px; padding:5px 10px; font-size:13px; }
+#screen-machines :is(input:not([type="hidden"]),select,textarea) { width:100%; max-width:100%; min-width:0; padding:7px 9px; border:1px solid #bcc9bd; border-radius:5px; background:#fff; color:var(--mn-ink); font:400 16px/1.5 var(--mn-gothic); }
+#screen-machines input:is([type="date"],[inputmode="numeric"],[inputmode="decimal"]) { color:var(--mn-gold); font:400 20px/1.5 Georgia,var(--mn-serif); }
+#screen-machines textarea { min-height:94px; resize:vertical; }
+#screen-machines .form-grid.dense.inline-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+#screen-machines :is(.form-grid > label,.machine-form > label) { display:grid; grid-template-columns:100px minmax(0,1fr); align-items:center; gap:8px; min-width:0; font:500 14px/1.6 var(--mn-gothic); }
+#screen-machines .machine-form details { margin:0; padding:0 0 10px; border:0; border-bottom:1px solid var(--mn-rule); border-radius:0; background:transparent; box-shadow:none; }
+#screen-machines .machine-form details > summary { display:flex; align-items:center; gap:8px; margin:0; padding:10px 0; list-style:none; cursor:pointer; color:var(--mn-ink); font:700 19px/1.5 var(--mn-serif); }
+#screen-machines summary::-webkit-details-marker { display:none; }
+#screen-machines .machine-form summary::before { content:""; width:4px; height:21px; flex:0 0 4px; background:#b99a37; }
+#screen-machines .machine-form details > summary::after { content:"›"; margin-left:auto; }
+#screen-machines .machine-form details[open] > summary::after { transform:rotate(90deg); }
+#screen-machines .machine-form details > label { display:grid; grid-template-columns:100px minmax(0,1fr); gap:8px; align-items:center; margin:8px 0; font-size:14px; }
+#screen-machines .machine-form textarea { grid-column:1/-1; }
+#screen-machines .form-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:12px 0 0; }
+#screen-machines .form-actions button { width:100%; min-height:46px; font:700 17px/1.5 var(--mn-serif); }
+#screen-machines .machine-summary-card { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; margin:0; padding:10px; border:0; border-bottom:1px solid var(--mn-rule); border-radius:5px; background:#fff7df; box-shadow:none; }
+#screen-machines .machine-summary-card > div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; padding:0; border:0; background:transparent; }
+#screen-machines .machine-summary-card > div:first-child b { color:var(--mn-gold); font:600 40px/1.3 Georgia,var(--mn-serif); }
+#screen-machines .machine-summary-card :is(span,b) { font-size:14px; overflow-wrap:anywhere; }
+#screen-machines .machine-summary-card { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#screen-machines .machine-summary-card > div:first-child { grid-column:1/-1; }
+#screen-machines .machine-summary-card > div:not(:first-child) { justify-content:center; }
+#screen-machines .machine-summary-card small { display:inline; margin-left:4px; font-size:24px; }
+#screen-machines .machine-management-info dl > div { display:grid; grid-template-columns:100px minmax(0,1fr); gap:8px; padding:8px 0; border-bottom:1px solid var(--mn-rule); }
+#screen-machines .machine-management-info :is(dt,dd) { margin:0; font-size:14px; overflow-wrap:anywhere; }
+#screen-machines :is(.machine-items,.machine-history) { margin:0; padding:0 0 10px; border:0; border-bottom:1px solid var(--mn-rule); border-radius:0; background:transparent; box-shadow:none; }
+#screen-machines :is(.machine-items,.machine-history) .section-title { margin:0; padding:10px 0; }
+#screen-machines :is(.machine-items,.machine-history) h3,#screen-machines .ui-group-heading h3 { display:flex; gap:8px; align-items:center; margin:0; font:700 19px/1.5 var(--mn-serif); }
+#screen-machines :is(.machine-items,.machine-history) h3::before { content:""; width:4px; height:21px; background:#b99a37; }
+#screen-machines .machine-item-chips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+#screen-machines .machine-item-chips button { min-height:46px; padding:7px; border:1px solid #52805a; border-radius:5px; background:#fff; color:var(--mn-ink); font-size:14px; }
+#screen-machines .machine-history-row { display:grid; grid-template-columns:48px minmax(0,1fr) 16px; align-items:center; gap:8px; width:100%; margin:0; padding:10px 0; border:0; border-bottom:1px solid var(--mn-rule); border-radius:0; background:transparent; color:var(--mn-ink); text-align:left; }
+#screen-machines .machine-history-row time { font:400 16px/1.5 Georgia,var(--mn-serif); }
+#screen-machines .machine-history-row b { display:block; font:600 15px/1.5 var(--mn-gothic); }
+#screen-machines .machine-history-row small { display:block; margin-top:3px; color:#647665; font:400 13px/1.5 var(--mn-gothic); overflow-wrap:anywhere; }
+#screen-machines .machine-history-row { min-height:0; }
+#screen-machines .machine-history .section-title > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; }
+#screen-machines .machine-history .section-title > div > span { font:400 13px/1.5 var(--mn-gothic); }
+#screen-machines .machine-form .form-grid.dense.inline-grid { margin:0; padding:0; gap:6px; }
+#screen-machines .machine-form .form-section label { margin:0; }
+#screen-machines .machine-form .machine-notebook-section > label { margin-top:7px; }
+#screen-machines .machine-form .machine-notebook-section > h3 { padding:8px 0; }
+#screen-machines :is(.machine-other-items,.machine-management-fold) { margin:0; padding:0; border:0; border-bottom:1px solid var(--mn-rule); border-radius:0; background:transparent; box-shadow:none; }
+#screen-machines :is(.machine-other-items,.machine-management-fold) > summary { display:flex; align-items:center; gap:8px; padding:10px 0; list-style:none; min-height:44px; font:600 15px/1.6 var(--mn-serif); cursor:pointer; }
+#screen-machines :is(.machine-other-items,.machine-management-fold) > summary::after { content:"›"; margin-left:auto; }
+#screen-machines :is(.machine-other-items,.machine-management-fold)[open] > summary::after { transform:rotate(90deg); }
+#screen-machines .machine-management-fold p { font-size:14px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+#screen-machines .machine-add-custom { width:100%; margin:8px 0 0; }
+#screen-machines .machine-retire { width:100%; margin:10px 0; padding:8px; color:#a33029; background:transparent; border:0; font-size:14px; }
+#screen-machines .machine-list { display:grid; gap:10px; }
+#screen-machines .ui-record-group { padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+#screen-machines .machine-card { width:100%; padding:10px 0; border:0; border-bottom:1px solid var(--mn-rule); border-radius:0; background:transparent; box-shadow:none; }
+#screen-machines .machine-card-icon { width:58px; height:58px; border:0; background:transparent; }
+#screen-machines .machine-card-icon img { width:100%; height:100%; object-fit:contain; }
+#screen-machines .machine-card-main b { font:700 18px/1.5 var(--mn-gothic); }
+#screen-machines .machine-card-side strong { color:var(--mn-gold); font:500 20px/1.5 Georgia,var(--mn-serif); }
+@media(max-width:370px) {
+  #screen-machines .machine-head.machine-notebook-head h2 { font-size:24px; }
+  #screen-machines .machine-head.machine-notebook-head > div { padding-right:124px; }
+  #screen-machines :is(.form-grid > label,.machine-form > label,.machine-form details > label) { grid-template-columns:94px minmax(0,1fr); }
+}

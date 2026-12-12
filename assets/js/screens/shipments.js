@@ -22,6 +22,9 @@
   const filters = { season: U.today().slice(0, 4), recipient: "", kind: "all" };
 
   function root() { return U.$("shipmentContent"); }
+  function notebookHeader(title, subtitle, back = false) {
+    return `<header class="shipment-notebook-header harvest-notebook-head hl-header">${back ? '<button type="button" class="secondary icon-button" data-shipment-back aria-label="前の画面へ戻る">‹</button>' : ""}<div><h3>${U.escapeHTML(title)}</h3>${subtitle ? `<p class="shipment-notebook-subtitle">${U.escapeHTML(subtitle)}</p>` : ""}</div><img src="assets/images/harvest-input/harvest-notebook.png" alt="" width="80" height="80"></header>`;
+  }
   function rows() { return state.shipments ? state.shipments() : []; }
   function record(id) { return rows().find((row) => row.shipmentId === id); }
   function prices() { return state.shipmentPrices ? state.shipmentPrices() : []; }
@@ -52,8 +55,8 @@
       return sum;
     }, { amount: 0, priced: 0, missing: 0, missingBags: 0, legacy: 0 });
   }
-  function salesHtml(sales) {
-    return `<span class="shipment-sales-amount">${sales.priced ? `単価記録分 ${yen(sales.amount)}` : "売上 未計算"}</span>${sales.missing ? `<small class="shipment-sales-missing">単価未登録 ${sales.missing}件（${numberText(sales.missingBags)}袋・未計算）</small>` : ""}${sales.legacy ? `<small class="shipment-sales-missing">袋内訳未登録 ${sales.legacy}件（未計算）</small>` : ""}`;
+  function salesHtml(sales, detail = false) {
+    return `<span class="shipment-sales-amount">${sales.priced ? detail ? `${sales.amount.toLocaleString("ja-JP")}円` : `単価記録分 ${yen(sales.amount)}` : "売上 未計算"}</span>${sales.missing ? `<small class="shipment-sales-missing">単価未登録 ${sales.missing}件（${numberText(sales.missingBags)}袋・未計算）</small>` : ""}${sales.legacy ? `<small class="shipment-sales-missing">袋内訳未登録 ${sales.legacy}件（未計算）</small>` : ""}`;
   }
   function option(value, label, selected) {
     return `<option value="${U.attr(value)}"${String(value) === String(selected) ? " selected" : ""}>${U.escapeHTML(label)}</option>`;
@@ -197,7 +200,8 @@
     const seasons = Array.from(new Set([U.today().slice(0, 4), filters.season === "all" ? "" : filters.season, ...rows().map((row) => String(row.season)), ...(state.millingRecordsFor ? state.millingRecordsFor().map(row => String(row.season)) : [])]))
       .filter(Boolean).sort((a, b) => Number(b) - Number(a));
     return `<div class="shipment-ledger">
-      <div class="shipment-list-head"><h3>お米の行き先</h3><button type="button" class="primary" data-shipment-new>＋ 記録を追加</button></div>
+      ${notebookHeader("お米の行き先", "出荷・販売・おすそ分け・自家用")}
+      <div class="shipment-list-head"><h3>出荷の記録</h3><button type="button" class="primary" data-shipment-new>＋ 記録を追加</button></div>
       <div class="shipment-filters">
         <label>収穫年<select id="shipmentFilterSeason" data-shipment-filter="season">${option("all", "全収穫年", filters.season)}${seasons.map((year) => option(year, `${year}年産`, filters.season)).join("")}</select></label>
         <label>相手先<input id="shipmentFilterRecipient" data-shipment-filter="recipient" type="search" list="shipmentFilterRecipients" value="${U.attr(filters.recipient)}" placeholder="相手先で検索"></label>
@@ -220,15 +224,16 @@
   function renderDetail(row) {
     const total = totals(row.packages);
     return `<section class="shipment-detail">
-      <div class="shipment-detail-head"><button type="button" class="secondary icon-button" data-shipment-back aria-label="一覧へ戻る">‹</button><h3>${U.escapeHTML(row.recipient || "相手先未設定")}</h3></div>
-      <div class="shipment-detail-meta"><span class="pill info">${U.escapeHTML(KINDS[row.kind] || "出荷")}</span><span>${U.escapeHTML(U.fd(row.date))}</span><span>${U.escapeHTML(row.season)}年産</span></div>
+      ${notebookHeader(`${KINDS[row.kind] || "出荷"}の記録`, `${row.season}年産 / ${varietyName(row.varietyId)}`, true)}
+      <section class="shipment-notebook-section shipment-detail-basic"><h4>${row.kind === "household" ? "取り分け" : row.kind === "gift" ? "配布先" : "出荷先"}</h4><h3 class="shipment-detail-recipient">${U.escapeHTML(row.kind === "household" ? "自家用として確保" : row.recipient || "相手先未設定")}</h3>
+      <div class="shipment-detail-meta"><span class="pill info">${U.escapeHTML(KINDS[row.kind] || "出荷")}</span><span>${U.escapeHTML(U.fd(row.date))}</span></div>
       <div class="shipment-detail-rice">${U.escapeHTML(RICE_TYPES[row.riceType] || "種類未設定")} / ${U.escapeHTML(varietyName(row.varietyId))}</div>
       ${row.kind === "household" ? '<p>自家用として取り分けた数量です。収穫量・反収・売上は変わりません。</p>' : `<p>等級：${U.escapeHTML(row.grade == null || String(row.grade).trim() === "" ? "不明" : String(row.grade))}${row.destinationName && row.destinationName !== row.recipient ? ` / 出荷先：${U.escapeHTML(row.destinationName)}` : ""}</p>`}
-      <div class="shipment-detail-total">${hasPackages(row) ? `<strong>${numberText(total.kg)}kg</strong><span>${numberText(total.bags)}袋</span>` : '<strong>未集計</strong><span>袋内訳未登録</span>'}</div>
+      </section><section class="shipment-notebook-section"><h4>数量</h4><div class="shipment-detail-total">${hasPackages(row) ? `<strong>${numberText(total.kg)}kg</strong><span>${numberText(total.bags)}袋 / ${numberText(total.kg / 60)}俵</span>` : '<strong>未集計</strong><span>袋内訳未登録</span>'}</div>
       ${row.quantity || row.amount ? `<dl class="shipment-legacy-info">${row.quantity ? `<div><dt>旧記録の数量</dt><dd>${U.escapeHTML(row.quantity)}</dd></div>` : ""}${row.amount ? `<div><dt>旧記録の金額</dt><dd>${U.escapeHTML(row.amount)}</dd></div>` : ""}</dl>` : ""}
       <dl class="shipment-package-detail">${(row.packages || []).map((item) => `<div><dt>${numberText(item.kg)}kg袋</dt><dd>${numberText(item.bags)}袋 / ${numberText(Number(item.kg) * Number(item.bags))}kg</dd></div>`).join("")}</dl>
-      ${!isNonSale(row.kind) ? `<div class="shipment-detail-sales">${validRate(row.pricePer60Kg ?? "") ? `<p>1俵（60kg） ${yen(row.pricePer60Kg)}</p>` : ""}${salesHtml(salesFor(row))}</div>` : ""}
-      ${row.memo ? `<div class="shipment-memo">${U.escapeHTML(row.memo)}</div>` : ""}
+      </section>${!isNonSale(row.kind) ? `<section class="shipment-notebook-section shipment-detail-sales"><h4>販売額</h4>${salesHtml(salesFor(row), true)}${validRate(row.pricePer60Kg ?? "") ? `<p>1俵（60kg） ${yen(row.pricePer60Kg)}</p>` : ""}</section>` : ""}
+      ${row.memo ? `<details class="shipment-notebook-fold shipment-memo-fold" open><summary>メモ</summary><div class="shipment-memo">${U.escapeHTML(row.memo)}</div></details>` : ""}
       <p id="shipmentError" class="shipment-error" role="alert"${errorMessage ? "" : " hidden"}>${U.escapeHTML(errorMessage)}</p>
       <div class="form-actions shipment-detail-actions"><button type="button" class="primary" data-shipment-edit>編集</button><button type="button" class="danger" data-shipment-delete>削除</button></div></section>`;
   }
@@ -241,30 +246,34 @@
   function renderEditor() {
     const varieties = state.varieties();
     return `<form id="shipmentForm" class="stack-form shipment-editor" novalidate>
-      <div class="shipment-editor-head"><button type="button" class="secondary icon-button" data-shipment-back aria-label="入力を取り消す">‹</button><h3>${selectedId ? "記録を編集" : "お米の行き先を記録"}</h3></div>
-      <div class="form-grid dense shipment-basic-fields">
+      ${notebookHeader(selectedId ? "行き先を編集" : "行き先を登録", `${draft.season}年産 / ${varietyName(draft.varietyId)}`, true)}
+      <section class="shipment-notebook-section"><h4>基本情報</h4><div class="form-grid dense shipment-basic-fields">
         <label>日付<input id="shipmentDate" name="date" type="date" value="${U.attr(draft.date)}" required></label>
-        <label>収穫年（年産）<input id="shipmentSeason" name="season" type="number" inputmode="numeric" min="1900" max="2200" step="1" value="${U.attr(draft.season)}" required></label>
+        <label>年産<input id="shipmentSeason" name="season" type="number" inputmode="numeric" min="1900" max="2200" step="1" value="${U.attr(draft.season)}" required></label>
         <label>区分<select id="shipmentKind" name="kind">${Object.entries(KINDS).map(([key, label]) => option(key, label, draft.kind)).join("")}</select></label>
-        <label data-shipment-recipient-label ${draft.kind === "household" ? 'hidden class="hidden"' : ""}>出荷先・配布先<input id="shipmentRecipient" name="recipient" list="shipmentRecipients" value="${U.attr(draft.recipient)}" placeholder="例：販売先、親戚・知人の名前" ${draft.kind === "household" ? "" : "required"}></label>
-        <label class="shipment-price-label${isNonSale(draft.kind) ? " hidden" : ""}" data-shipment-price-label${isNonSale(draft.kind) ? " hidden" : ""}>1俵（60kg）の価格（円）<input id="shipmentPricePer60Kg" name="pricePer60Kg" type="number" inputmode="numeric" min="0" step="1" value="${U.attr(draft.pricePer60Kg ?? "")}"></label>
+        <label data-shipment-recipient-label ${draft.kind === "household" ? 'hidden class="hidden"' : ""}>相手先<input id="shipmentRecipient" name="recipient" list="shipmentRecipients" value="${U.attr(draft.recipient)}" placeholder="例：販売先、親戚・知人の名前" ${draft.kind === "household" ? "" : "required"}></label>
         <label>品種<select id="shipmentVariety" name="varietyId">${option("", "未設定", draft.varietyId)}${draft.varietyId && !varieties.some((item) => item.varietyId === draft.varietyId) ? option(draft.varietyId, "保存済みの品種", draft.varietyId) : ""}${varieties.map((item) => option(item.varietyId, item.name, draft.varietyId)).join("")}</select></label>
+      </div>${suggestions("shipmentRecipients")}</section>
+      <section class="shipment-packages shipment-notebook-section"><h4>袋の内訳</h4><div id="shipmentPackages">${draft.packages.map(packageEditor).join("")}</div>
+        <div class="shipment-package-picks" role="group" aria-label="袋を追加">${[30, 10, 5].map((kg) => `<button type="button" class="secondary" data-shipment-add-package="${kg}">＋ ${kg}kg</button>`).join("")}<button type="button" class="secondary" data-shipment-add-package="custom">＋ その他</button></div>
+        <output id="shipmentPackageTotal" class="shipment-package-total" aria-live="polite">${editorTotal()}</output></section>
+      <section class="shipment-notebook-section shipment-price-section${isNonSale(draft.kind) ? " hidden" : ""}" data-shipment-price-label${isNonSale(draft.kind) ? " hidden" : ""}><h4>販売単価</h4><label class="shipment-price-label">1俵（60kg）の価格（円）<input id="shipmentPricePer60Kg" name="pricePer60Kg" type="number" inputmode="numeric" min="0" step="1" value="${U.attr(draft.pricePer60Kg ?? "")}"></label></section>
+      <details class="shipment-notebook-fold shipment-optional-fields"><summary>米の種類・等級・出荷先名</summary><div class="form-grid dense">
         <label>米の種類<select id="shipmentRiceType" name="riceType">${Object.entries(RICE_TYPES).map(([key, label]) => option(key, label, draft.riceType)).join("")}</select></label>
         <label data-shipment-business-label ${draft.kind === "household" ? 'hidden class="hidden"' : ""}>等級（任意）<input id="shipmentGrade" name="grade" list="shipmentGrades" value="${U.attr(draft.grade ?? "")}"><datalist id="shipmentGrades"><option value="1等"><option value="2等"><option value="3等"><option value="規格外"></datalist></label>
         <label data-shipment-business-label ${draft.kind === "household" ? 'hidden class="hidden"' : ""}>出荷先名（相手先と異なる場合）<input id="shipmentDestinationName" name="destinationName" value="${U.attr(draft.destinationName ?? "")}"></label>
-      </div>${suggestions("shipmentRecipients")}
-      <section class="shipment-packages"><h4>袋の内訳</h4><div id="shipmentPackages">${draft.packages.map(packageEditor).join("")}</div>
-        <div class="shipment-package-picks" role="group" aria-label="袋を追加">${[30, 10, 5].map((kg) => `<button type="button" class="secondary" data-shipment-add-package="${kg}">＋ ${kg}kg</button>`).join("")}<button type="button" class="secondary" data-shipment-add-package="custom">＋ その他</button></div>
-        <output id="shipmentPackageTotal" class="shipment-package-total" aria-live="polite">${editorTotal()}</output></section>
-      <label>メモ（任意）<textarea id="shipmentMemo" name="memo">${U.escapeHTML(draft.memo)}</textarea></label>
+      </div></details>
+      <details class="shipment-notebook-fold shipment-memo-fold"><summary>メモ</summary><label>メモ（任意）<textarea id="shipmentMemo" name="memo">${U.escapeHTML(draft.memo)}</textarea></label></details>
       <p id="shipmentError" class="shipment-error" role="alert"${errorMessage ? "" : " hidden"}>${U.escapeHTML(errorMessage)}</p>
-      <div class="form-actions"><button type="submit" class="primary"${saving ? " disabled" : ""}>保存</button><button type="button" class="secondary" data-shipment-back>取り消す</button></div></form>`;
+      <div class="form-actions"><button type="submit" class="primary"${saving ? " disabled" : ""}>${selectedId ? "変更を保存" : "保存"}</button><button type="button" class="secondary" data-shipment-back>取り消す</button></div></form>`;
   }
   function editorTotal() {
     const total = totals(draft.packages);
     return `${numberText(total.kg)}kg / ${numberText(total.bags)}袋${isNonSale(draft.kind) ? "" : ` / ${salesHtml(salesFor(draft))}`}`;
   }
   function syncEditorTotals() {
+    const subtitle = root().querySelector(".shipment-notebook-subtitle");
+    if (subtitle) subtitle.textContent = `${draft.season}年産 / ${varietyName(draft.varietyId)}`;
     root().querySelectorAll("[data-shipment-price-label]").forEach((label) => {
       label.hidden = isNonSale(draft.kind);
       label.classList.toggle("hidden", isNonSale(draft.kind));

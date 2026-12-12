@@ -8,7 +8,7 @@ const cacheName = `rice-karte-${version.replace("_ver","-")}`;
 assert.equal(fs.readFileSync(path.join(root,"service-worker.js"),"utf8").match(/const CACHE_NAME = "([^"]+)"/)[1],cacheName,"Service Worker cache name must match the release version");
 let previousPhase = process.argv.includes("--update");
 const updateCheck = previousPhase;
-const previousVersion = "20261211_ver342", previousCacheName = "rice-karte-20261211-342";
+const previousVersion = "20261211_ver343", previousCacheName = "rice-karte-20261211-343";
 for (const file of ["index.html","mobile.html","service-worker.js","assets/js/core/pwa.js"]) assert(fs.readFileSync(path.join(root,file),"utf8").includes(version),`${file} release version`);
 const types = {".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".webp":"image/webp"};
 const server = http.createServer((req,res) => {
@@ -37,8 +37,15 @@ const server = http.createServer((req,res) => {
     await page.waitForFunction(async name => (await caches.keys()).includes(name),previousPhase ? previousCacheName : cacheName);
     await page.reload({waitUntil:"networkidle"});
     assert.equal(await page.evaluate(() => RiceOS.schema.APP_VERSION),previousPhase ? previousVersion : version);
-    if(updateCheck) await page.evaluate(()=>RiceOS.state.saveFieldWork({workId:"qa-update-preserved",date:RiceOS.utils.today(),workName:"草刈り",fieldIds:[RiceOS.state.fields()[0].fieldId],memo:"Keep across a simulated version upgrade"}));
-    const snapshot = () => page.evaluate(() => JSON.stringify([RiceOS.state.data().fields,RiceOS.state.data().fieldWorks,RiceOS.state.data().growthLogs,RiceOS.state.data().irrigations,RiceOS.state.data().millingRecords]));
+    if(updateCheck) await page.evaluate(()=>{
+      const S=RiceOS.state,date=RiceOS.utils.today(),field=S.fields()[0],variety=S.varieties()[0];
+      if(!S.saveFieldWork({workId:"qa-update-preserved",date,workName:"草刈り",fieldIds:[field.fieldId],memo:"Keep across a simulated version upgrade"})) throw Error("Work fixture failed");
+      const machineId=S.saveMachine({name:"QA upgrade machine",category:"コンバイン",meterHours:"812"});
+      if(!machineId || !S.saveMaintenanceRecord({machineId,date,item:"エンジンオイル",kind:"交換",meterHours:"800",cost:"6600",memo:"Keep maintenance"})) throw Error("Maintenance fixture failed");
+      if(!S.saveMillingRecord({date,season:2026,varietyId:variety.varietyId,fieldIds:[],packages:[{kg:30,bags:4}],looseKg:0})) throw Error("Milling fixture failed");
+      if(!S.saveShipment({date,season:2026,varietyId:variety.varietyId,recipient:"QA upgrade buyer",kind:"sale",riceType:"brown",packages:[{kg:30,bags:1}],pricePer60Kg:18000})) throw Error("Shipment fixture failed");
+    });
+    const snapshot = () => page.evaluate(() => JSON.stringify([RiceOS.state.data().fields,RiceOS.state.data().fieldWorks,RiceOS.state.data().growthLogs,RiceOS.state.data().irrigations,RiceOS.state.data().millingRecords,RiceOS.state.data().shipments,RiceOS.state.data().machines,RiceOS.state.data().maintenanceRecords]));
     const baseline=await snapshot();
     if(updateCheck) {
       const before=await page.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY));
@@ -56,6 +63,7 @@ const server = http.createServer((req,res) => {
     }
     const cachePaths=await page.evaluate(async name => (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname),cacheName);
     for(const asset of ["/assets/css/management-watercolor.css","/assets/css/calendar-watercolor.css","/assets/css/review-outlook-watercolor.css","/assets/images/management/management-watercolor-approved.png","/assets/css/recipes-watercolor.css","/assets/images/recipes/recipe-detail-watercolor-approved.png","/assets/css/tractor-watercolor.css"]) assert(cachePaths.includes(asset),asset);
+    for(const asset of ["/assets/css/harvest-input-watercolor.css","/assets/css/maintenance-input-watercolor.css","/assets/images/harvest-input/harvest-notebook.png","/assets/images/maintenance-input/maintenance-notebook.png"]) assert(cachePaths.includes(asset),asset);
     await context.setOffline(true);
     await page.reload({waitUntil:"networkidle"});
     for(const screen of ["home","fields","calendar","annual","outlook","data"]) {

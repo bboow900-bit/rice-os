@@ -16,11 +16,23 @@ const { chromium, devices } = require("C:/Users/Keisuke/.cache/codex-runtimes/co
    await page.locator('[data-jump-screen="machines"]').click();
    const check = async name => {
     const result = await page.locator("#screen-machines .machine-head > div").evaluate(el=>{
-     const art=getComputedStyle(el,"::after"), box=el.getBoundingClientRect();
-     const heading=el.querySelector("h2").getBoundingClientRect();
-     return {image:art.backgroundImage,width:art.width,overlap:heading.right>box.right-65,overflow:document.documentElement.scrollWidth>innerWidth};
+     const art=getComputedStyle(el,"::after"), style=getComputedStyle(el), box=el.getBoundingClientRect();
+     const w=parseFloat(art.width),h=parseFloat(art.height);
+     const right=box.right-parseFloat(art.right),bottom=box.bottom-parseFloat(art.bottom);
+     const artBox={left:right-w,right,top:bottom-h,bottom};
+     const textRects=Array.from(el.querySelectorAll("h2,small,.eyebrow")).flatMap(node=>{
+      const range=document.createRange();range.selectNodeContents(node);return Array.from(range.getClientRects());
+     });
+     const overlap=textRects.some(r=>r.width>0&&r.height>0&&r.left<artBox.right&&r.right>artBox.left&&r.top<artBox.bottom&&r.bottom>artBox.top);
+     return {image:art.backgroundImage,width:art.width,height:art.height,padding:parseFloat(style.paddingRight),overlap,artBox,box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom},textCount:textRects.length,overflow:document.documentElement.scrollWidth>innerWidth};
     });
-    assert.match(result.image,/management-watercolor-approved/); assert.equal(result.width,"65px");
+    assert.match(result.image,/maintenance-input\/maintenance-notebook\.png/); assert.equal(result.width,"138px"); assert.equal(result.height,"102px");
+    assert.ok(result.padding>=124,"Heading reserves space for notebook art");
+    assert.ok(result.textCount>0,"Heading text geometry exists");
+    assert.ok(result.artBox.left>=result.box.left&&result.artBox.right<=result.box.right+1,"Art stays inside heading horizontally");
+    assert.ok(result.artBox.top>=result.box.top-1&&result.artBox.bottom<=result.box.bottom+1,"Art stays inside heading vertically");
+    const loaded=await page.evaluate(async image=>{const img=new Image();img.src=image.match(/url\(["']?(.*?)["']?\)/)[1];await img.decode();return img.naturalWidth>0&&img.naturalHeight>0;},result.image);
+    assert.equal(loaded,true,"Notebook art decodes");
     assert.equal(result.overlap,false); assert.equal(result.overflow,false);
     await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-machine-heading-${name}-${width}.png`});
    };
