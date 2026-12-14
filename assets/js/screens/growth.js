@@ -13,6 +13,7 @@
   let entryKind = "observation";
   let entryDirty = false;
   let photoSession = 0;
+  let pendingPhoto = null;
   // 履歴は入力の邪魔にならないよう、画面を開くたび閉じた状態から始める。
   let timelineOpen = false;
 
@@ -753,6 +754,7 @@
     if (saved === null) return;
     U.toast(`${targets.name || "圃場"}に出穂を${targets.fields.length}件登録しました`);
     resetForm();
+    RiceOS.screens.photos?.onGrowthSaved?.();
   }
 
   function bind() {
@@ -809,6 +811,7 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       const session = ++photoSession;
+      pendingPhoto = session;
       try {
         const dataUrl = await U.imageFileToDataUrl(file);
         if (session !== photoSession) return;
@@ -820,11 +823,14 @@
         U.toast("写真を追加しました");
       } catch (error) {
         if (session === photoSession) alert(error.message);
+      } finally {
+        if (pendingPhoto === session) pendingPhoto = null;
       }
     });
 
     U.$("growthForm").addEventListener("submit", (event) => {
       event.preventDefault();
+      if (pendingPhoto === photoSession) return U.toast("写真を読み込み中です。完了後に保存できます");
       if (!U.$("gDate").value || !U.$("gDate").checkValidity()) {
         alert("実施日を入力してください。");
         return;
@@ -913,7 +919,9 @@
         ? state.saveGrowthLogsBatch(records, `${groupedStageTargets.name || "複数圃場"}へ${stageLabel}を登録しました`)
         : state.saveGrowthLog(records[0]);
       if (saved === null) return;
+      const photoReturnRecord = records[0];
       resetForm();
+      RiceOS.screens.photos?.onGrowthSaved?.(photoReturnRecord);
     });
 
     U.$("growthTimeline").addEventListener("click", (event) => {
@@ -936,6 +944,7 @@
       if (!log || !confirm("この生育記録を削除しますか？")) return;
       if (!state.deleteGrowthLog(logId)) return;
       resetForm();
+      if (RiceOS.screens.photos?.onGrowthDeleted?.()) return;
       if (RiceOS.navigation && RiceOS.navigation.current && RiceOS.navigation.current()?.type === "record" && RiceOS.app && RiceOS.app.back) RiceOS.app.back();
     });
 
@@ -995,5 +1004,6 @@
   }
 
   RiceOS.screens = RiceOS.screens || {};
-  RiceOS.screens.growth = { render, bind, resetForm, prefillField, prefillDate, prefillFields, prefillStageRecord, editLog };
+  RiceOS.screens.growth = { render, bind, resetForm, prefillField, prefillDate, prefillFields, prefillStageRecord, editLog,
+    canLeave: () => RiceOS.screens.photos?.canLeaveGrowth?.() !== false };
 })();

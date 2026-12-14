@@ -72,6 +72,8 @@
 
   function show(screenId, options) {
     const opts = options || {};
+    if (activeScreen === "growth" && inputOriginScreen === "photos" && screenId !== "growth"
+      && RiceOS.screens.photos?.canLeaveGrowth && !RiceOS.screens.photos.canLeaveGrowth()) return;
     // Saved forms also return through show(), rather than the back button.
     if (!opts.inputTransition && inputOriginScreen === screenId && inputReturnContext) {
       return returnFromInput();
@@ -84,8 +86,8 @@
     const harvestChild = ["results", "shipments"].includes(screenId)
       && (inputOriginScreen === "harvest-ledger" || inputOriginParents.some(parent => parent.screen === "harvest-ledger"));
     const routePrimary = ["home", "fields", "calendar", "annual", "outlook", "data"].includes(opts.navOrigin) ? opts.navOrigin : "";
-    const navScreen = routePrimary || (["harvest-ledger", "results", "shipments", "harvest-performance", "irrigation", "growth", "field-work", "other-work", "materials", "herbicide"].includes(screenId) && originPrimary)
-      || (harvestChild || ["machines", "tractor-settings", "transplanter-settings", "seeder-settings", "herbicide", "harvest-ledger"].includes(screenId) ? "data" : ["shipments", "harvest-performance"].includes(screenId) ? "annual" : screenId);
+    const navScreen = routePrimary || (["harvest-ledger", "results", "shipments", "harvest-performance", "irrigation", "growth", "field-work", "other-work", "materials", "herbicide", "photos"].includes(screenId) && originPrimary)
+      || (harvestChild || ["machines", "tractor-settings", "transplanter-settings", "seeder-settings", "herbicide", "harvest-ledger", "photos"].includes(screenId) ? "data" : ["shipments", "harvest-performance"].includes(screenId) ? "annual" : screenId);
     U.$$(".nav-item").forEach((button) => {
       button.classList.toggle("active", button.dataset.screen === navScreen);
     });
@@ -114,6 +116,8 @@
   }
 
   function back() {
+    if (activeScreen === "growth" && inputOriginScreen === "photos"
+      && RiceOS.screens.photos?.canLeaveGrowth && !RiceOS.screens.photos.canLeaveGrowth()) return;
     if (RiceOS.screens.fertilizer?.isOpen?.()) {
       RiceOS.screens.fertilizer.close();
       updateBackButton();
@@ -126,7 +130,7 @@
       updateBackButton();
       return;
     }
-    const ledger = ["machines", "materials", "seeder-settings", "recipes", "tractor-settings", "transplanter-settings", "results", "irrigation"].includes(activeScreen) ? screenModule(activeScreen) : null;
+    const ledger = ["machines", "materials", "seeder-settings", "recipes", "tractor-settings", "transplanter-settings", "results", "irrigation", "photos"].includes(activeScreen) ? screenModule(activeScreen) : null;
     if (ledger && ledger.canHandleBack && ledger.canHandleBack() && ledger.handleBack()) { updateBackButton(); return; }
     if (ledger && inputOriginScreen && !hasInputChildRoute()) { returnFromInput(); return; }
     if (activeScreen === "shipments" && RiceOS.screens.shipments && RiceOS.screens.shipments.canHandleBack() && RiceOS.screens.shipments.handleBack()) {

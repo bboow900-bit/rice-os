@@ -790,6 +790,43 @@
       .sort((a, b) => String(b.startDate || b.actualEndDate || "").localeCompare(String(a.startDate || a.actualEndDate || "")));
   }
 
+  function renderHistoryBar(item, legacy) {
+    if (legacy || item.planned) return "";
+    const validDate = value => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
+      const parsed = new Date(`${value}T00:00:00Z`);
+      return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+    };
+    const start = item.startDate, end = item.actualEndDate, today = U.today();
+    const missing = '<p class="water-ledger-recording-missing">水の動き：記録なし・記録区間を確認</p>';
+    if (!validDate(start) || !validDate(today) || (end && (!validDate(end) || end < start))) return missing;
+    if (start > today) return "";
+    const cutoff = end && end < today ? end : today;
+    const type = typeForKey(item.kind);
+    if (!type) return "";
+    if (!supportsMovement(type)) {
+      const description = `${item.label} ${U.fd(start)}〜${U.fd(cutoff)}までの実績`;
+      return `<div class="water-ledger-period-strip" role="img" aria-label="${U.attr(description)}"><span>${U.escapeHTML(item.label)}</span></div>`;
+    }
+    const raw = item.raw;
+    if (!raw || !Array.isArray(raw.waterMovements)) return missing;
+    // Validate a detached display copy: the shared engine intentionally does not clamp explicit ends.
+    const rows = raw.waterMovements.filter(row => row && !(validDate(row.startDate) && row.startDate > cutoff));
+    if (!rows.length || rows.some(row => !validDate(row.startDate) || !["flood", "drain", "wait"].includes(row.phase)
+      || (row.endDate && (!validDate(row.endDate) || row.endDate < row.startDate)))) return missing;
+    const movements = rows.map(row => ({ ...row, endDate: row.endDate && row.endDate < cutoff ? row.endDate : cutoff }))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+    // Do not compress missing intervals or overlaps into a seemingly continuous history.
+    if (movements[0].startDate !== start || movements.at(-1).endDate !== cutoff
+      || movements.some((row, i) => i && U.dateAddDays(movements[i - 1].endDate, 1) !== row.startDate)) return missing;
+    const last = movements.at(-1);
+    const ongoing = !end && rows.some(row => row.startDate === last.startDate && !row.endDate);
+    const displayMovements = movements.map((row, i) => ongoing && i === movements.length - 1 ? { ...row, endDate: "" } : row);
+    const timeline = renderMovementTimeline(type, { ...raw, waterMovements: displayMovements }, cutoff);
+    const description = movements.map(row => `${U.fd(row.startDate)}〜${U.fd(row.endDate)} ${movementLabel(type, row.phase)}`).join(" / ");
+    return `<div class="water-ledger-timeline"><span class="water-ledger-accessible">${U.escapeHTML(description)}</span>${timeline}${ongoing ? `<small class="water-ledger-asof">${U.escapeHTML(U.fd(cutoff))}時点 → 継続中</small>` : ""}</div>`;
+  }
+
   function renderHistory() {
     const rows = allHistory(ledgerFields(), ledgerYear).filter(r => !ledgerTypeKey || r.kind === ledgerTypeKey);
     const legacyRows = legacyHistory(ledgerFields(), ledgerYear).filter(r => !ledgerTypeKey || r.kind === ledgerTypeKey);
@@ -804,7 +841,7 @@
         ? item.requiresDateReview ? "開始・終了日を確認してから引き継げます" : "旧作業記録。内容を確認してから引き継げます"
         : `開始時: ${startStage}${endStage ? ` → 完了時: ${endStage}` : ""}`)
         + (item.raw && item.raw.harvestAutoEnd && item.raw.harvestAutoEnd.blocked ? " / 収穫後の入落水記録があります。日付を要確認" : "");
-      return `<article class="water-history-card ${U.attr(item.tone)}${legacy ? " legacy" : ""}"><div><span>${U.escapeHTML(item.label)}</span><b>${U.escapeHTML(field?.name || "圃場")}</b><small>${U.escapeHTML(U.fd(start))} - ${U.escapeHTML(end ? U.fd(end) : "終了日未記録")}${days !== "" ? ` / ${days}日` : ""}</small><em>${U.escapeHTML(note)}</em></div><button type="button" data-water-open="${legacy ? "legacy" : U.attr(item.editType)}" data-id="${legacy ? "" : U.attr(item.editId)}" data-water-field="${U.attr(item.fieldId)}" data-water-legacy-key="${U.attr(item.legacyKey || "")}">詳細</button></article>`;
+      return `<article class="water-history-card ${U.attr(item.tone)}${legacy ? " legacy" : ""}"><div><span>${U.escapeHTML(item.label)}</span><b>${U.escapeHTML(field?.name || "圃場")}</b><small>${U.escapeHTML(U.fd(start))} - ${U.escapeHTML(end ? U.fd(end) : "終了日未記録")}${days !== "" ? ` / ${days}日` : ""}</small><em>${U.escapeHTML(note)}</em></div><button type="button" data-water-open="${legacy ? "legacy" : U.attr(item.editType)}" data-id="${legacy ? "" : U.attr(item.editId)}" data-water-field="${U.attr(item.fieldId)}" data-water-legacy-key="${U.attr(item.legacyKey || "")}">詳細</button>${renderHistoryBar(item, legacy)}</article>`;
     };
     U.$("waterHistory").innerHTML = `
       <section class="water-history-head"><div><h3>水管理の履歴</h3><small>この画面で入力した専用履歴です</small></div><span>${rows.length}件</span></section>
@@ -812,6 +849,10 @@
       <section class="water-history-head legacy-water-history-head"><div><h3>以前の水管理</h3><small>元の作業記録は残したまま、確認したものだけ引き継げます</small></div><span>${legacyRows.length}件</span></section>
       <div class="water-history-list legacy-water-history-list">${legacyRows.length ? legacyRows.map((item) => renderPeriod(item, true)).join("") : '<div class="empty">引き継ぎ待ちの以前の水管理はありません。</div>'}</div>
     `;
+    const dedicatedList = U.$("waterHistory").querySelector(".water-history-list:not(.legacy-water-history-list)");
+    if (dedicatedList?.querySelector(".water-ledger-timeline")) {
+      dedicatedList.insertAdjacentHTML("afterend", '<div class="water-ledger-legend" aria-label="水の動きの凡例"><span class="flood">入水・給水</span><span class="drain">落水</span><span class="wait">待機</span></div>');
+    }
   }
 
   function resetEdit() {
