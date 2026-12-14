@@ -40,12 +40,40 @@ const server = http.createServer((request, response) => {
           }
           return { a, b };
         });
-        await page.locator('.nav-item[data-screen="annual"]:visible').click();
-        await page.locator("#annualYear").selectOption("2025");
-        await page.locator(`[data-annual-hub-open-field="${fields.a}"]`).click();
         const original = await page.evaluate(() => ({ stored: localStorage.getItem(RiceOS.schema.STORE_KEY), data: JSON.stringify(RiceOS.state.data()) }));
         await page.evaluate(() => { window.auditWaterEntryWrites = 0; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (key === RiceOS.schema.STORE_KEY) window.auditWaterEntryWrites++; return set.call(this, key, value); }; });
         const snapshot = () => page.evaluate(() => ({ stored: localStorage.getItem(RiceOS.schema.STORE_KEY), data: JSON.stringify(RiceOS.state.data()) }));
+        await page.locator('.nav-item[data-screen="annual"]:visible').click();
+        const initialYear = await page.locator('#annualYear').inputValue();
+        for (const year of [...new Set([initialYear, '2025', 'all'])]) {
+          if (await page.locator('#annualYear').inputValue() !== year) await page.locator('#annualYear').selectOption(year);
+          const entry = page.locator('[data-annual-open-water-history]');
+          assert.equal(await entry.count(), 1, 'one hub water-history button before any field selection');
+          assert.ok(await entry.isVisible(), 'hub button visible after real bottom-nav entry');
+          const box = await entry.boundingBox();
+          assert.ok(box && box.y >= 0 && box.y + box.height <= 900, 'hub button appears within initial viewport');
+          assert.equal(await page.locator('[data-annual-field-switch]').count(), 0, 'hub case has no field detail open');
+          await entry.click();
+          assert.ok(await page.locator('#screen-irrigation.active').count());
+          assert.equal(await page.locator('#screen-irrigation').getAttribute('data-water-view'), 'list');
+          assert.equal(await page.locator('[data-water-ledger-target]').inputValue(), 'all', 'hub passes all-fields scope');
+          assert.equal(await page.locator('[data-water-ledger-year]').inputValue(), year, 'hub passes selected year');
+          const ids = await page.locator('#waterHistory [data-water-open="irrigation"]').evaluateAll(nodes => nodes.map(node => node.dataset.id).filter(id => id.startsWith('audit-annual-water-')).sort());
+          const expected = year === 'all' ? ['a25', 'a26', 'b25'] : year === '2025' ? ['a25', 'b25'] : year === '2026' ? ['a26'] : [];
+          assert.deepEqual(ids, expected.map(id => `audit-annual-water-${id}`).sort(), 'hub includes both fields and only the selected year');
+          assert.deepEqual(await snapshot(), original, 'hub viewing leaves all data unchanged');
+          assert.equal(await page.evaluate(() => window.auditWaterEntryWrites), 0, 'hub viewing performs zero saves');
+          await page.locator('#appBackButton').click();
+          assert.ok(await page.locator('#screen-annual.active').count(), 'hub Back restores annual');
+          assert.equal(await page.locator('#annualYear').inputValue(), year, 'hub Back restores year');
+          assert.equal(await page.locator('[data-annual-field-switch]').count(), 0, 'hub Back does not open a field');
+          assert.ok(await page.locator('[data-annual-hub-panel="fields"]').isVisible(), 'hub Back restores the initial panel');
+          assert.ok(await page.locator('[data-annual-open-water-history]').isVisible());
+          assert.deepEqual(await snapshot(), original, 'hub Back leaves all data unchanged');
+        }
+        console.log(`PASS annual initial bottom-nav hub button, all-fields/year, Back, zero saves ${width}`);
+        await page.locator('#annualYear').selectOption('2025');
+        await page.locator(`[data-annual-hub-open-field="${fields.a}"]`).click();
         const checkAnnual = async year => {
           assert.ok(await page.locator("#screen-annual.active").count(), "returned to annual");
           assert.equal(await page.locator("#annualYear").inputValue(), year, "annual year restored");

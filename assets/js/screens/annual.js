@@ -967,6 +967,7 @@
           ${[["fields", "圃場の一年"], ["work", "使用資材"], ["compare", "年の比較"]].map(([value, label]) => `<button type="button" data-annual-hub-view="${value}" class="${topView === value ? "active" : ""}" aria-pressed="${topView === value}">${label}</button>`).join("")}
         </div>
         <div class="annual-hub-panel" data-annual-hub-panel="${topView}">
+        <div class="form-actions"><button type="button" class="secondary" data-annual-open-water-history>水管理の履歴</button></div>
         ${topView === "fields" ? `
         <section class="annual-field-picker">
           ${renderAnnualTabHeader("圃場の一年", "assets/images/annual-story/field-year-watercolor.png", "annual-fields-art-head")}
@@ -3390,7 +3391,7 @@
     U.$("annualTimeline").addEventListener("click", (event) => {
       if (event.target.closest("[data-annual-open-water-history]")) {
         const water = RiceOS.screens.irrigation;
-        if (!selectedFieldId || !water?.enterLedger || !RiceOS.app?.openInput || !discardMaterialReviewEditor()) return;
+        if (!water?.enterLedger || !RiceOS.app?.openInput || !discardMaterialReviewEditor()) return;
         const options = { fieldId: selectedFieldId, year: yearValue() };
         RiceOS.app.openInput("irrigation", "annual", { nested: true });
         water.enterLedger("", options);
