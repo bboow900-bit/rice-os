@@ -91,7 +91,7 @@
       return;
     }
     const years = [...new Set([U.today().slice(0, 4), ledgerYear, ...[...(state.data().dryPeriods || []), ...(state.data().irrigations || []), ...(state.data().fieldWorks || [])].map(r => String(r.season || r.startDate || r.date || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y))])].sort((a, b) => Number(b) - Number(a));
-    const option = (value, text, selected) => `<option value="${U.attr(value)}"${value === selected ? " selected" : ""}>${U.escapeHTML(text)}</option>`;
+    const option = (value, text, selected) => `<option value="${U.attr(value)}"${value === selected ? " selected" : ""}>${U.escapeHTML(value === "all" && text === "all年" ? "全年度" : text)}</option>`;
     host.innerHTML = `<div class="form-actions"><button type="button" class="primary" data-water-ledger-new>水管理を記録</button></div><div class="form-grid dense"><label>実施年度<select data-water-ledger-year>${years.map(y => option(y, `${y}年`, ledgerYear)).join("")}</select></label><label>対象<select data-water-ledger-target>${option("all", "すべての圃場", ledgerTarget)}${state.fieldGroups().map(g => option(`group:${g.fieldGroupId}`, `${g.name}グループ`, ledgerTarget)).join("")}${state.fields().map(f => option(`field:${f.fieldId}`, f.name, ledgerTarget)).join("")}</select></label><label>水管理の種類<select data-water-ledger-type>${option("", "すべて", ledgerTypeKey)}${WATER_TYPES.map(t => option(t.key, t.label, ledgerTypeKey)).join("")}</select></label></div>`;
   }
   function historySelection(type, id, fieldId, legacyKey) { return { type, id, fieldId, legacyKey }; }
@@ -108,7 +108,7 @@
     const start = item.startDate || item.date || "", end = item.actualEndDate || "";
     const duration = start && end ? U.daysBetween(start, end) : "";
     const elapsed = start && !end ? U.daysBetween(start, U.today()) : duration;
-    host.innerHTML = `<p class="water-notebook-context">${U.escapeHTML(ledgerYear)}年 / ${U.escapeHTML(state.field(item.fieldId)?.name || "圃場未登録")}</p>
+    host.innerHTML = `<p class="water-notebook-context">${ledgerYear === "all" ? "全年度" : `${U.escapeHTML(ledgerYear)}年`} / ${U.escapeHTML(state.field(item.fieldId)?.name || "圃場未登録")}</p>
       <section class="water-detail-period"><h3>${U.escapeHTML(item.label || "水管理")} <small>${legacy ? "照合候補" : item.planned ? "予定" : end ? "完了" : "継続中"}</small></h3>
       <dl class="water-detail-facts"><div><dt>${item.planned ? "開始予定" : "開始日"}</dt><dd>${U.escapeHTML(start ? U.fd(start) : "開始日未確認")}</dd></div><div><dt>${item.planned ? "終了予定" : "終了日"}</dt><dd>${U.escapeHTML(end ? U.fd(end) : item.planned ? "未登録" : "継続中")}</dd></div>${!item.planned && Number.isFinite(elapsed) && elapsed >= 0 ? `<div><dt>${end ? "期間" : "経過"}</dt><dd>${U.escapeHTML(String(elapsed))}日</dd></div>` : ""}</dl></section>
       ${supportsMovement(type) && item.raw ? renderMovementTimeline(type, item.raw, end || U.today(), true) : ""}
@@ -118,10 +118,12 @@
       <div class="form-actions"><button type="button" class="primary" data-water-edit="${legacy ? "legacy" : U.attr(item.editType)}" data-id="${U.attr(item.editId || "")}" data-water-field="${U.attr(item.fieldId)}" data-water-legacy-key="${U.attr(item.legacyKey || "")}">${legacy ? "日付を確認して引き継ぐ" : "この履歴を編集"}</button><button type="button" class="secondary" data-water-ledger-back>一覧に戻る</button></div>`;
   }
   function editValues() { return JSON.stringify(["waterEditType", "waterEditId", "waterEditField", "waterEditStart", "waterEditEnd", "waterEditMemo"].map(id => U.$(id).value)); }
-  function enterLedger(typeKey = "") {
+  function enterLedger(typeKey = "", options = {}) {
     ensureLedger(); resetEdit(); bulkFieldIds = []; pendingWaterSchedule = null;
     ledgerTypeKey = typeForKey(typeKey) ? typeKey : "";
     ledgerYear = U.today().slice(0, 4); ledgerTarget = "all"; selectedHistory = null; inputFromLedger = false; view = "list";
+    if (options && (options.year === "all" || /^\d{4}$/.test(String(options.year || "")))) ledgerYear = String(options.year);
+    if (options?.fieldId && state.field(options.fieldId)) ledgerTarget = `field:${options.fieldId}`;
     ledgerVisited = true;
     render(); notifyView();
   }
@@ -764,7 +766,9 @@
   function allHistory(fields = targetFields(), year = cropYear(U.$("waterDate").value || U.today())) {
     // Dedicated records are the authoritative, editable history. Older work
     // records are shown below in their own read-only section until adopted.
-    return fields.flatMap((field) => resolvedRows(field.fieldId, `${year}-12-31`)
+    return fields.flatMap((field) => (year === "all"
+      ? state.resolvedWaterPeriodsFor(field.fieldId, { year: "all", includePlanned: true, forDisplay: false })
+      : resolvedRows(field.fieldId, `${year}-12-31`))
       .filter((period) => period.source === "direct")
       .map((period) => ({
       ...period,

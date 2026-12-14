@@ -2442,7 +2442,7 @@
       .map((item) => `<option value="${U.attr(item.fieldId)}" ${item.fieldId === field.fieldId ? "selected" : ""}>${U.escapeHTML(item.name)}${item.areaA ? ` / ${U.escapeHTML(String(item.areaA))}a` : ""}</option>`)
       .join("");
     const viewYear = yearValue() === "all" ? "全年度" : `${yearValue()}年産`;
-    return `<label class="annual-field-switcher"><span><b data-annual-view-year>閲覧：${U.escapeHTML(viewYear)}</b><small>圃場を切替</small></span><select data-annual-field-switch aria-label="振り返る圃場を選択">${fieldOptions}</select></label>`;
+    return `<label class="annual-field-switcher"><span><b data-annual-view-year>閲覧：${U.escapeHTML(viewYear)}</b><small>圃場を切替</small></span><select data-annual-field-switch aria-label="振り返る圃場を選択">${fieldOptions}</select></label><div class="form-actions"><button type="button" class="secondary" data-annual-open-water-history>水管理の履歴</button></div>`;
   }
 
   function renderFieldDetail(field) {
@@ -3388,6 +3388,14 @@
       if (event.target.matches("[data-annual-work-list]")) workArchiveOpen = event.target.open;
     }, true);
     U.$("annualTimeline").addEventListener("click", (event) => {
+      if (event.target.closest("[data-annual-open-water-history]")) {
+        const water = RiceOS.screens.irrigation;
+        if (!selectedFieldId || !water?.enterLedger || !RiceOS.app?.openInput || !discardMaterialReviewEditor()) return;
+        const options = { fieldId: selectedFieldId, year: yearValue() };
+        RiceOS.app.openInput("irrigation", "annual", { nested: true });
+        water.enterLedger("", options);
+        return;
+      }
       const materialCommand = event.target.closest("[data-mr-open], [data-mr-back], [data-mr-tab], [data-mr-edit-observation], [data-mr-new-observation], [data-mr-cancel-editor], [data-mr-delete-observation], [data-mr-management], [data-mr-material-master]");
       if (materialCommand) { handleMaterialReviewCommand(materialCommand); return; }
       const reviewWork = event.target.closest("[data-year-review-work], [data-year-review-milling]");
