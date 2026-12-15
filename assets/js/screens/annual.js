@@ -36,7 +36,9 @@
 
   function renderHistoryFilter() {
     const label = HISTORY_CATEGORIES.find(([id]) => id === historyCategory)?.[1] || "すべての種類";
-    return `<details class="annual-history-filter"><summary title="履歴の種類を絞り込む"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16l-6.5 7.2v4.6l-3 1.6v-6.2L4 6z"></path></svg><span>${historyCategory === "all" ? "絞り込み" : U.escapeHTML(label)}</span></summary><div class="annual-history-filter-menu" role="group" aria-label="履歴の種類">${HISTORY_CATEGORIES.map(([id, name]) => `<button type="button" data-annual-history-category="${id}" aria-pressed="${historyCategory === id}">${U.escapeHTML(name)}${historyCategory === id ? '<span aria-hidden="true">✓</span>' : ""}</button>`).join("")}</div></details>`;
+    const supplementary = ["photos", "other"].includes(historyCategory);
+    const button = ([id, name]) => `<button type="button" data-annual-history-category="${id}" aria-pressed="${historyCategory === id}">${U.escapeHTML(id === "all" ? "すべて" : name)}</button>`;
+    return `<div class="annual-history-controls"><div class="annual-history-segments" role="group" aria-label="履歴の種類">${HISTORY_CATEGORIES.slice(0, 4).map(button).join("")}</div><details class="annual-history-filter annual-history-supplementary"${supplementary ? " open" : ""}><summary title="写真・その他で絞り込む"><span>${supplementary ? U.escapeHTML(label) : "写真・その他"}</span></summary><div class="annual-history-filter-menu" role="group" aria-label="補助の絞り込み">${HISTORY_CATEGORIES.slice(4).map(button).join("")}</div></details></div>`;
   }
 
   function isRoutineRecord(row) {
@@ -967,7 +969,6 @@
           ${[["fields", "圃場の一年"], ["work", "使用資材"], ["compare", "年の比較"]].map(([value, label]) => `<button type="button" data-annual-hub-view="${value}" class="${topView === value ? "active" : ""}" aria-pressed="${topView === value}">${label}</button>`).join("")}
         </div>
         <div class="annual-hub-panel" data-annual-hub-panel="${topView}">
-        <div class="form-actions"><button type="button" class="secondary" data-annual-open-water-history>水管理の履歴</button></div>
         ${topView === "fields" ? `
         <section class="annual-field-picker">
           ${renderAnnualTabHeader("圃場の一年", "assets/images/annual-story/field-year-watercolor.png", "annual-fields-art-head")}
@@ -2443,7 +2444,7 @@
       .map((item) => `<option value="${U.attr(item.fieldId)}" ${item.fieldId === field.fieldId ? "selected" : ""}>${U.escapeHTML(item.name)}${item.areaA ? ` / ${U.escapeHTML(String(item.areaA))}a` : ""}</option>`)
       .join("");
     const viewYear = yearValue() === "all" ? "全年度" : `${yearValue()}年産`;
-    return `<label class="annual-field-switcher"><span><b data-annual-view-year>閲覧：${U.escapeHTML(viewYear)}</b><small>圃場を切替</small></span><select data-annual-field-switch aria-label="振り返る圃場を選択">${fieldOptions}</select></label><div class="form-actions"><button type="button" class="secondary" data-annual-open-water-history>水管理の履歴</button></div>`;
+    return `<label class="annual-field-switcher"><span><b data-annual-view-year>閲覧：${U.escapeHTML(viewYear)}</b><small>圃場を切替</small></span><select data-annual-field-switch aria-label="振り返る圃場を選択">${fieldOptions}</select></label>`;
   }
 
   function renderFieldDetail(field) {
@@ -3389,14 +3390,6 @@
       if (event.target.matches("[data-annual-work-list]")) workArchiveOpen = event.target.open;
     }, true);
     U.$("annualTimeline").addEventListener("click", (event) => {
-      if (event.target.closest("[data-annual-open-water-history]")) {
-        const water = RiceOS.screens.irrigation;
-        if (!water?.enterLedger || !RiceOS.app?.openInput || !discardMaterialReviewEditor()) return;
-        const options = { fieldId: selectedFieldId, year: yearValue() };
-        RiceOS.app.openInput("irrigation", "annual", { nested: true });
-        water.enterLedger("", options);
-        return;
-      }
       const materialCommand = event.target.closest("[data-mr-open], [data-mr-back], [data-mr-tab], [data-mr-edit-observation], [data-mr-new-observation], [data-mr-cancel-editor], [data-mr-delete-observation], [data-mr-management], [data-mr-material-master]");
       if (materialCommand) { handleMaterialReviewCommand(materialCommand); return; }
       const reviewWork = event.target.closest("[data-year-review-work], [data-year-review-milling]");
