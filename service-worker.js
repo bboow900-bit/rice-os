@@ -1,9 +1,10 @@
-const CACHE_NAME = "rice-karte-20261215-348";
-const APP_VERSION = "20261215_ver348";
+const CACHE_NAME = "rice-karte-20261215-349";
+const APP_VERSION = "20261215_ver349";
 const CACHE_PREFIX = "rice-karte-";
 const RETAINED_APP_CACHES = 2;
 
 const APP_SHELL = [
+  `./assets/css/annual-reflection-hub.css?v=${APP_VERSION}`,
   `./assets/css/annual-history-controls-20261214.css?v=${APP_VERSION}`,
   `./assets/css/photo-input-watercolor.css?v=${APP_VERSION}`,
   `./assets/css/water-notebook-20261214.css?v=${APP_VERSION}`,

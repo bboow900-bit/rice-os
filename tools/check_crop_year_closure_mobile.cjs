@@ -130,6 +130,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
           await edit.click();
         };
         await editPlan(legacy.planId); assert.equal(await page.locator("#sheetScheduleCropYear").inputValue(),"2024");
+        await page.locator("#sheetScheduleMemo").evaluate(el => { for (let p = el.parentElement; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true; });
         await page.locator("#sheetScheduleMemo").fill("Memo-only edit");
         await page.locator('#sheetScheduleForm button[type="submit"]').click();
         assert.equal(await page.evaluate(id => Object.hasOwn(RiceOS.state.data().schedules.find(r => r.scheduleId === id),"cropYear"),legacy.planId),false);
@@ -158,9 +159,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
           await page.locator("[data-crop-year-closure-year]").dispatchEvent("change");
         };
         await openClosure();
-        await page.locator("[data-crop-year-switch-next]").check();
         const beforeCloseCancel = await raw();
-        await page.locator('[data-crop-year-close="2026"]').click();
+        await page.locator('[data-close-start="2026"]').click();
         assert.equal(await raw(),beforeCloseCancel,"Cancelled closure must not write");
         await page.locator('[data-close-cancel]').click();
         assert.equal(await raw(),beforeCloseCancel,"Wizard cancellation must not write");
@@ -171,6 +171,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
         await page.locator('[data-close-note]').fill('今年の設定を残して来年比較する');
         await page.locator('[data-close-open-compare]').click();
         await page.locator(`[data-annual-hub-compare-field="${f.fieldId}"]`).click();
+        const comparisonMore = page.locator('[data-annual-work-timing]').locator('xpath=ancestor::details');
+        for (const details of await comparisonMore.all()) if (!await details.evaluate(el => el.open)) await details.locator(':scope > summary').click();
         await page.locator('[data-annual-work-timing]').waitFor();
         await page.locator('[data-annual-close-compare]').click();
         assert.equal(await page.locator('[data-close-note]').inputValue(),'今年の設定を残して来年比較する','Comparison detour preserves closing draft');
@@ -250,6 +252,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
         await page.locator('#annualYear').selectOption('2027');
         await page.locator('[data-annual-hub-view="fields"]').click();
         await page.locator(`[data-annual-open-field="${f.fieldId}"]`).click();
+        await page.locator('[data-annual-record-focus="all"]').click();
         const crossYearCard = page.locator(`[data-annual-record-open-kind="fieldWork"][data-annual-record-open-id="${work.workId}"]`);
         await crossYearCard.waitFor();
         assert.match(await crossYearCard.innerText(), /実施 2026/);

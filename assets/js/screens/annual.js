@@ -8,6 +8,10 @@
   let selectedFieldId = "";
   let selectedTab = "karte";
   let topView = "fields";
+  let reflectionMode = "field";
+  let reflectionScope = "";
+  let reflectionFromClosure = false;
+  let reflectionSourceReturn = null;
   let hubNotesOpen = false;
   let closureOpen = false;
   let closureYear = "";
@@ -888,16 +892,16 @@
 
   function renderClosureWizard(info) {
     if (!closureDraft || closureDraft.year !== info.year) return "";
-    const draft = closureDraft, labels = ["数量", "売上・費用", "振り返り", "最終確認"];
+    const draft = closureDraft, labels = ["数量", "売上・費用", "引継ぎ", "最終確認"];
     const nextYear = draft.year + 1;
     return `<section class="annual-close-wizard" data-close-wizard aria-label="年度締めの確認">
       <header><small>${draft.year}年度の締め / ${draft.step + 1}・4</small><h3>${draft.step === 3 ? "最終確認" : `${labels[draft.step]}を確認`}</h3></header>
-      <ol class="annual-close-steps">${labels.map((label, index) => `<li ${index === draft.step ? 'aria-current="step"' : ""}>${index + 1}. ${label}</li>`).join("")}</ol>
+      <ol class="annual-close-progress">${labels.map((label, index) => `<li class="${index < draft.step ? "done" : index === draft.step ? "active" : "pending"}" ${index === draft.step ? 'aria-current="step"' : ""}><span class="annual-close-progress-circle" aria-hidden="true">${index < draft.step ? "&#10003;" : index + 1}</span><span>${index + 1} ${label}</span></li>`).join("")}</ol>
       ${draft.step < 2 ? renderCropYearSettlement({ ...info, settlementSnapshot: null }, draft.step === 0 ? "quantity" : "finance") : ""}
       ${draft.step === 0 ? renderAnnualReadiness(draft.year) : ""}
       ${draft.step === 0 ? '<p>残量があっても締められます。数量が合わない場合は、確定前に記録を確認できます。</p><button type="button" class="secondary" data-close-open-shipments>出荷・配布の記録を確認</button>' : ""}
       ${draft.step === 1 ? '<p>単価・費用が未登録の分は未計算です。ここでの確認は、入金や全費用の確認を意味しません。</p>' : ""}
-      ${draft.step === 2 ? `<label>今年の振り返り・来年への引き継ぎ<textarea data-close-note rows="4">${U.escapeHTML(draft.note)}</textarea></label><p>任意のメモです。既存の圃場ごとのメモは変更しません。</p><button type="button" class="secondary" data-close-open-compare>前年と作業時期を見比べる</button>` : ""}
+      ${draft.step === 2 ? `${renderReflectionCounts(draft.year)}<label>年度全体のひとこと（任意）<textarea data-close-note rows="4">${U.escapeHTML(draft.note)}</textarea></label><p>圃場・品種の元メモは変更しません。</p><button type="button" class="secondary" data-close-open-compare>前年と作業時期を見比べる</button>` : ""}
       ${draft.step === 3 ? `${renderCropYearSettlement({ ...info, settlementSnapshot: null })}<p class="annual-close-note">${U.escapeHTML(draft.note || "振り返りメモなし")}</p><label><input type="checkbox" data-close-switch ${draft.switchToNext ? "checked" : ""} ${nextYear > 2200 ? "disabled" : ""}>新規作業の対象年度を${nextYear}年度に切り替える</label><p>保存済みの実施日・設定・履歴は変更しません。</p><label><input type="checkbox" data-close-confirm ${draft.confirmed ? "checked" : ""}>表示内容を確認しました</label>` : ""}
       ${draft.error ? `<p role="alert" class="annual-settlement-warning">${U.escapeHTML(draft.error)}</p>` : ""}
       ${!info.closed && !info.counts.shipments ? '<p class="annual-settlement-warning">初めて年度を締めるには、出荷・販売・配布の記録が1件以上必要です。途中の確認は進められます。</p>' : ""}
@@ -944,8 +948,7 @@
         ${typeof renderYearClosureBackups === "function" ? renderYearClosureBackups(year) : ""}
         ${typeof renderCarryover === "function" ? renderCarryover(year) : ""}
         <p>締めた後も、この年度の記録は追加・編集できます。</p>
-        ${info.closed ? `${info.settlementChanged || !info.settlementSnapshot ? `<button type="button" data-crop-year-close="${year}" data-crop-year-refresh>現在の集計で再締め</button>` : ""}<button type="button" data-crop-year-reopen="${year}">締めを解除</button>` : `<label><input type="checkbox" data-crop-year-switch-next checked ${year === 2200 ? "disabled" : ""}>新規作業の対象年度を${year + 1}年度に切り替える</label>
-        <button type="button" data-crop-year-close="${year}" ${info.counts.shipments ? "" : "disabled"}>${year}年度を締める</button>
+        ${info.closed ? `${info.settlementChanged || !info.settlementSnapshot ? `<button type="button" data-crop-year-close="${year}" data-crop-year-refresh>現在の集計で再締め</button>` : ""}<button type="button" data-crop-year-reopen="${year}">締めを解除</button>` : `
         ${info.counts.shipments ? "" : '<p>出荷・販売・配布記録がある年度から締められます。</p><button type="button" data-crop-year-shipment>出荷を記録</button>'}`}
         <form data-crop-year-active-form><label>新規作業の対象年度<input name="year" type="number" min="1900" max="2200" required value="${info.activeCropYear}"></label><button type="submit">入力年度を変更</button></form>
         <p>実施日は変更しません。追加出荷は、前年産も選べます。</p>
@@ -959,11 +962,12 @@
   }
 
   function renderTop(rows) {
+    if (topView === "reflection") return renderReflection();
     const fields = topView === "fields" ? filteredFields() : [];
     return `
       <div class="annual-v2-top">
         <header class="annual-pop-heading"><div><p class="annual-pop-kicker">一年を振り返る</p><h2>${yearValue() === "all" ? "これまでの記録" : Number(yearValue()) === Number(U.today().slice(0, 4)) ? "今年の記録" : `${U.escapeHTML(yearValue())}年の記録`}</h2></div><img class="annual-pop-rice" src="assets/images/ui-pop/harvest-rice.png" width="144" height="144" alt="" decoding="async"></header>
-        <div class="annual-hub-tools"><button type="button" data-annual-hub-notes aria-expanded="${hubNotesOpen}" aria-controls="annualHubNotes">来年メモ</button></div>
+        <div class="annual-hub-tools"><button type="button" data-annual-reflection-open>今年の振り返り・来年への引継ぎ</button><button type="button" data-annual-hub-notes aria-expanded="${hubNotesOpen}" aria-controls="annualHubNotes">全体の来年メモ</button></div>
         ${renderCropYearClosure()}
         <div class="annual-hub-nav" role="group" aria-label="振り返りの表示">
           ${[["fields", "圃場の一年"], ["work", "使用資材"], ["compare", "年の比較"]].map(([value, label]) => `<button type="button" data-annual-hub-view="${value}" class="${topView === value ? "active" : ""}" aria-pressed="${topView === value}">${label}</button>`).join("")}
@@ -1000,6 +1004,48 @@
         <button type="button" class="annual-shipment-entry annual-harvest-entry" data-annual-harvest-ledger><img src="assets/images/light-icons/rice-sack.png" alt=""><span><b>収穫・出荷</b><small>収量・販売額・お米の行き先を振り返る</small></span><span aria-hidden="true">›</span></button>
       </div>
     `;
+  }
+
+  function renderReflectionCounts(year) {
+    const sources = reflectionSources(year);
+    return `<header class="annual-reflection-head"><h2>来年への引継ぎを確認</h2><p>${year}年産</p></header>${[["field","圃場の引継ぎ",new Set(sources.notes.filter(row => row.kind === "carryover" && String(row.text || row.memo || row.note || "").trim()).map(row => row.fieldId)).size,"圃場"],["variety","品種別の方針",new Set(sources.plans.map(row => row.varietyId)).size,"品種"],["all","全体の来年メモ",sources.ideas.length,"件"]].map(([mode,label,count,unit]) => `<button type="button" class="annual-reflection-link" data-annual-reflection-open="${mode}">${label} ${count}${unit} ›</button>`).join("")}<p>未記録の項目があっても締められます。全体メモは全年度共通です。</p>`;
+  }
+
+  function reflectionSources(year) {
+    const fields = state.data().fields || [];
+    return {
+      fields,
+      notes: fields.flatMap(field => (state.seasonNotesForField?.(field.fieldId, year, { includeCarryover: true }) || []).map(note => ({ ...note, fieldId: field.fieldId }))),
+      works: (state.data().fieldWorks || []).filter(row => state.cropYearForRecord(row) === Number(year) && row.harvestReview && isArchivedActualWork(row) && /稲刈り|収穫/.test(String(row.workName || "")) && !/落水/.test(String(row.workName || ""))),
+      plans: (state.data().harvestYearReviews || []).filter(row => Number(row.season) === Number(year) && Object.values(row.plans || {}).some(text => String(text || "").trim())),
+      ideas: state.nextSeasonIdeas?.() || []
+    };
+  }
+
+  function renderReflection() {
+    const year = reflectionFromClosure && closureDraft ? closureDraft.year : reviewYearValue(), sources = reflectionSources(year);
+    const options = reflectionMode === "field" ? sources.fields.map(field => [field.fieldId, field.name]) : state.varieties().map(row => [row.varietyId, row.name]);
+    const scope = options.some(([id]) => id === reflectionScope) ? reflectionScope : options[0]?.[0] || "";
+    reflectionScope = scope;
+    const matches = fieldId => Boolean(scope) && (reflectionMode === "field" ? fieldId === scope : state.field(fieldId)?.varietyId === scope);
+    const section = (title, source, content, link) => `<section class="annual-reflection-section"><h3>${title}</h3><small>${source}</small>${content || '<p class="annual-reflection-memo">未記録</p>'}${link || ""}</section>`;
+    const memo = text => `<p class="annual-reflection-memo">${U.escapeHTML(text || "")}</p>`;
+    const fieldLink = fieldId => `<button type="button" class="annual-reflection-link" data-annual-hub-open-field="${U.attr(fieldId)}">${U.escapeHTML(state.field(fieldId)?.name || "圃場")}の元の記録を見る ›</button>`;
+    const notes = sources.notes.filter(row => matches(row.fieldId));
+    const works = sources.works.filter(row => (row.fieldIds || []).some(matches));
+    const plans = sources.plans.filter(row => !scope || (reflectionMode === "variety" ? row.varietyId === scope : row.varietyId === state.field(scope)?.varietyId));
+    return `<div class="annual-reflection-hub"><button type="button" class="annual-reflection-link" data-annual-reflection-back>${reflectionFromClosure ? "年度の締めに戻る" : "振り返り一覧に戻る"}</button><header class="annual-reflection-head"><h2>今年の振り返り</h2><p>${U.escapeHTML(year)}年産</p></header><div class="annual-reflection-tabs" role="group" aria-label="振り返りの範囲">${[["field","圃場別"],["variety","品種別"],["all","全体"]].map(([id,label]) => `<button type="button" data-annual-reflection-mode="${id}" aria-pressed="${reflectionMode === id}">${label}</button>`).join("")}</div>${reflectionMode !== "all" ? `<div class="annual-reflection-scope"><label>${reflectionMode === "field" ? "圃場" : "品種"}<select data-annual-reflection-scope>${options.map(([id,label]) => `<option value="${U.attr(id)}" ${id === scope ? "selected" : ""}>${U.escapeHTML(label)}</option>`).join("")}</select></label></div>` : ""}
+      ${reflectionMode === "field" ? section("今年の気づき", "圃場の記録", notes.filter(row => row.kind !== "carryover").map(row => memo(row.text || row.memo || row.note) + fieldLink(row.fieldId)).join("")) : ""}
+      ${reflectionMode === "field" ? section("刈取り時の判断", "収穫作業の観察記録", works.map(row => {
+        const fieldId = (row.fieldIds || []).find(matches);
+        const model = RiceOS.harvestReview?.describe(row, fieldId);
+        const review = row.harvestReview;
+        const summary = (model?.summaryLines || [review.weedNote].filter(Boolean)).join(" / ");
+        return memo(`${row.date || ""}${summary ? `: ${summary}` : " 観察記録あり"}`) + fieldLink(fieldId);
+      }).join("")) : ""}
+      ${reflectionMode === "field" ? section("来年への引継ぎ", "圃場メモ", notes.filter(row => row.kind === "carryover").map(row => memo(row.text || row.memo || row.note) + fieldLink(row.fieldId)).join("")) : ""}
+      ${reflectionMode === "variety" ? section("品種別の方針", "年産別の収穫成績", plans.map(row => memo(state.variety(row.varietyId)?.name || "品種未設定") + Object.entries(row.plans || {}).filter(([,text]) => text).map(([key,text]) => memo(`${{continue:"続ける",change:"変える",undecided:"保留・未決定"}[key] || key}: ${text}`)).join("")).join(""), '<button type="button" class="annual-reflection-link" data-annual-harvest-performance>元の収穫成績を見る ›</button>') : reflectionMode === "all" ? section("全体の来年メモ", "全年度共通・全体メモ", sources.ideas.map(row => memo(row.text)).join(""), '<button type="button" class="annual-reflection-link" data-annual-reflection-ideas>元の全体メモを見る ›</button>') : ""}
+      <div class="annual-reflection-close"><button type="button" data-close-start="${U.attr(year)}">年度の締めへ進む ›</button></div></div>`;
   }
 
   function renderHubCompare() {
@@ -2931,6 +2977,7 @@
     const screen = U.$("screen-annual");
     if (materialReviewView && (!field || materialReviewView.fieldId !== field.fieldId || materialReviewView.year !== String(reviewYearValue()))) materialReviewView = null;
     if (screen) screen.classList.toggle("annual-detail-mode", Boolean(field || fieldlessMilling));
+    if (screen) screen.classList.toggle("annual-reflection-active", topView === "reflection" && !field);
     if (screen) screen.classList.toggle("annual-material-review-mode", Boolean(materialReviewView && !recordDetail));
     U.$("annualTimeline").innerHTML = (fieldlessMilling ? renderAnnualRecordDetail(null,recordDetail) : field ? `${renderAnnualFieldSwitcher(field)}${recordDetail ? renderAnnualRecordDetail(field, recordDetail) : materialReviewView && RiceOS.materialReview ? RiceOS.materialReview.renderDetail(field, reviewYearValue(), materialReviewView) : renderFieldDetail(field)}` : renderTop(rows)) + renderTimelineActionSheet();
     renderSortOptions();
@@ -3041,16 +3088,36 @@
     timelineActionRecord = null;
     recordDetail = null;
     expandedFlowRecord = "";
+    restoreReflectionSource();
     render();
     if (RiceOS.app && RiceOS.app.syncBackButton) RiceOS.app.syncBackButton();
     return true;
   }
 
   function canHandleBack() {
-    return Boolean(closureDraft || recordDetail || expandedFlowRecord || selectedFieldId || reviewView === "compare");
+    return Boolean(topView === "reflection" || reflectionSourceReturn || closureDraft || recordDetail || expandedFlowRecord || selectedFieldId || reviewView === "compare");
+  }
+
+  function restoreReflectionSource() {
+    if (!reflectionSourceReturn) return false;
+    const origin = reflectionSourceReturn;
+    reflectionSourceReturn = null;
+    topView = "reflection";
+    reflectionMode = origin.mode;
+    reflectionScope = origin.scope;
+    reflectionFromClosure = origin.fromClosure;
+    closureDraft = origin.draft;
+    if (U.$("annualYear")) U.$("annualYear").value = origin.year;
+    return true;
   }
 
   function handleBack() {
+    if (!selectedFieldId && !recordDetail && reflectionSourceReturn) {
+      restoreReflectionSource(); render(); return true;
+    }
+    if (topView === "reflection" && !selectedFieldId && !recordDetail) {
+      topView = "fields"; reflectionFromClosure = false; render(); return true;
+    }
     if (closureDraft && !selectedFieldId && !recordDetail) {
       if (closureDraft.step > 0) { closureDraft.step -= 1; closureDraft.confirmed = false; }
       else closureDraft = null;
@@ -3289,6 +3356,7 @@
 
   function resetNavigation(options) {
     materialReviewView = null;
+    const returningReflection = Boolean(options?.preserveHub && reflectionSourceReturn);
     if (!options || !options.preserveHub) {
       closureDraft = null;
       topView = "fields";
@@ -3306,6 +3374,7 @@
     timelineActionRecord = null;
     recordDetail = null;
     expandedFlowRecord = "";
+    if (returningReflection) restoreReflectionSource();
     render();
   }
 
@@ -3362,6 +3431,7 @@
       if (event.target.matches("[data-close-note]") && closureDraft) closureDraft.note = event.target.value;
     });
     U.$("annualTimeline").addEventListener("change", (event) => {
+      if (event.target.matches("[data-annual-reflection-scope]")) { reflectionScope = event.target.value; render(); return; }
       if (event.target.matches("[data-carryover-choice]")) {
         const year = Number(event.target.dataset.carryoverYear), selected = carryoverSelection.get(year) || new Set();
         if (event.target.checked) selected.add(event.target.dataset.carryoverChoice); else selected.delete(event.target.dataset.carryoverChoice);
@@ -3390,6 +3460,21 @@
       if (event.target.matches("[data-annual-work-list]")) workArchiveOpen = event.target.open;
     }, true);
     U.$("annualTimeline").addEventListener("click", (event) => {
+      if (topView === "reflection" && event.target.closest("[data-annual-hub-open-field], [data-annual-harvest-performance], [data-annual-reflection-ideas]")) {
+        reflectionSourceReturn = { mode: reflectionMode, scope: reflectionScope, fromClosure: reflectionFromClosure, draft: closureDraft, year: yearValue() };
+      }
+      const reflectionEntry = event.target.closest("[data-annual-reflection-open]");
+      if (reflectionEntry) {
+        reflectionFromClosure = Boolean(closureDraft && reflectionEntry.dataset.annualReflectionOpen);
+        reflectionMode = reflectionEntry.dataset.annualReflectionOpen || "field";
+        reflectionScope = "";
+        topView = "reflection";
+        render(); return;
+      }
+      const reflectionTab = event.target.closest("[data-annual-reflection-mode]");
+      if (reflectionTab) { reflectionMode = reflectionTab.dataset.annualReflectionMode; reflectionScope = ""; render(); return; }
+      if (event.target.closest("[data-annual-reflection-back]")) { topView = "fields"; reflectionFromClosure = false; render(); return; }
+      if (event.target.closest("[data-annual-reflection-ideas]")) { topView = "fields"; hubNotesOpen = true; render(); U.$("annualHubNotes")?.scrollIntoView({ block: "start" }); return; }
       const materialCommand = event.target.closest("[data-mr-open], [data-mr-back], [data-mr-tab], [data-mr-edit-observation], [data-mr-new-observation], [data-mr-cancel-editor], [data-mr-delete-observation], [data-mr-management], [data-mr-material-master]");
       if (materialCommand) { handleMaterialReviewCommand(materialCommand); return; }
       const reviewWork = event.target.closest("[data-year-review-work], [data-year-review-milling]");
@@ -3449,7 +3534,9 @@
       }
       const startClosure = event.target.closest("[data-close-start]");
       if (startClosure) {
+        topView = "fields";
         const year = Number(startClosure.dataset.closeStart);
+        if (reflectionFromClosure && closureDraft?.year === year) { reflectionFromClosure = false; render(); return; }
         const info = state.cropYearClosureFor(year);
         closureDraft = { year, step: 0, note: info?.settlementSnapshot?.note || "", switchToNext: !info?.closed && year < 2200, confirmed: false, error: "" };
         closureYear = String(year); render();
@@ -3622,6 +3709,16 @@
         return;
       }
       if (event.target.closest("[data-annual-close-compare]")) {
+        if (closureDraft) {
+          const preservedDraft = { ...closureDraft };
+          if (RiceOS.navigation?.current()?.options?.destination === "annual-compare") RiceOS.navigation.back();
+          closureDraft = preservedDraft;
+          selectedFieldId = ""; recordDetail = null; compareFromHub = false;
+          reviewView = "overview"; compareFilter = "work"; topView = "fields";
+          render();
+          U.$("annualTimeline").querySelector("[data-close-wizard]")?.scrollIntoView({ block: "start" });
+          return;
+        }
         if (RiceOS.navigation?.current()?.options?.destination === "annual-compare") {
           RiceOS.app.back();
           return;
@@ -4039,6 +4136,6 @@
     resetNavigation,
     isRecordDetailOpen: () => Boolean(recordDetail),
     canLeave: discardMaterialReviewEditor,
-    hasTransientBackState: () => Boolean(closureDraft || recordDetail || expandedFlowRecord || materialReviewView || reviewView === "compare")
+    hasTransientBackState: () => Boolean(topView === "reflection" || reflectionSourceReturn || closureDraft || recordDetail || expandedFlowRecord || materialReviewView || reviewView === "compare")
   };
 })();
