@@ -43,9 +43,11 @@
 
   function renderHistoryFilter() {
     const label = HISTORY_CATEGORIES.find(([id]) => id === historyCategory)?.[1] || "すべての種類";
-    const supplementary = ["photos", "other"].includes(historyCategory);
     const button = ([id, name]) => `<button type="button" data-annual-history-category="${id}" aria-pressed="${historyCategory === id}">${U.escapeHTML(id === "all" ? "すべて" : name)}</button>`;
-    return `<div class="annual-history-controls"><div class="annual-history-segments" role="group" aria-label="履歴の種類">${HISTORY_CATEGORIES.slice(0, 4).map(button).join("")}</div><details class="annual-history-filter annual-history-supplementary"${supplementary ? " open" : ""}><summary title="写真・その他で絞り込む"><span>${supplementary ? U.escapeHTML(label) : "写真・その他"}</span></summary><div class="annual-history-filter-menu" role="group" aria-label="補助の絞り込み">${HISTORY_CATEGORIES.slice(4).map(button).join("")}</div></details></div>`;
+    return `<details class="annual-history-controls annual-history-filter">
+      <summary aria-label="履歴の絞り込み：${U.attr(label)}">${historyCategory === "all" ? "絞り込み" : U.escapeHTML(label)}${fieldPickerIcons.down}</summary>
+      <div class="annual-history-filter-menu" role="group" aria-label="履歴の種類">${HISTORY_CATEGORIES.map(button).join("")}</div>
+    </details>`;
   }
 
   function isRoutineRecord(row) {
@@ -69,7 +71,8 @@
     })));
     const target = offField ? "圃場外" : targets.join("、") || "対象未確認";
     const info = main.material || main.machine || (!fieldIds.length && !["圃場外","対象なし",target].includes(row.target) ? row.target : "");
-    return `<button type="button" class="annual-archive-preview" data-annual-record-open-kind="${U.attr(row.kind)}" data-annual-record-open-id="${U.attr(row.id)}" data-annual-record-open-label="${U.attr(row.title)}" ${!selectedFieldId && fieldId ? `data-annual-material-field="${U.attr(fieldId)}"` : ""}><time datetime="${U.attr(row.date)}">${U.escapeHTML(annualListDate(row.date, [main.startDate, main.actualEndDate, main.endDate]))}</time><span><b>${U.escapeHTML(row.title)}</b><small class="annual-archive-target" aria-label="${U.attr(`対象: ${target}`)}">${U.escapeHTML(target)}</small>${info ? `<small>${U.escapeHTML(info)}</small>` : ""}</span><span aria-hidden="true">›</span></button>`;
+    const art = recordArt({ workName: main.workName || row.title, material: main.material, entry: { editKind: row.kind, label: row.title } });
+    return `<button type="button" class="annual-archive-preview" data-annual-record-open-kind="${U.attr(row.kind)}" data-annual-record-open-id="${U.attr(row.id)}" data-annual-record-open-label="${U.attr(row.title)}" ${!selectedFieldId && fieldId ? `data-annual-material-field="${U.attr(fieldId)}"` : ""}><time datetime="${U.attr(row.date)}">${U.escapeHTML(annualListDate(row.date, [main.startDate, main.actualEndDate, main.endDate]))}</time><span><b>${U.escapeHTML(row.title)}</b><small class="annual-archive-target" aria-label="${U.attr(`対象: ${target}`)}">${U.escapeHTML(target)}</small>${info ? `<small>${U.escapeHTML(info)}</small>` : ""}</span>${art ? `<img class="annual-archive-art" loading="lazy" alt="" src="assets/images/${art}">` : ""}<span aria-hidden="true">›</span></button>`;
   }
   let nextSeasonIdeaDraft = null;
   let seasonNoteDraft = null;
@@ -1973,18 +1976,20 @@
     if (entry.editKind === "milling" && row.date && String(row.season) !== row.date.slice(0, 4)) {
       entry = { ...entry, detail: `${entry.detail || ""} / 籾摺り ${annualRecordDate(row.date)} / ${row.season}年産` };
     }
-    if (row.cropYear && row.date && String(row.cropYear) !== row.date.slice(0, 4)) {
-      entry = { ...entry, detail: `${entry.detail || ""} / 実施 ${annualRecordDate(row.date)} / 対象${row.cropYear}年度`, stageFact: "" };
-    }
     const crossYear = Boolean(row.cropYear && row.date && String(row.cropYear) !== row.date.slice(0, 4));
+    if (crossYear) {
+      const detail = [`${row.cropYear}年産`, entry.detail !== "作業記録" && entry.detail].filter(Boolean).join(" / ");
+      entry = { ...entry, detail, stageFact: "" };
+    }
     const heading = entry.editKind === "growth" && isObservedHeading(row) && !crossYear;
     const panicle = entry.editKind === "growth" && !heading && U.number(row.panicleLengthMm, 0) > 0 && !crossYear;
     const manual = entry.editKind === "growth" && !heading && !panicle && row.stageConfirmed && row.observedStage;
     const workName = entry.editKind === "fieldWork" && state.isActualFieldWork(row) ? String(row.workName || "") : "";
     const harvest = /収穫|稲刈り/.test(workName) && !/落水/.test(workName) && !crossYear;
-    const badge = heading ? "現地観察" : panicle ? "実測" : manual ? "現地判断" : harvest ? "作業記録" : entry.category || "記録";
+    const badge = heading || panicle ? "生育記録" : manual ? "現地判断" : harvest ? "収穫" : entry.category || "記録";
+    const sourceLabel = heading ? "生育記録・現地観察" : panicle ? "生育記録・実測" : badge;
     const observedStage = manual && RiceOS.agro?.SEASON_STAGES?.find(stage => stage.key === manual);
-    const art = recordArt({ heading, panicle, harvest, workName, observedStage, entry });
+    const art = recordArt({ heading, panicle, workName, material: row.material, observedStage, entry });
     const milestoneBadge = Boolean(heading || panicle || harvest || manual);
     const primary = [];
     if (panicle) primary.push(`幼穂長 ${Number(row.panicleLengthMm).toFixed(1)}mm`);
@@ -2032,10 +2037,10 @@
     if (entry.tone === "water") {
       const start = entry.periodStartDate;
       const end = entry.periodEndDate;
-      const range = start && end
-        ? `${timelineDateParts(start).day}開始 → ${timelineDateParts(end).day}完了`
+      const range = start && end && end > start
+        ? `${timelineDateParts(start).day} → ${timelineDateParts(end).day}`
         : primary.join(" / ");
-      waterSummary = `${U.escapeHTML(range)}${entry.days !== "" && entry.days != null ? `、<strong class="annual-flow-duration">${U.escapeHTML(String(entry.days))}日間</strong>` : ""}`;
+      waterSummary = `${U.escapeHTML(range)}${entry.days !== "" && entry.days != null ? ` <strong class="annual-flow-duration">${U.escapeHTML(String(entry.days))}日間</strong>` : ""}`;
     }
     const facts = [];
     if (entry.editKind === "fieldWork") {
@@ -2051,11 +2056,10 @@
     const supplementLabel = memo ? "メモあり" : "補足あり";
     return `<article class="annual-year-flow-entry ${U.attr(entry.tone)}${entry.milestone || harvest ? " milestone" : ""}"><div class="annual-year-flow-main">
       <button type="button" class="annual-year-flow-open" data-annual-record-open-kind="${U.attr(entry.editKind)}" data-annual-record-open-id="${U.attr(id)}" data-annual-record-open-label="${U.attr(entry.label)}">
-        <span class="annual-flow-category"><em class="annual-flow-category-label${milestoneBadge ? " annual-flow-milestone-badge" : ""}">${U.escapeHTML(badge)}</em></span>
+        <span class="annual-flow-category"><em aria-label="${U.attr(sourceLabel)}" class="annual-flow-category-label${milestoneBadge ? " annual-flow-milestone-badge" : ""}">${U.escapeHTML(badge)}</em>${extra ? `<span class="annual-flow-note-mark" title="${supplementLabel}"><svg role="img" aria-label="${supplementLabel}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="false"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z M8 8h8 M8 12h8 M8 16h5"/></svg></span>` : ""}</span>
         <span class="annual-flow-copy"><span class="annual-year-flow-title"><b>${U.escapeHTML(entry.label)}</b></span>${waterSummary || primary.length ? `<span class="annual-year-flow-detail">${waterSummary || primary.map(value => U.escapeHTML(value).replace(/(\d+日)/g, '<span class="annual-flow-day-count">$1</span>')).join("<br>")}</span>` : ""}</span>
         ${art ? `<span class="annual-flow-art scene" aria-hidden="true"><img class="annual-flow-milestone-art" src="assets/images/${art}" alt="" loading="lazy"></span>` : ""}
-        ${thermalText ? `<span class="annual-flow-thermal">${U.escapeHTML(thermalText)}</span>` : ""}
-        ${extra ? `<span class="annual-flow-chevron annual-flow-note-mark" title="${supplementLabel}"><svg role="img" aria-label="${supplementLabel}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="false"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z M8 8h8 M8 12h8 M8 16h5"/></svg></span>` : '<strong class="annual-flow-chevron" aria-hidden="true">›</strong>'}
+        ${thermalText ? `<span class="annual-flow-thermal" aria-label="${U.attr(thermalText)}">${U.escapeHTML(thermalText.replace(/^収穫時積算温度/, "積算温度"))}</span>` : ""}
       </button>
       <button type="button" class="annual-year-flow-menu" aria-label="${U.escapeHTML(entry.label)}の編集・削除" title="編集・削除" data-annual-flow-menu-kind="${U.attr(entry.editKind)}" data-annual-flow-menu-id="${U.attr(id)}" data-annual-flow-menu-label="${U.attr(entry.label)}">⋮</button>
     </div></article>`;
@@ -2150,12 +2154,13 @@
   function renderYearFlow(field) {
     const year = reviewYearValue();
     const entries = fieldYearTimeline(field, year);
-    const planting = entries.find((entry) => /田植/.test(entry.label))?.date || "";
+    const planting = entries.find((entry) => entry.editKind === "fieldWork" && /田植/.test(entry.label))?.date || "";
     const harvestStatus = state.harvestStatusForField(field.fieldId, year, U.today(), { cropYear: true });
     const harvest = harvestStatus.harvested ? harvestStatus.date : "";
-    const seasonText = planting
-      ? `${timelineDateParts(planting).day} → ${harvest ? timelineDateParts(harvest).day : "収穫記録待ち"}`
-      : "田植え記録待ち";
+    const seasonDays = timelineDays(planting, harvest);
+    const milestone = (label, date) => date
+      ? `<span>${label}<b>${U.escapeHTML(timelineDateParts(date).day)}</b></span>`
+      : `<span>${label}記録待ち</span>`;
     const timelineEntries = focusRecords(entries.filter((entry) => !entry.isWaterMarker && historyMatches(entry, field)));
     const items = timelineEntries.map((entry, index) => {
       const date = timelineDateParts(entry.date);
@@ -2167,14 +2172,13 @@
     }).join("");
     return `
       <section class="annual-year-flow annual-story" aria-label="${U.escapeHTML(year)}年の一年の流れ">
-        <div class="annual-story-watercolor-head">
-        <div class="annual-year-flow-head"><h3>一年の流れ</h3></div>
-        <p class="annual-flow-field-context">${U.escapeHTML(field.name)} / ${U.escapeHTML(varietyName(field))}${field.areaA ? ` / ${U.escapeHTML(field.areaA)}a` : ""}</p><button type="button" class="annual-field-settings-link" data-annual-field-settings>圃場の設定 ›</button>
-        <p class="annual-year-flow-season"><span>${U.escapeHTML(seasonText)}</span><span class="annual-flow-actual-only">実績のみ</span></p>
-        <img src="assets/images/annual-story/field-year-watercolor.png" alt="" decoding="async">
+        <div class="annual-year-flow-season">
+          ${milestone("田植え", planting)}<i></i>
+          ${seasonDays !== "" ? `<span><b>${seasonDays}</b>日間</span><i></i>` : planting && harvest ? "<span>日付を確認</span><i></i>" : ""}
+          ${milestone(harvest ? "稲刈り" : "収穫", harvest)}
         </div>
-        <div class="annual-year-flow-head annual-story-filter-head">${renderHistoryFilter()}</div>
         ${renderRecordFocus(["重要な記録", "繰り返し作業", "すべて"])}
+        <div class="annual-year-flow-head annual-story-filter-head"><h3>一年の流れ</h3><span class="annual-flow-actual-only">実績のみ</span>${renderHistoryFilter()}</div>
         ${items ? `<ol class="annual-year-flow-single">${items}</ol>` : `<div class="annual-history-empty"><p>${historyCategory === "all" ? "この表示範囲の実績はまだありません。" : "この種類の記録はまだありません。"}</p><button type="button" data-annual-history-reset>すべての記録を見る</button></div>`}
       </section>
     `;
@@ -2597,13 +2601,31 @@
     `;
   }
 
-  function renderAnnualFieldSwitcher(field) {
+  function renderAnnualFieldSwitcher(field, story) {
     const fieldOptions = state.activeFields()
       .slice()
       .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ja"))
       .map((item) => `<option value="${U.attr(item.fieldId)}" ${item.fieldId === field.fieldId ? "selected" : ""}>${U.escapeHTML(item.name)}${item.areaA ? ` / ${U.escapeHTML(String(item.areaA))}a` : ""}</option>`)
       .join("");
     const viewYear = yearValue() === "all" ? "全年度" : `${yearValue()}年産`;
+    if (story) {
+      const label = yearValue() === "all" ? `全年度 / ${reviewYearValue()}年産` : viewYear;
+      return `<div class="annual-log-mast">
+        <header class="annual-story-watercolor-head">
+          <img src="assets/images/annual-story/log/paddy.webp" alt="">
+          <div class="annual-log-kicker">振り返り <i>/</i> 圃場の一年</div>
+          <label class="annual-field-switcher annual-log-field">
+            <b>${U.escapeHTML(field.name)}</b>${fieldPickerIcons.down}
+            <select data-annual-field-switch aria-label="振り返る圃場を選択">${fieldOptions}</select>
+          </label>
+          <p class="annual-flow-field-context">${U.escapeHTML(varietyName(field))}${field.areaA ? `<span>${U.escapeHTML(field.areaA)}a</span>` : ""}</p>
+          <div class="annual-log-tools">
+            <label class="annual-log-year"><span data-annual-view-year>${U.escapeHTML(label)}${closureDraft ? "" : fieldPickerIcons.down}</span></label>
+            <button type="button" class="annual-field-settings-link" data-annual-field-settings>圃場の設定${fieldPickerIcons.next}</button>
+          </div>
+        </header>
+      </div>`;
+    }
     return `<label class="annual-field-switcher"><span><b data-annual-view-year>閲覧：${U.escapeHTML(viewYear)}</b><small>圃場を切替</small></span><select data-annual-field-switch aria-label="振り返る圃場を選択">${fieldOptions}</select></label>`;
   }
 
@@ -2852,16 +2874,39 @@
     </div>`;
   }
 
-  function recordArt({ heading, panicle, harvest, workName, observedStage, entry }) {
-    return heading ? "annual-story/watercolor-heading-paddy.png" : panicle ? "annual-story/watercolor-panicle-check.png"
-      : harvest ? "annual-story/schedule-harvest.png"
-      : /^(田植え|田植)$/.test(workName) ? "annual-story/schedule-planting.png"
-      : /^(除草剤|除草剤散布)$/.test(workName) ? "annual-story/schedule-herbicide.png"
-      : /草刈/.test(workName) ? "annual-story/watercolor-mowing.png"
-      : /追肥/.test(workName) || entry.editKind === "fertilizer" ? "annual-story/watercolor-fertilizer.png"
-      : /防除/.test(workName) ? "annual-story/watercolor-spraying.png"
-      : entry.tone === "water" && /中干/.test(entry.label) ? "annual-story/watercolor-drying.png"
-      : observedStage ? annualPickerRiceAsset(observedStage.image).replace(/^assets\/images\//, "") : "";
+  // Match recorded names, including older spellings, without rewriting the record.
+  const workScenes = [
+    [/中干|中ぼし/, "dry"], [/間断|間だん/, "intermittent"], [/飽水/, "saturated"],
+    [/深水/, "deep"], [/湿潤/, "moist"], [/落水|排水/, "drainage"], [/浅水/, "shallow"], [/入水|湛水/, "inlet"],
+    [/稲刈|収穫|刈り取り/, "harvest"],
+    [/畦塗|畦ぬり|畦管理|くろぬり|くろ塗|あぜ塗|あぜぬり/, "bank"],
+    [/秋起|秋おこし|秋耕/, "autumn"], [/代かき|代掻|しろかき/, "puddling"],
+    [/耕起|耕うん|耕耘|田起|荒起/, "tillage"], [/基肥|元肥/, "basal"], [/補植|植え直し/, "replant"],
+    [/除草剤|除草薬/, "herbicide"], [/(溝|みぞ|ミゾ)(切|きり|キリ)/, "ditch"], [/草刈|草かり|畦畔.*刈/, "mowing"],
+    [/追肥|穂肥/, "fertilizer"], [/防除|殺虫剤|殺菌剤/, "spraying"], [/田植/, "planting"],
+    [/種籾注文|種もみ注文/, "seed-order"], [/塩水選/, "salt"], [/温湯殺菌|温湯消毒/, "hot-water"],
+    [/薬剤消毒|種子消毒/, "treatment"], [/浸種/, "soaking"], [/催芽/, "germination"],
+    [/播種|種まき|種蒔/, "sowing"], [/苗箱準備|育苗箱/, "trays"], [/育苗土|床土/, "soil"],
+    [/育苗/, "nursery"], [/乾燥/, "grain-drying"], [/籾摺|籾すり|もみすり/, "milling"],
+    [/色彩選別|色選/, "sorting"], [/袋詰/, "packing"], [/等級検査/, "grading"],
+    [/出荷/, "shipment"], [/売上/, "sales"], [/資材購入/, "purchase"], [/見回|巡回|観察/, "inspect"]
+  ];
+
+  function recordArt({ heading, panicle, workName, material, observedStage, entry }) {
+    const scene = name => `annual-story/log/${name}.webp`;
+    if (heading) return scene("heading");
+    if (panicle) return scene("panicle");
+    if (observedStage) return annualPickerRiceAsset(observedStage.image).replace(/^assets\/images\//, "");
+    if (entry.editKind === "growth") return scene("inspect");
+    if (entry.editKind === "milling") return scene("milling");
+    if (entry.editKind === "fertilizer") return scene("fertilizer");
+    const name = String(workName || entry.label || "").replace(/\s/g, "");
+    if (entry.tone === "water" || entry.editKind === "other" || workName) {
+      const match = workScenes.find(([pattern]) => pattern.test(name));
+      if (match?.[1] === "spraying" && /粒剤/.test(material || "")) return scene("granules");
+      return scene(match ? match[1] : "notes");
+    }
+    return "";
   }
 
   function renderAnnualRecordDetail(field, detail) {
@@ -2872,7 +2917,7 @@
     const { kind, row } = target;
     const isLegacyWater = kind === "waterReview";
     const isWater = kind === "dry" || kind === "irrigation" || isLegacyWater;
-    const category = isLegacyWater ? "旧作業由来" : isWater ? "水管理" : kind === "milling" ? "籾摺り" : kind === "growth" ? "生育記録" : kind === "other" ? "その他" : /収穫|稲刈り/.test(String(row.workName || "")) ? "収穫" : "農作業";
+    const category = isLegacyWater ? "旧作業由来" : isWater ? "水管理" : kind === "milling" ? "籾摺り" : kind === "growth" ? "生育記録" : kind === "other" ? "その他" : /収穫|稲刈り/.test(String(row.workName || "")) && !/落水/.test(row.workName) ? "収穫" : "農作業";
     const title = kind === "dry" ? "中干し" : kind === "milling" ? "籾摺り後の収量" : isLegacyWater ? row.label : kind === "growth" ? (isObservedHeading(row) ? "出穂確認" : U.number(row.panicleLengthMm, 0) > 0 ? "幼穂確認" : row.stageConfirmed && row.observedStage ? "現場ステージ" : "生育記録") : String(row.workName || row.method || detail.label || "記録");
     const date = isWater ? String(row.startDate || row.date || row.actualEndDate || "") : String(row.date || "");
     const fieldNames = kind === "fieldWork" ? (row.fieldIds || []).map((fieldId) => state.field(fieldId)?.name).filter(Boolean).join("・") || "圃場外" : kind === "other" ? (row.relatedFieldIds || row.fieldIds || []).map((fieldId) => state.field(fieldId)?.name).filter(Boolean).join("・") || "圃場外" : field?.name || "品種集計（圃場指定なし）";
@@ -2951,8 +2996,9 @@
     const photos = annualRecordPhotos(row);
     const harvestSnapshot = category === "収穫" && field ? renderHarvestReflection(row, field) : "";
     const art = recordArt({ heading: kind === "growth" && isObservedHeading(row),
-      panicle: kind === "growth" && U.number(row.panicleLengthMm, 0) > 0, harvest: category === "収穫",
-      workName: kind === "fieldWork" ? title : "", entry: { editKind: kind, label: title, tone: isWater ? "water" : "" } })
+      panicle: kind === "growth" && U.number(row.panicleLengthMm, 0) > 0, material: row.material,
+      observedStage: kind === "growth" && row.stageConfirmed && RiceOS.agro?.SEASON_STAGES?.find(stage => stage.key === row.observedStage),
+      workName: kind === "fieldWork" || kind === "other" ? title : "", entry: { editKind: kind, label: title, tone: isWater ? "water" : "" } })
       || (kind === "milling" ? "harvest-input/harvest-notebook.png" : isWater ? "annual-story/field-year-watercolor.png" : "ui-pop/reflection-notebook-watercolor.png");
     return `
       <section class="annual-record-detail" aria-label="${U.attr(title)}の実績詳細">
@@ -3106,6 +3152,18 @@
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
+  function updateStoryMast() {
+    const timeline = U.$("annualTimeline");
+    const mast = timeline?.querySelector?.(".annual-log-mast");
+    if (!mast) return;
+    const header = document.querySelector(".app-header");
+    const offset = header && getComputedStyle(header).position === "sticky" ? header.offsetHeight : 0;
+    const pinned = timeline.getBoundingClientRect().top <= offset - 99;
+    const top = pinned ? offset + "px" : "";
+    if (mast.style.top !== top) mast.style.top = top;
+    mast.classList.toggle("pinned", pinned);
+  }
+
   function render() {
     captureMaterialReviewEditor();
     renderOptions();
@@ -3119,11 +3177,16 @@
     if (screen) screen.classList.toggle("annual-material-review-mode", Boolean(materialReviewView && !recordDetail));
     // Keep a single bound year control when the picker replaces the standard heading.
     const yearSelect = U.$("annualYear");
-    U.$("annualTimeline").innerHTML = (fieldlessMilling ? renderAnnualRecordDetail(null,recordDetail) : field ? `${renderAnnualFieldSwitcher(field)}${recordDetail ? renderAnnualRecordDetail(field, recordDetail) : materialReviewView && RiceOS.materialReview ? RiceOS.materialReview.renderDetail(field, reviewYearValue(), materialReviewView) : renderFieldDetail(field)}` : renderTop(rows)) + renderTimelineActionSheet();
+    const story = !recordDetail && !materialReviewView && selectedTab !== "water" && reviewView !== "compare";
+    U.$("annualTimeline").innerHTML = (fieldlessMilling ? renderAnnualRecordDetail(null,recordDetail) : field ? `${renderAnnualFieldSwitcher(field, story)}${recordDetail ? renderAnnualRecordDetail(field, recordDetail) : materialReviewView && RiceOS.materialReview ? RiceOS.materialReview.renderDetail(field, reviewYearValue(), materialReviewView) : renderFieldDetail(field)}` : renderTop(rows)) + renderTimelineActionSheet();
     const pickerYear = screen?.querySelector?.(".annual-fields-art-head label.annual-tab-year");
-    const yearHost = pickerYear || screen?.querySelector?.(".annual-phone-head");
+    const storyYear = screen?.querySelector?.(".annual-log-year");
+    const yearHost = pickerYear || storyYear || screen?.querySelector?.(".annual-phone-head");
+    // A year-end draft can link to a different year's performance and records.
+    if (yearSelect) yearSelect.disabled = Boolean(storyYear && closureDraft);
     if (yearHost && yearSelect && yearSelect.parentElement !== yearHost) yearHost.append(yearSelect);
     if (screen) screen.classList.toggle("annual-fields-active", Boolean(pickerYear));
+    updateStoryMast();
     renderSortOptions();
     if (RiceOS.app && RiceOS.app.syncBackButton) RiceOS.app.syncBackButton();
   }
@@ -3662,6 +3725,8 @@
   }
 
   function bind() {
+    window.addEventListener("scroll", updateStoryMast, { passive: true });
+    window.addEventListener("resize", updateStoryMast);
     U.$("annualTimeline").addEventListener("input", (event) => {
       if (seasonNoteDraft && event.target.matches("[data-season-note-date]")) seasonNoteDraft.date = event.target.value;
       if (seasonNoteDraft && event.target.matches("[data-season-note-memo]")) seasonNoteDraft.memo = event.target.value;
@@ -3884,7 +3949,9 @@
       if (event.target.closest("[data-annual-history-reset]")) { historyCategory = "all"; recordFocus = "all"; render(); return; }
       if (event.target.closest("[data-annual-return-flow]")) { selectedTab = "karte"; historyCategory = "water"; recordFocus = "all"; waterEditDraft = null; render(); return; }
       if (event.target.closest("[data-annual-field-settings]") && selectedFieldId) {
-        RiceOS.app.openInput("fields", "annual"); RiceOS.screens.fields.openField(selectedFieldId, "settings"); return;
+        RiceOS.app.openInput("fields", "annual", { nested: true });
+        RiceOS.screens.fields.openField(selectedFieldId, "settings");
+        return;
       }
       const focusButton = event.target.closest("[data-annual-record-focus]");
       if (focusButton && ["important", "routine", "all"].includes(focusButton.dataset.annualRecordFocus)) {recordFocus = focusButton.dataset.annualRecordFocus; workArchiveOpen = true; expandedFlowRecord = "";render();return;}

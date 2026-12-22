@@ -50,15 +50,19 @@ const server = http.createServer((req, res) => {
         const story = page.locator('.annual-story');
         const filter = id => story.locator(`[data-annual-history-category="${id}"]`);
         const ids = () => story.locator('[data-annual-record-open-id]').evaluateAll(nodes => [...new Set(nodes.map(n => n.dataset.annualRecordOpenId))].filter(id => id.startsWith('category-')).sort());
-        assert.deepEqual(await story.locator('.annual-history-segments > button').allTextContents(), ['すべて', '農作業', '生育', '水管理']);
-        for (const id of ['all', 'work', 'growth', 'water']) {
-          assert(await filter(id).isVisible(), `${id} visible without opening menu`);
+        const showFilters = () => story.locator('.annual-history-filter > summary').click();
+        await showFilters();
+        assert.deepEqual(await story.locator('.annual-history-filter-menu > button').allTextContents(), ['すべて', '農作業', '生育', '水管理', '写真あり', 'その他']);
+        for (const id of ['all', 'work', 'growth', 'water', 'photos', 'other']) {
+          assert(await filter(id).isVisible(), `${id} visible in filter menu`);
           const box = await filter(id).boundingBox();
           assert(box.width > 0 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `${id} touch size and bounds`);
         }
         assert.equal(await page.locator('[data-annual-open-water-history]').count(), 0);
         for (const [category, expected] of [['all', ['growth', 'routine', 'water', 'work']], ['work', ['routine', 'work']], ['growth', ['growth']], ['water', ['water']]]) {
+          if (!await filter(category).isVisible()) await showFilters();
           await filter(category).click();
+          assert(!await filter(category).isVisible(), 'Menu closes after selection');
           assert.equal(await filter(category).getAttribute('aria-pressed'), 'true');
           assert.deepEqual(await ids(), expected.map(id => `category-${id}`).sort(), `${category}: category, field, year, routine semantics`);
           const id = `category-${expected[0]}`;
@@ -80,7 +84,7 @@ const server = http.createServer((req, res) => {
         await page.screenshot({ path: shot });
         assert.equal(await page.evaluate(() => window.categoryWrites), 0);
         assert.deepEqual(errors, []);
-        console.log(`PASS ${width}: visible4, removed button, category IDs, detail/Back, zero writes; ${shot}`);
+        console.log(`PASS ${width}: six filters, category IDs, detail/Back, zero writes; ${shot}`);
       } finally { await context.close(); }
     }
   } finally { await browser.close(); }

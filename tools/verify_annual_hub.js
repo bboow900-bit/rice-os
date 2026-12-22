@@ -14,7 +14,7 @@ function node(id) {
 }
 let approveDelete = false;
 const context = vm.createContext({ console, navigator: {}, alert() {}, confirm: () => approveDelete, CustomEvent: class {},
-  dispatchEvent() {}, scrollTo() {}, setTimeout() {}, clearTimeout() {},
+  addEventListener() {}, dispatchEvent() {}, scrollTo() {}, setTimeout() {}, clearTimeout() {},
   document: { getElementById: node, querySelectorAll: () => [] },
   localStorage: { getItem: key => memory.get(key) || null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) }
 });

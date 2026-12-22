@@ -8,7 +8,7 @@ const cacheName = `rice-karte-${version.replace("_ver","-")}`;
 assert.equal(fs.readFileSync(path.join(root,"service-worker.js"),"utf8").match(/const CACHE_NAME = "([^"]+)"/)[1],cacheName,"Service Worker cache name must match the release version");
 let previousPhase = process.argv.includes("--update");
 const updateCheck = previousPhase;
-const previousVersion = "20261222_ver351", previousCacheName = "rice-karte-20261222-351";
+const previousVersion = "20261222_ver352", previousCacheName = "rice-karte-20261222-352";
 for (const file of ["index.html","mobile.html","service-worker.js","assets/js/core/pwa.js"]) assert(fs.readFileSync(path.join(root,file),"utf8").includes(version),`${file} release version`);
 const types = {".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".webp":"image/webp"};
 const server = http.createServer((req,res) => {
@@ -63,6 +63,10 @@ const server = http.createServer((req,res) => {
     }
     const cachePaths=await page.evaluate(async name => (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname),cacheName);
     assert(cachePaths.includes("/assets/css/annual-reflection-hub.css"), "reflection hub CSS precached");
+    const storyDir = "assets/images/annual-story/log";
+    for (const file of fs.readdirSync(path.join(root, storyDir)).filter(name => name.endsWith(".webp"))) {
+      assert(cachePaths.includes("/" + storyDir + "/" + file), "missing annual illustration: " + file);
+    }
     for (const asset of ["annual-story/year-comparison-watercolor.png", "annual-story/schedule-herbicide.png",
       "annual-story/watercolor-fertilizer.png", "material-review/materials-paddy-watercolor.png", "material-review/materials-rice.png"]) {
       assert(cachePaths.includes("/assets/images/" + asset), asset);

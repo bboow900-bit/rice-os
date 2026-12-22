@@ -1,13 +1,59 @@
-/* History filters only; timeline rows, input and record rendering stay unchanged. */
-#screen-annual .annual-history-controls { display:grid; width:100%; min-width:0; gap:6px; }
-#screen-annual .annual-history-segments { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%; min-width:0; border:1px solid #bdcdb6; border-radius:5px; overflow:hidden; }
-#screen-annual .annual-history-segments > button { box-sizing:border-box; min-width:0; min-height:44px; margin:0; padding:6px 2px; border:0; border-right:1px solid #d3ddcd; border-radius:0; background:#fffefa; color:#315337; box-shadow:none; font:500 13px/1.5 "Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; letter-spacing:0; white-space:nowrap; }
-#screen-annual .annual-history-segments > button:last-child { border-right:0; }
-#screen-annual .annual-history-segments > button[aria-pressed="true"] { background:#dcebc6; color:#173f2b; font-weight:700; box-shadow:inset 0 -2px #6d8b50; }
-#screen-annual .annual-history-segments > button:focus-visible { outline:2px solid #315337; outline-offset:-3px; }
-#screen-annual .annual-history-supplementary { justify-self:end; max-width:100%; }
-#screen-annual .annual-history-supplementary > summary { min-height:36px; padding:4px 8px; border:0; background:transparent; font-size:12px; }
-#screen-annual .annual-history-supplementary > summary::after { content:"+"; margin-left:5px; }
-#screen-annual .annual-history-supplementary[open] > summary::after { content:"-"; }
-#screen-annual .annual-history-supplementary .annual-history-filter-menu { position:static; display:flex; flex-wrap:wrap; gap:4px; width:auto; padding:0; border:0; background:transparent; box-shadow:none; }
-#screen-annual .annual-history-supplementary .annual-history-filter-menu > button { width:auto; min-height:44px; padding:6px 10px; font-size:12px; }
+/* Annual log: record scope stays visible; category filters share one menu. */
+#screen-annual .annual-story .annual-record-focus {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr .85fr;
+  align-items: center;
+  margin: 8px 0 0;
+  padding: 0;
+  gap: 0;
+  border: 0;
+  background: none;
+}
+#screen-annual .annual-story .annual-record-focus button {
+  position: relative;
+  padding: 0 2px 5px;
+  margin: 0;
+  min-height: 44px;
+  color: #264533;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+  font: 700 15px/1.45 var(--reflection-control-font);
+}
+#screen-annual .annual-story .annual-record-focus button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  height: 22px;
+  border-left: 1px solid #c6d5c6;
+}
+#screen-annual .annual-story .annual-record-focus button.active { color: #0e502f; font-size: 16px; }
+#screen-annual .annual-story .annual-record-focus button.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 5% 0;
+  height: 9px;
+  background: #308553;
+  clip-path: polygon(1% 54%, 8% 39%, 5% 38%, 33% 7%, 27% 10%, 57% 0, 71% 8%, 68% 2%, 92% 25%, 87% 24%, 99% 48%, 90% 40%, 100% 72%, 76% 49%, 88% 65%, 64% 50%, 93% 82%, 60% 58%, 38% 63%, 8% 100%, 13% 87%, 0 94%, 3% 74%, 0 66%, 11% 47%);
+}
+#screen-annual .annual-story .annual-story-filter-head { align-items: center; justify-content: start; gap: 10px; margin: 0; padding: 0 0 2px 3px; }
+#screen-annual .annual-story .annual-story-filter-head h3 { margin: 0; color: #153f2b; font: 700 20px/1.5 var(--reflection-heading-font); }
+#screen-annual .annual-story .annual-flow-actual-only { color: #55705b; font: 500 12px/1.4 var(--reflection-control-font); }
+#screen-annual .annual-story .annual-history-filter { margin-left: auto; }
+#screen-annual .annual-story .annual-history-filter > summary {
+  gap: 4px;
+  padding: 5px 9px;
+  border: 0;
+  color: #2a5138;
+  font: 600 13px/1.4 var(--reflection-control-font);
+  position: relative;
+}
+#screen-annual .annual-story .annual-history-filter > summary::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0;
+  border: 1px solid #c5d8c6;
+  border-radius: 8px;
+}
+#screen-annual .annual-story .annual-history-filter[open] > summary svg { transform: rotate(180deg); }

@@ -154,6 +154,11 @@
     // Close temporary review layers before walking back through selected fields.
     if (activeScreen === "fields" && RiceOS.screens.fields?.isSettingsView?.()) {
       RiceOS.screens.fields.handleBack();
+      // The annual log opens settings directly, without visiting the field list.
+      if (inputOriginScreen === "annual" && !hasInputChildRoute()) {
+        returnFromInput();
+        return;
+      }
       updateBackButton();
       return;
     }

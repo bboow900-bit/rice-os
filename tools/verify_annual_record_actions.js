@@ -73,7 +73,7 @@ assert(
   "Record detail must keep a touch-sized return button"
 );
 assert(
-  /function renderAnnualFieldSwitcher\(field\)/.test(annual) && /\$\{renderAnnualFieldSwitcher\(field\)\}\$\{recordDetail \? renderAnnualRecordDetail/.test(annual) && /function switchFieldWithinAnnual\(fieldId\)/.test(annual),
+  /function renderAnnualFieldSwitcher\(field, story\)/.test(annual) && /\$\{renderAnnualFieldSwitcher\(field, story\)\}\$\{recordDetail \? renderAnnualRecordDetail/.test(annual) && /function switchFieldWithinAnnual\(fieldId\)/.test(annual),
   "Annual review must expose the field switcher in both flow and read-only detail views"
 );
 assert(
@@ -110,7 +110,7 @@ assert(
 );
 const flowCard = annual.slice(annual.indexOf("function renderExpandableFlowCard("), annual.indexOf("function fieldYearTimeline("));
 assert(
-  /\$\{extra \? `<span class="annual-flow-chevron annual-flow-note-mark"/.test(flowCard) && !flowCard.includes("data-annual-flow-summary"),
+  /\$\{extra \? `<span class="annual-flow-note-mark"/.test(flowCard) && !flowCard.includes("data-annual-flow-summary"),
   "Annual flow must mark supplemental content without adding a separate button"
 );
 assert(

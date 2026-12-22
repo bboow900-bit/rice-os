@@ -132,6 +132,14 @@ async function checkPerformanceYearReturn(page, { fieldId, varietyId }, before) 
   await history.locator(`[data-hp-field="${fieldId}"]`).click();
   await assertFieldYear();
   assert(await annual.locator('.annual-story').isVisible(), 'Expected the annual field history');
+  assert(await year.isDisabled(), 'The performance year stays fixed during a closure draft');
+  assert.equal(await annual.locator('.annual-log-year svg').count(), 0, 'No dropdown affordance on a fixed year');
+  await page.evaluate(() => scrollTo(0,0));
+  await annual.locator('[data-annual-field-settings]').click();
+  await page.locator('#screen-fields.active').waitFor();
+  await back.click();
+  await assertFieldYear();
+  assert(await year.isDisabled(), 'Returning from settings keeps the same performance year');
   const fieldNotes = await annual.locator('.annual-season-notes').innerText();
   assert.match(fieldNotes, /AUDIT-NOTE-2026/);
   assert.doesNotMatch(fieldNotes, /AUDIT-NOTE-2025/);
@@ -154,6 +162,7 @@ async function checkPerformanceYearReturn(page, { fieldId, varietyId }, before) 
   await assertUnchanged(page, before, 'Returning through 2026 performance to the 2025 closure draft');
   await discardClosure(page);
   assert(await annual.locator('[data-annual-hub-panel="fields"]').isVisible(), 'Cancel restores the normal field list');
+  assert(await year.isEnabled(), 'Leaving closure restores year selection');
   assert.equal(await year.inputValue(), '2025');
   await assertUnchanged(page, before, 'Discarding the restored 2025 draft');
 }
@@ -194,6 +203,7 @@ async function checkFieldNotes(page, fieldId, before) {
   await date.fill('2026-05-14');
   await memo.fill('AUDIT-UNSAVED-NOTE');
   for (const filter of ['[data-annual-history-category="water"]', '[data-annual-record-focus="routine"]']) {
+    if (!await story.locator(filter).isVisible()) await story.locator('.annual-history-filter > summary').click();
     await story.locator(filter).click();
     assert.equal(await story.locator(filter).getAttribute('aria-pressed'), 'true');
     assert.equal(await date.inputValue(), '2026-05-14', 'Filtering preserves the note date');

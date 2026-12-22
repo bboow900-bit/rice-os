@@ -12,12 +12,13 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
       await page.route("https://**/*",r=>r.abort());
       await page.goto("http://127.0.0.1:4182/index.html",{waitUntil:"networkidle"});
       const field = await page.evaluate(()=>{
-        const S=RiceOS.state, id=S.addField("開パ下（画面確認用）");
+        const S=RiceOS.state, id=S.addField("開パ下（画面確認用・長い圃場名のテスト）");
         const v=S.addVariety("天のつぶ"); S.updateField(id,{varietyId:v,areaA:33.75});
         const d=RiceOS.utils.clone(S.data());
         d.fieldWorks.push(...[
           ["plant","2026-05-14","田植え",{machine:"田植機"}],
           ["herbicide","2026-06-16","除草剤散布",{material:"登録済み資材"}],
+          ["ditch","2026-06-22","溝切り",{machine:"溝切り機"}],
           ["mow","2026-07-22","草刈り",{machine:"草刈り機"}],
           ["harvest","2026-09-12","稲刈り",{machine:"コンバイン",memo:"田面が乾き、作業しやすかった。"}]
         ].map(([key,date,workName,extra])=>({workId:`primary-${key}`,date,workName,fieldIds:[id],cropYear:2026,...extra})));
@@ -43,23 +44,28 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
       if (ordinary.length && milestones.length) {
         assert(Math.min(...milestones.map(row => row.size)) >= Math.max(...ordinary.map(row => row.size)), 'Milestone titles must not be smaller than ordinary work');
       }
-      await flow.locator('.annual-story-watercolor-head img').evaluate(img=>img.decode());
-      assert.match(await flow.locator('.annual-story-watercolor-head').innerText(),/一年の流れ/);
+      await page.locator('.annual-story-watercolor-head img').evaluate(img=>img.decode());
+      assert.match(await page.locator('.annual-story-watercolor-head').innerText(),/開パ下/);
+      assert.match(await flow.locator('.annual-story-filter-head').innerText(),/一年の流れ/);
+      for (const target of [flow.locator('[data-annual-record-focus="all"]'), flow.locator('.annual-history-filter > summary')]) {
+        const box = await target.boundingBox();
+        assert(box && box.x >= 0 && box.x + box.width <= width, 'Long field names must not push controls off-screen');
+      }
       assert.equal(await flow.locator('[data-annual-record-open-id="primary-mow"]').count(),0);
       const images=flow.locator('.annual-flow-milestone-art');
-      assert.equal(await images.count(),6);
+      assert.equal(await images.count(),7);
       await images.evaluateAll(nodes=>Promise.all(nodes.map(image=>{image.loading='eager';return image.decode();})));
       const artworkChecks=await flow.locator('.annual-flow-art').evaluateAll(nodes=>nodes.map(frame=>{
         const image=frame.querySelector('img'), open=frame.closest('.annual-year-flow-open');
         const bounds=frame.getBoundingClientRect(), copy=open.querySelector('.annual-flow-copy').getBoundingClientRect();
         const thermal=open.querySelector('.annual-flow-thermal')?.getBoundingClientRect();
         return {width:bounds.width,height:bounds.height,loaded:image.complete&&image.naturalWidth>0,
-          copyClear:copy.right<=bounds.left+1,thermalClear:!thermal||thermal.top>=bounds.bottom-1};
+          copyClear:copy.right<=bounds.left+1,thermalClear:!thermal||thermal.right<=bounds.left+1};
       }));
       for(const art of artworkChecks){
         assert(art.loaded,'Botanical artwork loads');
         assert(art.width>=70&&art.height>=74,JSON.stringify(art));
-        assert(art.loaded,'Card artwork loads');
+        assert(art.copyClear && art.thermalClear, 'Text stays left of artwork: ' + JSON.stringify(art));
       }
       const text=await flow.innerText(); assert.doesNotMatch(text,/undefined|NaN|Invalid Date|1030/);
       assert.match(text,/16日間/);
@@ -74,8 +80,16 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
         RiceOS.screens.annual.render();
       },field);
       assert.match(await flow.locator('.annual-flow-thermal').innerText(),/保存済積算温度 1,030℃（一部取得）/);
-      const thermalClear=await flow.locator('.annual-flow-thermal').evaluate(el=>el.getBoundingClientRect().top>=el.parentElement.querySelector('.annual-flow-art').getBoundingClientRect().bottom-1);
-      assert(thermalClear,'Saved thermal value stays below enlarged artwork');
+      const thermalClear=await flow.locator('.annual-flow-thermal').evaluate(el=>el.getBoundingClientRect().right<=el.parentElement.querySelector('.annual-flow-art').getBoundingClientRect().left+1);
+      assert(thermalClear,'Saved thermal value stays beside artwork');
+      const ditch=flow.locator('[data-annual-record-open-id="primary-ditch"]');
+      assert.match(await ditch.locator('img').getAttribute('src'),/log\/ditch\.webp$/);
+      await ditch.click();
+      const detail=page.locator('.annual-record-detail-head img');
+      await detail.evaluate(img=>img.decode());
+      assert.match(await detail.getAttribute('src'),/log\/ditch\.webp$/);
+      await page.locator('[data-annual-record-detail-back]:visible').click();
+      await flow.waitFor();
       baseline=await page.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY));
       const panicle=flow.locator('.annual-year-flow-entry:has([data-annual-record-open-id="primary-panicle"])');
       assert.equal(await panicle.locator('.annual-flow-note-mark').count(),1);

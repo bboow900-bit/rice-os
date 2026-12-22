@@ -39,7 +39,8 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    await page.locator('#appBackButton').click();await flow.waitFor();
    assert.equal(await page.locator('[data-annual-field-switch]').inputValue(),fixture.f);
    assert.equal(await flow.locator('[data-annual-record-open-id="unified-dry"]').count(),1);
-   await flow.locator('[data-annual-field-settings]').click();await page.locator('#screen-fields.active').waitFor();
+   await page.evaluate(()=>scrollTo(0,0));
+   await page.locator('.annual-story-watercolor-head [data-annual-field-settings]').click();await page.locator('#screen-fields.active').waitFor();
    await page.locator('#appBackButton').click();await flow.waitFor();
    await page.locator('[data-annual-results]:visible').click();await page.locator('#screen-harvest-ledger.active').waitFor();
    assert.equal(await page.locator('#harvestLedgerSeason').inputValue(),'2025');assert.equal(await page.locator('#harvestLedgerVariety').inputValue(),fixture.v);
