@@ -487,10 +487,10 @@
     return U.$("annualYear") && U.$("annualYear").value || String(new Date().getFullYear());
   }
 
-  function annualListDate(value, relatedDates = []) {
+  function annualListDate(value, relatedDates = [], baseYear = yearValue()) {
     if (!isTimelineDate(value)) return U.fd(value);
     const year = value.slice(0, 4);
-    const showYear = yearValue() === "all" || year !== String(yearValue())
+    const showYear = baseYear === "all" || year !== String(baseYear)
       || relatedDates.some(date => isTimelineDate(date) && date.slice(0, 4) !== year);
     return `${showYear ? `${Number(year)}/` : ""}${Number(value.slice(5, 7))}/${Number(value.slice(8, 10))}`;
   }
@@ -806,25 +806,32 @@
     check: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
   };
 
-  function renderFieldPickerCard({ field }) {
+  function renderFieldPickerCard({ field, comparison }) {
     const harvest = pickerHarvestStatus(field);
     const stage = annualStageForField(field);
     const riceStage = riceStageNumberForField(field);
     const harvestLabel = { complete: "収穫済み", partial: "一部刈り取り", legacy: "完了区分未確認" }[harvest.status] || "刈り取り未記録";
     const tone = harvest.status === "complete" || riceStage >= 7 ? "gold"
       : !stage?.current ? "neutral" : riceStage >= 5 ? "jade" : "green";
-    const scene = harvest.status === "complete" ? "harvest" : !stage?.current ? "waiting"
+    const scene = comparison && !comparison.hasCurrent ? "waiting"
+      : harvest.status === "complete" ? "harvest" : !stage?.current ? "waiting"
       : riceStage >= 8 ? "mature" : riceStage >= 7 ? "ripening" : "growing";
+    const status = comparison
+      ? `data-paired="${comparison.paired}"`
+      : `data-harvest-status="${U.attr(harvest.status)}"`;
+    const checked = comparison ? comparison.paired : scene === "harvest";
     return `<article class="annual-field-card" data-tone="${tone}">
-      <button type="button" class="annual-field-card-open" data-annual-hub-open-field="${U.attr(field.fieldId)}" data-annual-open-field="${U.attr(field.fieldId)}">
+      ${comparison
+        ? `<button type="button" class="annual-field-card-open" data-annual-hub-compare-field="${U.attr(field.fieldId)}">`
+        : `<button type="button" class="annual-field-card-open" data-annual-hub-open-field="${U.attr(field.fieldId)}" data-annual-open-field="${U.attr(field.fieldId)}">`}
         <span class="annual-field-card-copy">
           <strong>${U.escapeHTML(field.name)}</strong>
           <span class="annual-field-area">${U.escapeHTML(field.areaA ? `${field.areaA}a` : "面積未設定")}</span>
-          <span>${U.escapeHTML(stage?.current ? [stage.current.label, stage.certainty].filter(Boolean).join(" / ") : "ステージ記録待ち")}</span>
+          <span>${comparison ? comparison.dates : U.escapeHTML(stage?.current ? [stage.current.label, stage.certainty].filter(Boolean).join(" / ") : "ステージ記録待ち")}</span>
         </span>
         <span class="annual-field-card-art" data-scene="${scene}" aria-hidden="true">${scene === "growing" ? annualPickerRiceImage(riceStage) : ""}</span>
         ${fieldPickerIcons.next}
-        <em class="annual-field-card-harvest" data-harvest-status="${U.attr(harvest.status)}"><i aria-hidden="true">${scene === "harvest" ? fieldPickerIcons.check : ""}</i>${harvestLabel}</em>
+        <em class="annual-field-card-harvest" ${status}><i aria-hidden="true">${checked ? fieldPickerIcons.check : ""}</i>${comparison ? comparison.label : harvestLabel}</em>
       </button>
     </article>`;
   }
@@ -972,17 +979,18 @@
     </details></section>`;
   }
 
-  function renderAnnualTabHeader(title, image, legacyClass = "") {
+  function renderAnnualTabHeader(view) {
     const year = yearValue();
-    return `<header class="annual-tab-art-head${legacyClass ? ` ${legacyClass}` : ""}"><div><h3>${U.escapeHTML(title)}</h3><span class="annual-tab-year">${year === "all" ? "全年度" : `${U.escapeHTML(year)}年産`}</span></div><img src="${U.attr(image)}" alt="" decoding="async"></header>`;
-  }
-
-  function renderFieldsHeader() {
-    const year = yearValue();
-    return `<header class="annual-tab-art-head annual-fields-art-head">
-      <span class="annual-fields-landscape" aria-hidden="true"><img src="assets/images/annual-story/field-year-scenes.webp" alt=""></span>
-      <div><h2>振り返り</h2><h3>圃場の一年</h3>
-        <label class="annual-tab-year">${year === "all" ? "全年度" : `${U.escapeHTML(year)}年産`}${fieldPickerIcons.down}</label>
+    const [title, image] = {
+      fields: ["圃場の一年", "annual-story/field-year-scenes.webp"],
+      work: ["使用資材", "material-review/materials-paddy-watercolor.png"],
+      compare: ["年の比較", "annual-story/year-comparison-watercolor.png"]
+    }[view];
+    const label = year === "all" ? "全年度" : `${U.escapeHTML(year)}年産`;
+    return `<header class="annual-tab-art-head annual-fields-art-head${view === "work" ? " annual-work-heading" : ""}" data-annual-art="${view}">
+      <span class="annual-fields-landscape" aria-hidden="true"><img src="assets/images/${image}" alt=""></span>
+      <div><h2>振り返り</h2><h3>${title}</h3>
+        ${closureDraft ? `<span class="annual-tab-year">${label}</span>` : `<label class="annual-tab-year">${label}${fieldPickerIcons.down}</label>`}
       </div>
     </header>`;
   }
@@ -998,9 +1006,7 @@
     return `
       <div class="annual-v2-top">
         <div class="annual-hub-panel" data-annual-hub-panel="${topView}">
-        ${topView === "fields" ? renderFieldsHeader()
-          : topView === "work" ? renderAnnualTabHeader("使用資材", "assets/images/material-review/materials-paddy-watercolor.png", "annual-work-heading")
-          : renderAnnualTabHeader("年の比較", "assets/images/annual-story/year-comparison-watercolor.png")}
+        ${renderAnnualTabHeader(topView)}
         <div class="annual-hub-nav" role="group" aria-label="振り返りの表示">
           ${[["fields", "圃場の一年"], ["work", "使用資材"], ["compare", "年の比較"]].map(([value, label]) => `<button type="button" data-annual-hub-view="${value}" class="${topView === value ? "active" : ""}" aria-pressed="${topView === value}">${label}</button>`).join("")}
         </div>
@@ -1113,18 +1119,29 @@
     </div>`;
   }
 
+  function renderComparisonYears(year, prior) {
+    return `<p class="annual-compare-year-pair"><span><b>${U.escapeHTML(year)}</b> 年産 <i>⇄</i> <span><b>${U.escapeHTML(prior)}</b> 年産</span></span></p>`;
+  }
+
+  function renderComparisonCard(field, year, prior) {
+    const planting = state.annualWorkTimingComparisonFor(field.fieldId, year).rows.find(row => row.key === "planting");
+    const current = compareEntriesForFilter(field, year, "all").length;
+    const previous = compareEntriesForFilter(field, prior, "all").length;
+    const label = current && previous ? "両年の記録あり" : current ? "前年記録なし"
+      : previous ? "対象年の記録なし" : "両年とも記録なし";
+    const date = (side, season) => side?.firstDate
+      ? `<b>${U.escapeHTML(annualListDate(side.firstDate, [], season))}</b>` : "未記録";
+    const dates = `田植え ${date(planting?.current, year)}${previous ? `<small>前年 ${date(planting?.previous, prior)}</small>` : ""}`;
+    return renderFieldPickerCard({ field, comparison: { dates, label, hasCurrent: Boolean(current), paired: Boolean(current && previous) } });
+  }
+
   function renderHubCompare() {
     const year = reviewYearValue();
     const prior = String(Number(year) - 1);
     const fields = state.activeFields();
-    return `<section class="annual-hub-compare">${closureDraft ? renderAnnualTabHeader("年の比較", "assets/images/annual-story/year-comparison-watercolor.png") : ""}<p class="annual-compare-year-pair">${U.escapeHTML(year)}年 ⇄ ${prior}年</p>
+    return `<section class="annual-hub-compare">${closureDraft ? renderAnnualTabHeader("compare") : ""}${renderComparisonYears(year, prior)}
       ${yearValue() === "all" ? `<p class="muted">全年度を選択中のため、比較は${U.escapeHTML(year)}年と前年を表示します。</p>` : ""}
-      <div class="annual-field-pick-grid">${fields.length ? fields.map((field) => {
-        const current = compareEntriesForFilter(field, year, "all").length;
-        const previous = compareEntriesForFilter(field, prior, "all").length;
-        const status = !previous ? "前年記録なし" : current ? "両年の記録あり" : "対象年の記録なし";
-        return `<button type="button" class="annual-hub-compare-card" data-annual-hub-compare-field="${U.attr(field.fieldId)}"><span class="annual-hub-compare-main"><b>${U.escapeHTML(field.name)}</b><small>${U.escapeHTML(field.areaA ? `${field.areaA}a` : "面積未設定")}</small><em data-paired="${Boolean(current && previous)}">${status}</em></span><span class="annual-hub-compare-thumb" aria-hidden="true">${current && annualStageForField(field)?.current ? annualPickerRiceImage(riceStageNumberForField(field)) : ""}</span><span class="annual-hub-compare-arrow" aria-hidden="true">›</span></button>`;
-      }).join("") : '<div class="empty">比較する圃場がありません。</div>'}</div></section>`;
+      <div class="annual-field-pick-grid">${fields.length ? fields.map(field => renderComparisonCard(field, year, prior)).join("") : '<div class="empty">比較する圃場がありません。</div>'}</div></section>`;
   }
 
   function isArchivedActualWork(work) {
@@ -2277,14 +2294,14 @@
 
   function compareRecordCard(entry, year, field) {
     if (!entry) return `<div class="annual-compare-record empty"><span>${U.escapeHTML(year)}年</span><b>記録なし</b><small>今年残すと、来年ここで比べられます</small></div>`;
-    const date = timelineDateParts(entry.date);
+    const date = annualListDate(entry.date, [], year) + timelineDateParts(entry.date).weekday;
     const days = entry.days !== "" && entry.days != null ? `${entry.days}日間` : "";
     const planting = state.plantingDateForField ? state.plantingDateForField(field.fieldId, year) : "";
     const dap = planting && entry.date ? timelineDays(planting, entry.date) : "";
     const endDap = planting && entry.periodEndDate ? timelineDays(planting, entry.periodEndDate) : "";
     const timing = entry.tone === "water" && endDap !== ""
-      ? `${year}年 / ${date.text}${dap !== "" ? ` / 開始: 田植後${dap}日` : ""} / 完了: 田植後${endDap}日`
-      : `${year}年 / ${date.text}${dap !== "" ? ` / 田植後${dap}日` : ""}`;
+      ? `${year}年 / ${date}${dap !== "" ? ` / 開始: 田植後${dap}日` : ""} / 完了: 田植後${endDap}日`
+      : `${year}年 / ${date}${dap !== "" ? ` / 田植後${dap}日` : ""}`;
     return `<button type="button" class="annual-compare-record ${U.attr(entry.tone || "work")}" data-annual-record-open-kind="${U.attr(entry.editKind)}" data-annual-record-open-id="${U.attr(entry.editId || entry.id)}" data-annual-record-open-label="${U.attr(entry.label)}"><span>${U.escapeHTML(timing)}</span><b>${U.escapeHTML(entry.label)}</b><small>${U.escapeHTML(entry.detail || "記録あり")}${days ? ` / ${U.escapeHTML(days)}` : ""}</small><strong aria-hidden="true">〉</strong></button>`;
   }
 
@@ -2294,8 +2311,8 @@
 
   function compareEntriesForFilter(field, year, filter) {
     const entries = fieldYearTimeline(field, year)
-      .filter((entry) => !entry.isWaterMarker)
-      .filter((entry) => String(year) !== String(new Date().getFullYear()) || entry.date <= U.today());
+      .filter(entry => !entry.isWaterMarker && isTimelineDate(entry.date) && entry.date <= U.today()
+        && !(entry.editKind === "fieldWork" && /計画/.test(entry.label)));
     if (filter === "work") return entries.filter((entry) => entry.lane === "work" && entry.tone !== "harvest" && !/田植/.test(String(entry.label || "")));
     if (filter === "water") return entries.filter((entry) => entry.tone === "water");
     if (filter === "growth") return entries.filter((entry) => entry.tone === "growth");
@@ -2307,22 +2324,61 @@
   function renderUsedMaterials(field, targetYear) {
     const year = targetYear || yearValue();
     const esc = U.escapeHTML;
+    const today = U.today();
+    const included = work => isArchivedActualWork(work) && isTimelineDate(work.date) && work.date <= today
+      && !/計画/.test(work.workName) && (!field || (work.fieldIds || []).includes(field.fieldId));
     if (year === "all") {
-      const years = unique(state.data().fieldWorks.filter(work => isArchivedActualWork(work) && (work.materialId || String(work.material || "").trim())
-        && (!field || (work.fieldIds || []).includes(field.fieldId))).map(work => state.cropYearForRecord ? state.cropYearForRecord(work) : U.dateYear(work.date)))
+      const years = unique(state.data().fieldWorks.filter(work => included(work) && (work.materialId || String(work.material || "").trim()))
+        .map(work => state.cropYearForRecord ? state.cropYearForRecord(work) : U.dateYear(work.date)))
         .filter(value => /^\d{4}$/.test(String(value))).sort().reverse();
       return years.map(value => `<section class="annual-usage-year"><h4>${esc(value)}年産</h4>${renderUsedMaterials(field, String(value))}</section>`).join("")
         || '<p class="muted">資材使用記録はありません。</p>';
     }
     const groups = state.materialUsageForYear(year, { cropYear: true }).map(group => ({
-      ...group, works: group.works.filter(work => isArchivedActualWork(work) && (!field || (work.fieldIds || []).includes(field.fieldId)))
+      ...group, works: group.works.filter(included)
     })).filter(group => group.works.length);
-    return groups.map(group => `<details class="annual-usage-group" data-annual-usage-group="${U.attr(`${year}:${group.key}`)}"><summary><b>${esc(group.name)}</b><small>使用${group.works.length}回</small></summary>${group.works.map(work => {
-      const fieldId = field ? field.fieldId : (work.fieldIds || []).find(id => state.field(id));
-      const offField = work.targetScope === "offField";
-      const names = offField ? "圃場外" : (work.fieldIds || []).map(id => state.field(id)?.name || id).join("・") || "圃場未設定";
-      return `<button type="button" class="annual-material-work" data-annual-record-open-kind="fieldWork" data-annual-record-open-id="${U.attr(work.workId)}" data-annual-record-open-label="${U.attr(work.workName)}" ${!field && fieldId && !offField ? `data-annual-material-field="${U.attr(fieldId)}"` : ""} ${!fieldId && !offField ? "disabled" : ""}><time datetime="${U.attr(work.date)}">${esc(annualListDate(work.date, [], year))}</time><span><b>${esc(work.workName || "作業")}</b><small>${esc(names)}</small></span><span aria-hidden="true">›</span></button>`;
-    }).join("")}</details>`).join("") || '<p class="muted">この年の資材使用記録はありません。</p>';
+    if (!groups.length) return '<p class="muted">この年の資材使用記録はありません。</p>';
+
+    const materials = new Map(state.data().materials.map(item => [item.materialId, item]));
+    const uses = groups.flatMap(group => group.works);
+    const fields = new Set(uses.flatMap(work => work.targetScope === "offField" ? [] : work.fieldIds || []).filter(Boolean));
+    return `<div class="annual-usage-list">
+      <div class="annual-usage-totals">
+        <span>使用資材 <b>${groups.length}</b> 種類</span>
+        <span>延べ <b>${uses.length}</b> 回</span>
+        <span><b>${fields.size}</b> 圃場</span>
+      </div>
+      ${groups.map(group => renderUsageGroup(group, materials.get(group.materialId)?.category, year, field)).join("")}
+    </div>`;
+  }
+
+  function renderUsageGroup(group, category, year, field) {
+    const protection = ["防除剤", "殺虫殺菌剤", "殺虫剤", "殺菌剤"].includes(category);
+    const image = category === "除草剤" ? "annual-story/schedule-herbicide.png"
+      : category === "肥料" ? "annual-story/watercolor-fertilizer.png"
+      : protection ? "material-review/materials-rice.png" : "";
+    return `<details class="annual-usage-group" data-annual-usage-group="${U.attr(`${year}:${group.key}`)}" data-category="${protection ? "防除剤" : U.attr(category || "")}">
+      <summary>
+        <span class="annual-usage-copy">
+          <b>${U.escapeHTML(group.name)}</b>
+          <span><em>${U.escapeHTML(category || "未分類")}</em><span>使用<strong>${group.works.length}</strong>回</span></span>
+        </span>
+        ${image ? `<img class="annual-usage-art" src="assets/images/${image}" alt="" loading="lazy">` : ""}
+        ${fieldPickerIcons.down}
+      </summary>
+      ${group.works.map(work => renderMaterialUse(work, year, field)).join("")}
+    </details>`;
+  }
+
+  function renderMaterialUse(work, year, field) {
+    const fieldId = field ? field.fieldId : (work.fieldIds || []).find(id => state.field(id));
+    const offField = work.targetScope === "offField";
+    const names = offField ? "圃場外" : (work.fieldIds || []).map(id => state.field(id)?.name || id).join("・") || "圃場未設定";
+    return `<button type="button" class="annual-material-work" data-annual-record-open-kind="fieldWork" data-annual-record-open-id="${U.attr(work.workId)}" data-annual-record-open-label="${U.attr(work.workName)}" ${!field && fieldId && !offField ? `data-annual-material-field="${U.attr(fieldId)}"` : ""} ${!fieldId && !offField ? "disabled" : ""}>
+      <time datetime="${U.attr(work.date)}">${U.escapeHTML(annualListDate(work.date, [], year))}</time>
+      <span><b>${U.escapeHTML(work.workName || "作業")}</b><small>${U.escapeHTML(names)}</small></span>
+      ${fieldPickerIcons.next}
+    </button>`;
   }
 
   function renderReviewOverview(field) {
@@ -2475,7 +2531,7 @@
       <section class="annual-compare-experience" aria-label="${U.escapeHTML(field.name)}の今年と前年の比較">
         <div class="annual-compare-experience-head annual-compare-art-head"><div><span>圃場名</span><h3>${U.escapeHTML(field.name)}</h3></div><img class="annual-compare-banner" src="assets/images/annual-story/year-comparison-watercolor.png" alt=""></div>
         ${closureDraft && topView === "compare" ? '<button type="button" class="annual-reflection-link" data-annual-close-compare>年度の締めに戻る</button>' : ""}
-        <p class="annual-compare-year-pair">${U.escapeHTML(currentYear)}年 ⇄ ${U.escapeHTML(previousYear)}年</p>
+        ${renderComparisonYears(currentYear, previousYear)}
         ${dateHighlight("出穂","green",heading(currentEntries),heading(previousEntries))}
         ${highlight("中干し","blue",aDry === null ? "" : `${aDry}日間`,bDry === null ? "" : `${bDry}日間`,aDry === null || bDry === null ? null : aDry-bDry,"短い","長い")}
         ${dateHighlight("稲刈り","gold",harvest(currentYear),harvest(previousYear))}
@@ -3064,7 +3120,7 @@
     // Keep a single bound year control when the picker replaces the standard heading.
     const yearSelect = U.$("annualYear");
     U.$("annualTimeline").innerHTML = (fieldlessMilling ? renderAnnualRecordDetail(null,recordDetail) : field ? `${renderAnnualFieldSwitcher(field)}${recordDetail ? renderAnnualRecordDetail(field, recordDetail) : materialReviewView && RiceOS.materialReview ? RiceOS.materialReview.renderDetail(field, reviewYearValue(), materialReviewView) : renderFieldDetail(field)}` : renderTop(rows)) + renderTimelineActionSheet();
-    const pickerYear = screen?.querySelector?.(".annual-fields-art-head .annual-tab-year");
+    const pickerYear = screen?.querySelector?.(".annual-fields-art-head label.annual-tab-year");
     const yearHost = pickerYear || screen?.querySelector?.(".annual-phone-head");
     if (yearHost && yearSelect && yearSelect.parentElement !== yearHost) yearHost.append(yearSelect);
     if (screen) screen.classList.toggle("annual-fields-active", Boolean(pickerYear));

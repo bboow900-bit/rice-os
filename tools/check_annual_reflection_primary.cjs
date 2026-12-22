@@ -17,10 +17,15 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
      d.growthLogs.push({logId:`reflection-panicle-${year}`,fieldId:id,date:`${year}-07-20`,cropYear:year,panicleLengthMm:1});
      d.growthLogs.push({logId:`reflection-heading-${year}`,fieldId:id,date:`${year}-07-${year===2026?27:30}`,cropYear:year,headingObserved:true});
     }
-    d.fieldWorks.push({workId:"reflection-herbicide",date:"2026-06-16",cropYear:2026,workName:"除草剤",fieldIds:[id],material:"確認用粒剤"},
-      {workId:"reflection-herbicide-2",date:"2026-06-18",cropYear:2026,workName:"除草剤",fieldIds:[id],material:"確認用粒剤"},
+    const second=S.activeFields().find(f=>f.fieldId!==id).fieldId;
+    d.materials.push({materialId:"reflection-material",name:"確認用粒剤",season:2026,category:"除草剤"});
+    d.fieldWorks.push({workId:"reflection-herbicide",date:"2026-06-16",cropYear:2026,workName:"除草剤",fieldIds:[id],materialId:"reflection-material",material:"確認用粒剤"},
+      {workId:"reflection-herbicide-2",date:"2026-06-18",cropYear:2026,workName:"除草剤",fieldIds:[id,second],materialId:"reflection-material",material:"確認用粒剤"},
       {workId:"reflection-fertilizer",date:"2026-07-15",cropYear:2026,workName:"追肥",fieldIds:[id],material:"確認用肥料"});
     d.fieldWorks.push({workId:"reflection-sowing",date:"2026-04-16",cropYear:2026,workName:"播種",targetScope:"offField",fieldIds:[]});
+    for(const [date, workName] of [["2025-05-01","田植え計画"],["2026-11-18","追肥"],["2026-02-31","追肥"]]){
+     d.fieldWorks.push({workId:"excluded-"+date,date,cropYear:+date.slice(0,4),workName,fieldIds:[second],material:"集計対象外"});
+    }
     if(!S.replace(d,"Isolated annual reflection fixture"))throw Error("Fixture rejected");
     if(!S.saveSeasonNote({fieldId:id,season:2026,date:"2026-09-20",text:"畦際の残草を来年も見比べたい。"}))throw Error("Note rejected");
     if(!S.saveCarryoverNote({fieldId:id,season:2026,date:"2026-09-20",text:"今年の記録をもとに、来年は畦際の経過を残す。"}))throw Error("Carryover rejected");return id;
@@ -98,6 +103,10 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    await workPanel.screenshot({path:path.join(os.tmpdir(),`rice-annual-work-panel-${width}.png`)});
    assert.equal(await workPanel.locator('[data-annual-work-list], .annual-hub-summary, .herbicide-review').count(),0);
    const materials=workPanel.locator('.annual-usage-group').filter({hasText:'確認用粒剤'});
+   assert.equal(await workPanel.locator('#annualYear').inputValue(),'2026');
+   assert.equal((await workPanel.locator('.annual-usage-totals').textContent()).replace(/\s/g,''),'使用資材2種類延べ3回2圃場');
+   await materials.locator('.annual-usage-art').evaluate(img=>img.decode());
+   assert.equal(await materials.locator('summary em').innerText(),'除草剤');
    await materials.locator(':scope > summary').click();
    assert.match(await materials.innerText(),/使用2回/);
    await workPanel.screenshot({path:path.join(os.tmpdir(),`rice-annual-materials-expanded-${width}.png`)});
@@ -107,11 +116,17 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    await workPanel.waitFor();
    assert.equal(await materials.getAttribute('open'),'');
    assert.equal(await page.evaluate(()=>document.activeElement?.dataset.annualRecordOpenId),'reflection-herbicide');
+   await workPanel.locator('#annualYear').selectOption('2025');
+   assert.equal(await workPanel.locator('.annual-usage-group').count(),0);
    await page.locator('[data-annual-hub-view="compare"]').click();await shot('compare-picker');
+   await page.locator('[data-annual-hub-panel="compare"] #annualYear').selectOption('2026');
    await checkHeader(page.locator('[data-annual-hub-panel="compare"]'),'compare');
    assert.deepEqual(headerMetrics[2],headerMetrics[1],'Compare and materials headers must share geometry and typography');
-   assert.equal(headerMetrics[0].title.family,headerMetrics[1].title.family);
-   assert.equal(await page.locator('.annual-phone-head #annualYear').inputValue(),'2026');
+   assert.deepEqual(headerMetrics[0],headerMetrics[1],'The same title, picker and tabs stay in place on all three views');
+   assert.equal(await page.locator('[data-annual-hub-panel="compare"] #annualYear').inputValue(),'2026');
+   const dates=page.locator(`[data-annual-hub-compare-field="${id}"] .annual-field-card-copy`);
+   assert.match(await dates.textContent(),/田植え\s*5\/14\s*前年\s*5\/14/);
+   assert.equal(await page.locator('.annual-hub-compare [data-paired="true"]').count(),1);
    await page.locator(`[data-annual-hub-compare-field="${id}"]`).click();
    const compare=page.locator('.annual-compare-experience');
    assert.equal(await compare.locator('.annual-compare-highlight').count(),3);
@@ -136,7 +151,10 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    assert(recordDates.every(size => size >= 12), 'Comparison record dates must not regress to tiny text');
    await compare.locator('[data-annual-compare-filter="harvest"]').click();
    assert.equal(await compare.locator('.annual-compare-more').getAttribute('open'),'');
-   await page.locator('#appBackButton').click();await page.locator('[data-annual-hub-view="fields"]').click();
+   await page.locator('#appBackButton').click();
+   await page.locator('[data-annual-hub-view="work"]').click();
+   assert.equal(await workPanel.locator('#annualYear').inputValue(),'2025','Materials retain their own year');
+   await page.locator('[data-annual-hub-view="fields"]').click();
    assert.equal(await fieldsPanel.locator('#annualYear').inputValue(),'2026');
    await page.locator(`[data-annual-hub-open-field="${id}"]`).click();
    await page.locator('.annual-story').waitFor();await shot('field-overview');

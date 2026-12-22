@@ -8,7 +8,7 @@ const cacheName = `rice-karte-${version.replace("_ver","-")}`;
 assert.equal(fs.readFileSync(path.join(root,"service-worker.js"),"utf8").match(/const CACHE_NAME = "([^"]+)"/)[1],cacheName,"Service Worker cache name must match the release version");
 let previousPhase = process.argv.includes("--update");
 const updateCheck = previousPhase;
-const previousVersion = "20261222_ver350", previousCacheName = "rice-karte-20261222-350";
+const previousVersion = "20261222_ver351", previousCacheName = "rice-karte-20261222-351";
 for (const file of ["index.html","mobile.html","service-worker.js","assets/js/core/pwa.js"]) assert(fs.readFileSync(path.join(root,file),"utf8").includes(version),`${file} release version`);
 const types = {".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".webp":"image/webp"};
 const server = http.createServer((req,res) => {
@@ -63,6 +63,10 @@ const server = http.createServer((req,res) => {
     }
     const cachePaths=await page.evaluate(async name => (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname),cacheName);
     assert(cachePaths.includes("/assets/css/annual-reflection-hub.css"), "reflection hub CSS precached");
+    for (const asset of ["annual-story/year-comparison-watercolor.png", "annual-story/schedule-herbicide.png",
+      "annual-story/watercolor-fertilizer.png", "material-review/materials-paddy-watercolor.png", "material-review/materials-rice.png"]) {
+      assert(cachePaths.includes("/assets/images/" + asset), asset);
+    }
     for (const asset of ["/assets/images/annual-story/field-year-scenes.webp", "/assets/images/ui-pop/karte-rice-ears.webp"]) assert(cachePaths.includes(asset), asset);
     for (const asset of ["/assets/css/photo-input-watercolor.css", "/assets/css/water-notebook-20261214.css", "/assets/images/photo-input/photo-notebook.png"]) assert(cachePaths.includes(asset), asset);
     for(const asset of ["/assets/css/management-watercolor.css","/assets/css/calendar-watercolor.css","/assets/css/review-outlook-watercolor.css","/assets/images/management/management-watercolor-approved.png","/assets/css/recipes-watercolor.css","/assets/images/recipes/recipe-detail-watercolor-approved.png","/assets/css/tractor-watercolor.css"]) assert(cachePaths.includes(asset),asset);
@@ -72,6 +76,13 @@ const server = http.createServer((req,res) => {
     for(const screen of ["home","fields","calendar","annual","outlook","data"]) {
       await page.locator(`.nav-item[data-screen="${screen}"]:visible`).click();
       await page.locator(`#screen-${screen}.active`).waitFor();
+      if (screen === "annual") {
+        for (const tab of ["work", "compare"]) {
+          await page.locator(`[data-annual-hub-view="${tab}"]`).click();
+          await page.locator(`[data-annual-art="${tab}"] img`).evaluate(img => img.decode());
+          assert.equal(await page.locator("#annualYear").count(),1);
+        }
+      }
     }
     await page.locator('.common-master-card[data-action="open-system-settings"]').click();
     await page.locator("#systemSettingsPanel").waitFor({state:"visible"});
