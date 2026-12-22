@@ -384,19 +384,103 @@
 #screen-annual .annual-story-surface .harvest-recap-numbers dd { margin: 0; padding-left: 10px; border-left: 1px solid var(--reflection-rule); }
 #screen-annual .annual-story-surface .harvest-recap-numbers small { grid-column: 1 / -1; }
 #screen-annual .annual-story-surface > .harvest-recap > details.harvest-recap-reference { background: #fff; border: 1px solid #a6c3a0; padding: 8px 12px; }
-#screen-annual .annual-field-card { --field-fill: #f7f8f4; --field-edge: #cbd5c7; min-width: 0; }
-#screen-annual .annual-field-card[data-tone="green"] { --field-fill: #eef6e8; --field-edge: #acc899; }
-#screen-annual .annual-field-card[data-tone="jade"] { --field-fill: #edf6ef; --field-edge: #9bbdab; }
-#screen-annual .annual-field-card[data-tone="gold"] { --field-fill: #fbf6e5; --field-edge: #cbb879; }
-#screen-annual .annual-field-card-open { display: grid; grid-template-columns: minmax(0,1fr) 94px 12px; gap: 8px; align-items: center; text-align: left; width: 100%; min-height: 114px; margin: 0; padding: 10px 12px; border: 1px solid var(--field-edge); border-left-width: 3px; border-radius: 8px; background: var(--field-fill); color: #244632; box-shadow: none; }
-#screen-annual .annual-field-card-copy { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 500; line-height: 1.5; }
-#screen-annual .annual-field-card-copy strong { font-size: 18px; font-weight: 700; }
-#screen-annual .annual-field-card-harvest { grid-column: 1 / -1; padding-top: 5px; border-top: 1px solid var(--field-edge); font-size: 12px; font-style: normal; font-weight: 600; }
-#screen-annual .annual-field-card-harvest[data-harvest-status="complete"] { padding: 5px 8px; border: 0; border-radius: 4px; background: #f2e5b4; color: #534014; font-size: 14px; font-weight: 700; text-align: center; }
-#screen-annual .annual-field-card-art { width: 94px; height: 90px; }
-#screen-annual .annual-field-card-art img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; mix-blend-mode: multiply; opacity: .94; mask-image: radial-gradient(ellipse farthest-side at 50% 43%, #000 52%, rgba(0,0,0,.88) 77%, transparent 100%); }
+/* Field index: the summary stays readable even when a long name wraps. */
+#screen-annual .annual-field-picker { --field-picker-ink: #123e2c; }
+#screen-annual .annual-field-picker .annual-field-pick-grid { gap: 10px !important; }
+#screen-annual .annual-field-card {
+  --field-fill: #f3f6f3;
+  min-width: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#screen-annual .annual-field-card[data-tone="green"] { --field-fill: #e8f6df; }
+#screen-annual .annual-field-card[data-tone="jade"] { --field-fill: #e3f6ef; }
+#screen-annual .annual-field-card[data-tone="gold"] { --field-fill: #eff7e3; }
+#screen-annual .annual-field-card:has([data-harvest-status="complete"]) { --field-fill: #fff1b7; }
+#screen-annual .annual-field-card-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0 10px 7px;
+  border: 1px solid #cedfce;
+  border-radius: 12px;
+  background: linear-gradient(115deg,var(--field-fill),white 21%,#fff 78%,var(--field-fill));
+  box-shadow: 0 3px 8px #174e3010;
+  text-align: left;
+  color: var(--field-picker-ink);
+  white-space: normal;
+}
+#screen-annual .annual-field-card-open:active { border-color: #549871; }
+#screen-annual .annual-field-card-open > svg { grid-area: 1 / 2; width: 18px; height: 18px; stroke-width: 2.6; }
+#screen-annual .annual-field-card-copy {
+  grid-area: 1 / 1;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  min-width: 0;
+  width: 64%;
+  padding: 12px 0 12px 8px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+#screen-annual .annual-field-card-copy strong { font-size: 22px; font-weight: 700; }
+#screen-annual .annual-field-area { font-size: 16px; font-variant-numeric: tabular-nums; }
+#screen-annual .annual-field-card-copy > :last-child { flex-basis: 100%; }
+#screen-annual .annual-field-card-art {
+  grid-area: 1 / 1;
+  justify-self: end;
+  align-self: end;
+  width: 60%;
+  height: 83px;
+  opacity: .93;
+  background: url("../images/annual-story/field-year-scenes.webp") no-repeat;
+  background-size: 204% 230%;
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(90deg, transparent, #0003 18%, black 53%, black 89%, transparent);
+}
+#screen-annual .annual-field-card-art[data-scene="harvest"] { background-position: 99% 5%; }
+#screen-annual .annual-field-card-art[data-scene="mature"] { background-position: 1% 93%; }
+#screen-annual .annual-field-card-art[data-scene="ripening"] { background-position: 99% 93%; }
+#screen-annual .annual-field-card-art:is([data-scene="growing"],[data-scene="waiting"]) {
+  background-size: 356% 208%;
+  background-position: 0 2%;
+}
+#screen-annual .annual-field-card-art[data-scene="waiting"] { opacity: .45; }
+#screen-annual .annual-field-card-art img { display: block; margin-left: auto; width: 58%; height: 100%; object-fit: contain; object-position: center bottom; }
+#screen-annual .annual-field-card-harvest {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #e8f4dd, #f2f8ea 50%, #e7f3de);
+  color: #234b30;
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 700;
+  font-style: normal;
+}
+#screen-annual .annual-field-card-harvest i { display: grid; place-items: center; width: 14px; height: 14px; border: 1.5px solid; border-radius: 50%; }
+#screen-annual .annual-field-card-harvest[data-harvest-status="complete"] {
+  background: linear-gradient(98deg, #ffe9a1, #fff4d0 52%, #ffedac);
+  color: #795308;
+  font-size: 15px;
+}
+#screen-annual .annual-field-card-harvest[data-harvest-status="complete"] i { background: #89620c; color: #fff; border: none; }
+#screen-annual .annual-field-card-harvest i svg { width: 12px; height: 12px; stroke-width: 3; }
+#screen-annual .annual-field-card-harvest:is([data-harvest-status="partial"],[data-harvest-status="legacy"]) { background: #fff0db; color: #784513; }
 
-#screen-annual .annual-field-picker { --field-picker-ink: #274534; }
+
 #screen-annual .annual-hub-panel .annual-tab-art-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) min(46%, 168px);
@@ -453,28 +537,158 @@
   .annual-picker-controls :is(button, input, select)) {
   font-family: var(--reflection-control-font);
 }
-#screen-annual .annual-field-picker .annual-field-card[data-tone="green"] { --field-fill: #f0f6eb; }
-#screen-annual .annual-field-picker .annual-field-card[data-tone="jade"] { --field-fill: #edf5ef; }
-#screen-annual .annual-field-picker .annual-field-card[data-tone="gold"] { --field-fill: #fbf6e6; }
-#screen-annual .annual-field-picker .annual-field-card-open {
-  color: var(--field-picker-ink);
-  white-space: normal;
+/* The field index folds the existing year selector into its painted heading. */
+html:has(#appBackButton) body:has(#screen-annual.annual-fields-active.active) .app-header {
+  background: #fff !important;
+  border-bottom-color: transparent;
+}
+body:has(#screen-annual.annual-fields-active.active) .app-header #saveStatus:is([data-save-state="saved"],[data-save-state="idle"]) {
+  background: #eef8e9;
+  border-color: transparent;
+  border-radius: 8px;
+  color: #225637;
+}
+body:has(#screen-annual.annual-fields-active.active) #saveStatus:is([data-save-state="saved"],[data-save-state="idle"])::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 5px;
+  margin: 0 6px 3px 0;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+#screen-annual.annual-fields-active {
+  overflow: visible !important;
+  background: #fff;
+  box-shadow: 15px 0 #fff, -15px 0 #fff;
+}
+#screen-annual.annual-fields-active .screen-head.annual-phone-head { display: none !important; }
+#screen-annual [data-annual-hub-panel="fields"] { gap: 7px !important; }
+#screen-annual .annual-hub-panel .annual-fields-art-head {
+  display: flex;
+  isolation: isolate;
+  min-height: 156px;
+  padding: 15px 6px 6px;
+  border: 0;
+  background: #fff;
+}
+#screen-annual .annual-fields-landscape {
+  position: absolute;
+  z-index: -1;
+  inset: -7px -15px -5px auto;
+  width: min(94%, 430px);
+  overflow: hidden;
+  mask-image: linear-gradient(90deg,transparent 1%, #0002 25%, #000 60%),
+    linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+#screen-annual .annual-fields-landscape img { display: block; max-width: none; width: 202%; height: 206%; }
+#screen-annual .annual-fields-art-head h2 { margin: 0; font: 700 15px/1.5 var(--reflection-heading-font); }
+#screen-annual .annual-hub-panel .annual-fields-art-head h3 {
+  color: #0c3a28;
+  font-size: 30px;
+  font-weight: 700;
+}
+#screen-annual .annual-hub-panel .annual-fields-art-head .annual-tab-year {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  height: 44px;
+  margin: 1px 0 0;
+  padding: 0 11px;
+  background: transparent;
+  color: #143d2b;
+  font-size: 15px;
+}
+#screen-annual .annual-fields-art-head .annual-tab-year::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border: 1px solid #95b49a;
+  border-radius: 8px;
+  background: #ffffffed;
+}
+#screen-annual .annual-tab-year #annualYear,
+#screen-annual .annual-picker-controls #annualSort { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#screen-annual .annual-fields-art-head + .annual-hub-nav { padding: 0; border: none; overflow: visible; }
+#screen-annual .annual-fields-art-head + .annual-hub-nav button {
+  position: relative;
+  min-height: 46px;
+  padding: 4px 1px 11px;
+  border: 0;
+  background: #fff;
+  box-shadow: none;
+  color: #183e2b;
+  font-size: 15px;
+}
+#screen-annual .annual-fields-art-head + .annual-hub-nav button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  height: 23px;
+  border-left: 1px solid #c6d5c6;
+}
+#screen-annual .annual-fields-art-head + .annual-hub-nav button.active { color: #0e502f; font-size: 16px; }
+#screen-annual .annual-fields-art-head + .annual-hub-nav button.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 9% 2px;
+  height: 10px;
+  background: #308553;
+  clip-path: polygon(1% 54%, 8% 39%, 5% 38%, 33% 7%, 27% 10%, 57% 0, 71% 8%, 68% 2%, 92% 25%, 87% 24%, 99% 48%, 90% 40%, 100% 72%, 76% 49%, 88% 65%, 64% 50%, 93% 82%, 60% 58%, 38% 63%, 8% 100%, 13% 87%, 0 94%, 3% 74%, 0 66%, 11% 47%);
 }
 #screen-annual .annual-field-picker .annual-picker-controls {
   display: grid !important;
-  grid-template-columns: minmax(0,1fr) minmax(105px,32%) !important;
-  gap: 8px !important;
+  grid-template-columns: minmax(0,1fr) minmax(110px,31%) !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
 }
-#screen-annual .annual-field-picker .annual-picker-controls :is(input,select,.annual-sort-button > span) {
+#screen-annual .annual-picker-controls :is(.annual-search-label,.annual-sort-button) { position: relative; min-width: 0; margin: 0; }
+#screen-annual .annual-picker-controls .annual-search-label > svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  transform: translateY(-50%);
+  color: #38654b;
+  pointer-events: none;
+}
+#screen-annual .annual-picker-controls #annualSearch,
+#screen-annual .annual-picker-controls .annual-sort-button > span {
+  width: 100%;
   min-height: 44px !important;
+  border: 1px solid #bcd1be !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  color: #173e2b !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
 }
-#screen-annual .annual-field-picker .annual-field-card-harvest {
-  grid-column: 1 / -1;
-  justify-self: stretch;
-  min-width: 0;
-  text-align: center;
-  overflow-wrap: anywhere;
+#screen-annual .annual-picker-controls #annualSearch {
+  margin: 0;
+  padding: 0 6px 0 36px !important;
+  background: #eaf5ee !important;
+  border-color: transparent !important;
+  border-radius: 13px !important;
 }
+#screen-annual .annual-picker-controls #annualSearch::placeholder { color: #50675a; opacity: 1; }
+#screen-annual .annual-picker-controls .annual-sort-button > span {
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+#screen-annual :is(.annual-fields-art-head .annual-tab-year,.annual-picker-controls .annual-sort-button):focus-within {
+  outline: 2px solid #337f55;
+  outline-offset: 1px;
+}
+
 
 /* Keep the subject readable while softening the paper edge and foreground. */
 #screen-annual :is(.annual-field-card-art img,.annual-hub-compare-thumb img,.annual-compare-experience-head img,.annual-harvest-entry > img,.annual-card-rice img,.annual-status-summary-image img,.mr-entry-art,.mr-result-art,.mr-material-entry img) {

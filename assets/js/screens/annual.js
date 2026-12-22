@@ -797,6 +797,15 @@
     return state.harvestStatusForField(field.fieldId, year, U.today(), { cropYear: true });
   }
 
+  // Lucide controls, kept inline for the offline app.
+  const fieldPickerIcons = {
+    search: '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>',
+    sort: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>',
+    down: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+    next: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+    check: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
+
   function renderFieldPickerCard({ field }) {
     const harvest = pickerHarvestStatus(field);
     const stage = annualStageForField(field);
@@ -804,16 +813,18 @@
     const harvestLabel = { complete: "収穫済み", partial: "一部刈り取り", legacy: "完了区分未確認" }[harvest.status] || "刈り取り未記録";
     const tone = harvest.status === "complete" || riceStage >= 7 ? "gold"
       : !stage?.current ? "neutral" : riceStage >= 5 ? "jade" : "green";
+    const scene = harvest.status === "complete" ? "harvest" : !stage?.current ? "waiting"
+      : riceStage >= 8 ? "mature" : riceStage >= 7 ? "ripening" : "growing";
     return `<article class="annual-field-card" data-tone="${tone}">
       <button type="button" class="annual-field-card-open" data-annual-hub-open-field="${U.attr(field.fieldId)}" data-annual-open-field="${U.attr(field.fieldId)}">
         <span class="annual-field-card-copy">
           <strong>${U.escapeHTML(field.name)}</strong>
-          <span>${U.escapeHTML(field.areaA ? `${field.areaA}a` : "面積未設定")}</span>
+          <span class="annual-field-area">${U.escapeHTML(field.areaA ? `${field.areaA}a` : "面積未設定")}</span>
           <span>${U.escapeHTML(stage?.current ? [stage.current.label, stage.certainty].filter(Boolean).join(" / ") : "ステージ記録待ち")}</span>
         </span>
-        <span class="annual-field-card-art" aria-hidden="true">${stage?.current || harvest.status === "complete" ? annualPickerRiceImage(riceStage) : ""}</span>
-        <span aria-hidden="true">›</span>
-        <em class="annual-field-card-harvest" data-harvest-status="${U.attr(harvest.status)}">${harvestLabel}</em>
+        <span class="annual-field-card-art" data-scene="${scene}" aria-hidden="true">${scene === "growing" ? annualPickerRiceImage(riceStage) : ""}</span>
+        ${fieldPickerIcons.next}
+        <em class="annual-field-card-harvest" data-harvest-status="${U.attr(harvest.status)}"><i aria-hidden="true">${scene === "harvest" ? fieldPickerIcons.check : ""}</i>${harvestLabel}</em>
       </button>
     </article>`;
   }
@@ -966,6 +977,16 @@
     return `<header class="annual-tab-art-head${legacyClass ? ` ${legacyClass}` : ""}"><div><h3>${U.escapeHTML(title)}</h3><span class="annual-tab-year">${year === "all" ? "全年度" : `${U.escapeHTML(year)}年産`}</span></div><img src="${U.attr(image)}" alt="" decoding="async"></header>`;
   }
 
+  function renderFieldsHeader() {
+    const year = yearValue();
+    return `<header class="annual-tab-art-head annual-fields-art-head">
+      <span class="annual-fields-landscape" aria-hidden="true"><img src="assets/images/annual-story/field-year-scenes.webp" alt=""></span>
+      <div><h2>振り返り</h2><h3>圃場の一年</h3>
+        <label class="annual-tab-year">${year === "all" ? "全年度" : `${U.escapeHTML(year)}年産`}${fieldPickerIcons.down}</label>
+      </div>
+    </header>`;
+  }
+
   function renderTop(rows) {
     if (topView === "reflection") return renderReflection();
     if (topView === "ideas") return `<div class="annual-reflection-hub" id="annualHubNotes"><header class="annual-reflection-head"><h2>全体の来年メモ</h2><p>全年度共通</p></header>${renderNextSeasonIdeas()}</div>`;
@@ -977,7 +998,7 @@
     return `
       <div class="annual-v2-top">
         <div class="annual-hub-panel" data-annual-hub-panel="${topView}">
-        ${topView === "fields" ? renderAnnualTabHeader("圃場の一年", "assets/images/annual-story/field-year-watercolor.png", "annual-fields-art-head")
+        ${topView === "fields" ? renderFieldsHeader()
           : topView === "work" ? renderAnnualTabHeader("使用資材", "assets/images/material-review/materials-paddy-watercolor.png", "annual-work-heading")
           : renderAnnualTabHeader("年の比較", "assets/images/annual-story/year-comparison-watercolor.png")}
         <div class="annual-hub-nav" role="group" aria-label="振り返りの表示">
@@ -987,11 +1008,12 @@
         <section class="annual-field-picker">
           <div class="annual-filter-row annual-picker-controls">
             <label class="annual-search-label" aria-label="圃場検索">
+              ${fieldPickerIcons.search}
               <input id="annualSearch" placeholder="圃場名・品種で検索" value="${U.attr(annualSearchValue)}">
             </label>
             <label class="annual-sort-button" aria-label="並び替え">
               <select id="annualSort"></select>
-              <span>並び替え ›</span>
+              <span>${fieldPickerIcons.sort}並び替え${fieldPickerIcons.down}</span>
             </label>
           </div>
           <div class="annual-field-pick-grid" data-annual-field-results>
@@ -3039,7 +3061,13 @@
     if (screen) screen.classList.toggle("annual-detail-mode", Boolean(field || fieldlessMilling));
     if (screen) screen.classList.toggle("annual-reflection-active", !field && (topView === "reflection" || topView === "ideas" || Boolean(closureDraft)));
     if (screen) screen.classList.toggle("annual-material-review-mode", Boolean(materialReviewView && !recordDetail));
+    // Keep a single bound year control when the picker replaces the standard heading.
+    const yearSelect = U.$("annualYear");
     U.$("annualTimeline").innerHTML = (fieldlessMilling ? renderAnnualRecordDetail(null,recordDetail) : field ? `${renderAnnualFieldSwitcher(field)}${recordDetail ? renderAnnualRecordDetail(field, recordDetail) : materialReviewView && RiceOS.materialReview ? RiceOS.materialReview.renderDetail(field, reviewYearValue(), materialReviewView) : renderFieldDetail(field)}` : renderTop(rows)) + renderTimelineActionSheet();
+    const pickerYear = screen?.querySelector?.(".annual-fields-art-head .annual-tab-year");
+    const yearHost = pickerYear || screen?.querySelector?.(".annual-phone-head");
+    if (yearHost && yearSelect && yearSelect.parentElement !== yearHost) yearHost.append(yearSelect);
+    if (screen) screen.classList.toggle("annual-fields-active", Boolean(pickerYear));
     renderSortOptions();
     if (RiceOS.app && RiceOS.app.syncBackButton) RiceOS.app.syncBackButton();
   }

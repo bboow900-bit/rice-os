@@ -8,7 +8,7 @@ const cacheName = `rice-karte-${version.replace("_ver","-")}`;
 assert.equal(fs.readFileSync(path.join(root,"service-worker.js"),"utf8").match(/const CACHE_NAME = "([^"]+)"/)[1],cacheName,"Service Worker cache name must match the release version");
 let previousPhase = process.argv.includes("--update");
 const updateCheck = previousPhase;
-const previousVersion = "20261215_ver349", previousCacheName = "rice-karte-20261215-349";
+const previousVersion = "20261222_ver350", previousCacheName = "rice-karte-20261222-350";
 for (const file of ["index.html","mobile.html","service-worker.js","assets/js/core/pwa.js"]) assert(fs.readFileSync(path.join(root,file),"utf8").includes(version),`${file} release version`);
 const types = {".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".webp":"image/webp"};
 const server = http.createServer((req,res) => {
@@ -63,6 +63,7 @@ const server = http.createServer((req,res) => {
     }
     const cachePaths=await page.evaluate(async name => (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname),cacheName);
     assert(cachePaths.includes("/assets/css/annual-reflection-hub.css"), "reflection hub CSS precached");
+    for (const asset of ["/assets/images/annual-story/field-year-scenes.webp", "/assets/images/ui-pop/karte-rice-ears.webp"]) assert(cachePaths.includes(asset), asset);
     for (const asset of ["/assets/css/photo-input-watercolor.css", "/assets/css/water-notebook-20261214.css", "/assets/images/photo-input/photo-notebook.png"]) assert(cachePaths.includes(asset), asset);
     for(const asset of ["/assets/css/management-watercolor.css","/assets/css/calendar-watercolor.css","/assets/css/review-outlook-watercolor.css","/assets/images/management/management-watercolor-approved.png","/assets/css/recipes-watercolor.css","/assets/images/recipes/recipe-detail-watercolor-approved.png","/assets/css/tractor-watercolor.css"]) assert(cachePaths.includes(asset),asset);
     for(const asset of ["/assets/css/harvest-input-watercolor.css","/assets/css/maintenance-input-watercolor.css","/assets/images/harvest-input/harvest-notebook.png","/assets/images/maintenance-input/maintenance-notebook.png"]) assert(cachePaths.includes(asset),asset);

@@ -1,5 +1,5 @@
-const CACHE_NAME = "rice-karte-20261222-350";
-const APP_VERSION = "20261222_ver350";
+const CACHE_NAME = "rice-karte-20261222-351";
+const APP_VERSION = "20261222_ver351";
 const CACHE_PREFIX = "rice-karte-";
 const RETAINED_APP_CACHES = 2;
 
@@ -13,6 +13,7 @@ const APP_SHELL = [
   "./assets/images/ui-pop/reflection-notebook-watercolor.png",
   "./assets/images/ui-pop/nav-watercolor-approved-20261124.png",
   "./assets/images/annual-story/field-year-watercolor.png",
+  "./assets/images/annual-story/field-year-scenes.webp",
   "./assets/images/annual-story/year-comparison-watercolor.png",
   "./assets/images/material-review/materials-paddy-watercolor.png",
   "./assets/images/annual-story/watercolor-panicle-check.png",
@@ -100,6 +101,7 @@ const APP_SHELL = [
   "./assets/images/ui-pop/rice-processing.png",
   "./assets/images/ui-pop/rice-winter.png",
   "./assets/images/ui-pop/harvest-rice.png",
+  "./assets/images/ui-pop/karte-rice-ears.webp",
   "./assets/images/ui-pop/rice-transplanter.png",
   "./assets/images/ui-pop/rice-combine.png",
   "./assets/images/rice-hero-karte2.jpg",
