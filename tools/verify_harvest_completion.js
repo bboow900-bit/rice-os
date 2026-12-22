@@ -160,8 +160,9 @@ context.RiceOS.navigation = { clear() {
   vm.runInContext('selectedFieldId = ""; selectedTab = "karte"; reviewView = "overview"; compareFromHub = false; compareFilter = "work";', context);
   resultNodes.annualYear.value = "all";
 } };
-context.RiceOS.app = { openInput(screen, origin) {
+context.RiceOS.app = { openInput(screen, origin, options) {
   assert(!cleared); assert.equal(screen, "harvest-ledger"); assert.equal(origin, "annual");
+  context.RiceOS.screens.harvestLedger.setScope(options.scope);
   assert.equal(context.resultOrigin().field, "a"); assert.equal(context.resultOrigin().review, "compare");
   assert.equal(resultNodes.annualYear.value, "2026");
 } };

@@ -59,6 +59,7 @@
 #screen-annual .annual-story .milestone .annual-year-flow-title b { font-size: 19px; }
 #screen-annual .annual-story .annual-year-flow-detail { display: block; margin: 0; color: #2f3f30; font-size: 13px; line-height: 1.5; font-weight: 400; overflow-wrap: anywhere; }
 #screen-annual .annual-story .annual-flow-duration { display: inline; color: inherit; font-size: inherit; font-weight: 700; white-space: nowrap; }
+#screen-annual .annual-story .water .annual-year-flow-detail { word-break: keep-all; text-wrap: balance; }
 #screen-annual .annual-story .annual-flow-day-count { white-space: nowrap; }
 #screen-annual .annual-story .annual-flow-thermal { grid-column: 2 / -2; grid-row: 2; display: block; margin-top: 6px; color: #674d18; font-size: 13px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
 #screen-annual .annual-story .annual-year-flow-open:has(.annual-flow-thermal) .annual-flow-copy { min-height: 0; }

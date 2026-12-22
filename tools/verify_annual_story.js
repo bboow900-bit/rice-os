@@ -20,7 +20,7 @@ const context = vm.createContext({
   timelineDateParts: value => ({ day: value.split("-").slice(1).map(Number).join("/") })
 });
 vm.runInContext(extract("annualPickerRiceAsset", "annualPickerRiceImage") + extract("isTimelineDate", "timelineDateParts") +
-  extract("isObservedHeading", "fieldYearTimeline"), context);
+  extract("recordArt", "renderAnnualRecordDetail") + extract("isObservedHeading", "fieldYearTimeline"), context);
 const field = { fieldId: "f1" };
 const entry = { id: 'id"<', editKind: "fieldWork", label: "除草", tone: "work", category: "農作業", detail: "資材<", date: "2026-07-20" };
 const render = (changes = {}, timeline = []) => context.renderExpandableFlowCard(field, { ...entry, ...changes }, timeline);

@@ -8,7 +8,7 @@ const os = require("node:os");
   const browser = await chromium.launch({ headless: true, executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
   try {
     for (const width of [360, 390]) {
-      const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+      const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers:"block" });
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
@@ -71,12 +71,12 @@ const os = require("node:os");
       assert.equal(await stored(), beforeCarryover, "Copy preview/cancel must preserve the old record");
       await page.locator("[data-carryover-add]").first().click();
       await page.locator("[data-carryover-text]").fill("Current year handover");
-      await page.locator("[data-carryover-save]").click();
+      await page.locator("[data-carryover-note-save]").click();
       assert.equal(await page.evaluate(({a,year}) => window.RiceOS.state.carryoverNoteForField(a,year).text, f), "Current year handover");
       assert.equal(await page.evaluate(a => window.RiceOS.state.field(a).nextSeasonMemo,f.a), "Legacy unchanged");
       await page.locator("[data-carryover-edit]").first().click();
       await page.locator("[data-carryover-text]").fill("Current year handover revised");
-      await page.locator("[data-carryover-save]").click();
+      await page.locator("[data-carryover-note-save]").click();
       await page.evaluate(({a,year})=>{const R=window.RiceOS; R.state.saveCarryoverNote({fieldId:a,season:String(Number(year)-1),text:"Previous year untouched"});},f);
       assert.equal(await page.evaluate(({a,year})=>window.RiceOS.state.carryoverNoteForField(a,String(Number(year)-1))?.text,f),"Previous year untouched");
       const yieldBefore=await stored();
@@ -97,6 +97,7 @@ const os = require("node:os");
         R.screens.annual.openField(d,"work");
         return {d,date};
       });
+      await page.locator('[data-annual-record-open-id="qa-thermal"]').first().click();
       const retryBefore=await stored();
       await page.locator('[data-harvest-thermal-retry="qa-thermal"]').click();
       assert.equal(await page.locator('[data-harvest-thermal-retry="qa-thermal"]').isDisabled(),true);
@@ -108,7 +109,10 @@ const os = require("node:os");
       await page.locator('[data-harvest-thermal-retry="qa-thermal"]').click();
       await page.waitForFunction(()=>!document.querySelector('[data-harvest-thermal-cancel="qa-thermal"]'));
       assert.equal(await stored(),retryBefore,"Failed fetch must preserve saved data");
-      await page.evaluate(()=>{ window.RiceOS.weather.fetchDailyRange=async()=>({count:3,total:72,rows:[{dataset:"QA deterministic"}],retrievedAt:"QA"}); });
+      await page.evaluate(()=>{ window.RiceOS.weather.fetchDailyRange=async start=>({
+        rows:[0,1,2].map(day=>({date:RiceOS.utils.dateAddDays(start,day),tempMean:24,source:"Open-Meteo Archive"})),
+        retrievedAt:RiceOS.utils.now()
+      }); });
       await page.locator('[data-harvest-thermal-retry="qa-thermal"]').click();
       await page.waitForFunction(({d})=>window.RiceOS.state.data().fieldWorks.find(w=>w.workId==="qa-thermal").harvestSnapshots.find(s=>s.fieldId===d).thermal?.total===72,thermal);
       assert.equal(await page.locator('[data-harvest-thermal-retry="qa-thermal"]').count(),0,"Complete historical snapshot must not be overwritten");

@@ -6,7 +6,7 @@ for(const field of [{fieldId:"a",varietyId:"v"},null]){
   const calls=[], scoped=[];
   const c=vm.createContext({state:{field:()=>field},selectedFieldId:field?.fieldId||"",selectedTab:"karte",reviewView:"compare",compareFromHub:true,compareFilter:"harvest",topView:"fields",
     reviewYearValue:()=>"2026",U:{today:()=>"2026-11-14"},RiceOS:{navigation:{clear:()=>{throw Error("Must not clear review state");}},
-      app:{openInput:(screen,origin)=>calls.push([screen,origin])},
+      app:{openInput(screen,origin,options){calls.push([screen,origin]);c.RiceOS.screens.harvestLedger.setScope(options.scope);}},
       screens:{harvestLedger:{setScope:scope=>scoped.push(JSON.parse(JSON.stringify(scope)))},results:{editResult:()=>{throw Error("No automatic legacy editor");}}}}});
   vm.runInContext(`${route}\nopenHarvestResults();`,c);
   assert.deepEqual(calls,[["harvest-ledger","annual"]]);

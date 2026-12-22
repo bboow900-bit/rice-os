@@ -45,10 +45,17 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.c
    };
    const baseline = await raw(), baselineRequests = externalRequests;
    await page.locator('.nav-item[data-screen="annual"]:visible').click(); await page.locator("#annualYear").selectOption("2028");
-   await page.locator(`[data-annual-open-field="${f.a}"]`).click(); await page.locator("[data-annual-open-compare]").click(); await section().waitFor();
+   const openTiming = async id => {
+    await page.locator(`[data-annual-open-field="${id}"]`).click();
+    await page.locator("[data-annual-open-compare]").click();
+    const more = page.locator("details.annual-compare-more");
+    if (!await more.evaluate(node => node.open)) await more.locator(":scope > summary").click();
+    await section().waitFor();
+   };
+   await openTiming(f.a);
    assert.match(await section().innerText(),/実施日で比較・対象年産で分類/);
    assert.match(await row("autumnTillage").innerText(),/2027年産 \/ 2件/); assert.match(await row("autumnTillage").innerText(),/2028年産 \/ 2件/);
-   for (const date of ["2026-10-10","2026-10-20","2027-11-12","2027-11-22"]) assert.match(await row("autumnTillage").innerText(),new RegExp(date));
+   for (const date of ["2026/10/10","2026/10/20","2027/11/12","2027/11/22"]) assert.match(await row("autumnTillage").innerText(),new RegExp(date));
    assert.match(await row("autumnTillage").locator(".annual-work-timing-delta").innerText(),/初回：前年より33日遅い/);
    assert.match(await row("autumnTillage").locator(".annual-work-timing-delta").innerText(),/最終：前年より33日遅い/);
    assert.match(await row("planting").locator(".annual-work-timing-delta").innerText(),/初回：前年より2日早い/);
@@ -67,7 +74,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.c
    assert.equal(await raw(),baseline); assert.equal(externalRequests,baselineRequests,"Read-only timing review must not fetch weather");
    const priorOnlyLabel = await row("ridgePlastering").locator(".annual-work-timing-delta").innerText();
    assert.equal(priorOnlyLabel.includes("前年記録なし"),false,"Previous-only row must not claim previous-year records are missing");
-   await page.locator("[data-annual-close-compare]").click(); await page.locator("#appBackButton").click(); await page.locator(`[data-annual-open-field="${f.b}"]`).click(); await page.locator("[data-annual-open-compare]").click(); await section().waitFor();
+   await page.locator("[data-annual-close-compare]").click(); await page.locator("#appBackButton").click(); await openTiming(f.b);
    assert.equal(await section().locator('[data-annual-record-open-id="qa-time-now-first"]').count(),0,"Other fields must not leak in"); assert.equal(await raw(),baseline);
    await page.reload({waitUntil:"networkidle"}); assert.equal(await raw(),baseline); assert.deepEqual(errors,[]); console.log(`PASS annual work timing ${width}`);
   } finally { await context.close(); }

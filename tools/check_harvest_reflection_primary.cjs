@@ -59,7 +59,7 @@ const appUrl = process.env.RICE_TEST_URL || "http://127.0.0.1:4182/index.html";
       await page.locator('#screen-annual.active').waitFor();
       assert.equal(await page.evaluate(() => localStorage.getItem(RiceOS.schema.STORE_KEY)), before);
       if (!await detail.count()) await page.locator('[data-annual-record-open-id="reflection-primary"]:visible').click();
-      await detail.locator('[data-annual-record-detail-back]:visible').click();
+      await page.locator('#appBackButton[data-annual-record-detail-back]:visible').click();
       await page.locator('.annual-story').waitFor();
       assert.equal(await page.evaluate(() => localStorage.getItem(RiceOS.schema.STORE_KEY)), before);
       await recap.locator('[data-harvest-edit-section="reason"]').click();

@@ -93,8 +93,8 @@ shipments.openNew("2027-01-10", { season: 2026, varietyId: "v" });
 values.grade = ""; values.destinationName = "Buyer"; submit();
 saved = S.shipments().find(row => ![sale.shipmentId, outgoing.shipmentId, "legacy"].includes(row.shipmentId) && row.kind === "sale" && row.pricePer60Kg === 30000);
 assert(saved); assert.equal(Object.hasOwn(saved, "grade"), false); assert.equal(Object.hasOwn(saved, "destinationName"), false);
-assert.match(hosts.harvestLedgerContent.innerHTML, /<span>1\/10<\/span>/);
-assert.doesNotMatch(hosts.harvestLedgerContent.innerHTML, /<span>2027\/1\/10/);
+assert.match(hosts.harvestLedgerContent.innerHTML, /<span>2027\/1\/10<\/span>/, "Show the calendar year when it differs from the crop year");
+assert.match(hosts.harvestLedgerContent.innerHTML, /<span>10\/1<\/span>/, "Same-year milling stays compact");
 
 // Exercise the actual scoped workflow and app back functions with DOM rendering stubbed.
 const resultsSource = fs.readFileSync(path.resolve(__dirname, "../assets/js/screens/results.js"), "utf8");

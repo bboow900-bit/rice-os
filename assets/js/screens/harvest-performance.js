@@ -3,6 +3,7 @@
   const R = window.RiceOS = window.RiceOS || {};
   const U = R.utils, state = R.state;
   let selectedYear = Number(U.today().slice(0,4));
+  let selectedVariety = "";
   let bound = false;
   const drafts = new Map();
   const expanded = new Set();
@@ -77,7 +78,7 @@
       <h4 class="hp-section-title">成果</h4><div class="hp-primary"><strong>${known(row.balesPer10a) ? text(row.balesPer10a) : known(row.areaA) ? "収量未確認" : "面積未確認"}</strong><span>俵／10a${complete ? "" : "（登録分）"}</span></div>
       ${goalFor(row)}
       ${!known(row.areaA) ? `<button type="button" class="secondary" data-hp-edit="${U.attr(row.varietyId)}">集計面積を登録</button>` : ""}
-      <dl class="hp-metrics"><div><dt>${complete ? "収量" : "登録収量小計"}</dt><dd>${text(row.totalBales)}俵（60kg） / ${text(row.totalKg)}kg</dd></div><div><dt>年産・品種の集計面積</dt><dd>${known(row.areaA) ? `${text(row.areaA)}a` : "未登録"}</dd></div></dl>
+      <dl class="hp-metrics"><div><dt>${complete ? "収量" : "登録収量小計"}</dt><dd>${known(row.totalKg) ? `${text(row.totalBales)}俵（60kg） / ${text(row.totalKg)}kg` : "未登録"}</dd></div><div><dt>年産・品種の集計面積</dt><dd>${known(row.areaA) ? `${text(row.areaA)}a` : "未登録"}</dd></div></dl>
       ${areaFor(row)}
       ${!known(row.totalKg) && known(row.knownKg) ? `<p class="hp-muted">数量確認済み分の小計：${text(row.knownKg)}kg（${text(row.knownKg / 60)}俵）。年産総量は未確定です。</p>` : ""}
       <p class="hp-muted">籾摺り記録 ${Number(row.recordCount) || 0}件${row.missingQuantityCount ? ` / 数量未確認 ${Number(row.missingQuantityCount)}件` : ""}</p>
@@ -91,13 +92,17 @@
     if (!root) return;
     const available = typeof state.harvestPerformanceFor === "function";
     const rows = available ? state.harvestPerformanceFor(selectedYear) : [];
+    const priority = selectedVariety && rows.find(row => row.varietyId === selectedVariety);
+    const ordered = priority ? [priority, ...rows.filter(row => row !== priority)] : rows;
     const currentYear = Number(U.today().slice(0,4));
     const years = [...new Set([selectedYear,...Array.from({length:5},(_,i) => currentYear-i),...(state.millingRecordsFor ? state.millingRecordsFor({}) : []).map(row => Number(row.season)),...(state.data().harvestYearReviews || []).map(row => Number(row.season))])].filter(year => Number.isInteger(year) && year >= 1900 && year <= 2200).sort((a,b) => b-a);
-    root.innerHTML = `<header class="screen-head annual-pop-heading hp-pop-heading"><div><p class="annual-pop-kicker">年産別の収穫成績</p><h2>${selectedYear === currentYear ? "今年の実り" : `${selectedYear}年産の実り`}</h2></div><img class="annual-pop-rice" src="assets/images/ui-pop/harvest-rice.png" width="144" height="144" alt="" decoding="async"></header><div class="hp-toolbar"><label>年産<select id="hpYear">${years.map(year => `<option value="${year}"${year === selectedYear ? " selected" : ""}>${year}年産</option>`).join("")}</select></label><label>収量を追加する品種<select id="hpAddVariety">${state.varieties().map(row => `<option value="${U.attr(row.varietyId)}">${U.escapeHTML(row.name)}</option>`).join("")}</select></label><button type="button" class="secondary" data-hp-quantity=""${state.varieties().length ? "" : " disabled"}>籾摺り収量を追加</button></div><p class="hp-muted">籾摺り後の登録収量。従来の品種別集計は加算しません。面積はこの年産・品種の保存値です。</p>${rows.map(renderCard).join("") || `<p class="hp-empty">${available ? "この年産の収穫成績はまだ登録されていません。" : "収穫成績を読み込めませんでした。"}</p>`}`;
+    root.innerHTML = `<header class="screen-head annual-pop-heading hp-pop-heading"><div><p class="annual-pop-kicker">年産別の収穫成績</p><h2>${selectedYear === currentYear ? "今年の実り" : `${selectedYear}年産の実り`}</h2></div><img class="annual-pop-rice" src="assets/images/ui-pop/harvest-rice.png" width="144" height="144" alt="" decoding="async"></header><div class="hp-toolbar"><label>年産<select id="hpYear">${years.map(year => `<option value="${year}"${year === selectedYear ? " selected" : ""}>${year}年産</option>`).join("")}</select></label><label>収量を追加する品種<select id="hpAddVariety">${state.varieties().map(row => `<option value="${U.attr(row.varietyId)}"${row.varietyId === selectedVariety ? " selected" : ""}>${U.escapeHTML(row.name)}</option>`).join("")}</select></label><button type="button" class="secondary" data-hp-quantity=""${state.varieties().length ? "" : " disabled"}>籾摺り収量を追加</button></div><p class="hp-muted">籾摺り後の登録収量。従来の品種別集計は加算しません。面積はこの年産・品種の保存値です。</p>${ordered.map(renderCard).join("") || `<p class="hp-empty">${available ? "この年産の収穫成績はまだ登録されていません。" : "収穫成績を読み込めませんでした。"}</p>`}`;
   }
-  function open(year) {
-    const value = Number(year);
+  function open(year, varietyId = "") {
+    const value = year === "all" ? Number(U.today().slice(0,4)) : Number(year);
     if (Number.isInteger(value) && value >= 1900 && value <= 2200) selectedYear = value;
+    selectedVariety = varietyId && state.variety(varietyId) ? varietyId : "";
+    if (selectedVariety) openSections.add(`${keyFor(selectedVariety)}|plans`);
     render();
   }
   function capture(form, completionTouched) {
@@ -116,6 +121,7 @@
     bound = true;
     root.addEventListener("input",event => { const form = event.target.closest("[data-hp-form]"); if (form) { if (event.target.name === "areaA") form.elements.namedItem("areaMode").value = "manual"; capture(form,event.target.name === "completed"); } });
     root.addEventListener("change",event => {
+      if (event.target.id === "hpAddVariety") { selectedVariety = event.target.value; return; }
       if (event.target.id === "hpYear") { selectedYear = Number(event.target.value); render(); return; }
       const form = event.target.closest("[data-hp-form]"); if (form) capture(form,event.target.name === "completed");
     });

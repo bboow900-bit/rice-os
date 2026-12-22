@@ -67,6 +67,12 @@
     const sheetOpen = Boolean(RiceOS.bottomSheet && RiceOS.bottomSheet.isOpen && RiceOS.bottomSheet.isOpen()
       || RiceOS.screens.fertilizer?.isOpen?.());
     const canGoBack = sheetOpen || hasRoute || Boolean(inputOriginScreen) || Boolean(mod && typeof mod.canHandleBack === "function" && mod.canHandleBack());
+    const annual = !sheetOpen && activeScreen === "annual" && U.$("annualTimeline");
+    const detail = annual && mod?.isRecordDetailOpen?.();
+    const comparison = annual && annual.querySelector?.(".annual-compare-experience");
+    button.toggleAttribute?.("data-annual-record-detail-back", Boolean(detail));
+    button.toggleAttribute?.("data-annual-close-compare", Boolean(comparison && !annual.querySelector("[data-annual-close-compare]")));
+    button.setAttribute?.("aria-label", detail ? "実績詳細から戻る" : comparison ? "比較を閉じる" : "戻る");
     button.classList.toggle("hidden", !canGoBack);
   }
 
@@ -164,6 +170,8 @@
     }
     // An input layer must return before consuming its underlying field route.
     if (inputOriginScreen && !hasInputChildRoute()) { returnFromInput(); return; }
+    if (activeScreen === "annual" && currentRoute?.options?.destination === "annual-history"
+      && RiceOS.screens.annual?.canLeaveField?.() === false) return;
     if (RiceOS.navigation && RiceOS.navigation.back && RiceOS.navigation.back()) {
       updateBackButton();
       return;
@@ -237,6 +245,7 @@
       button.addEventListener("click", () => {
         const current = screenModule(activeScreen);
         if (current && typeof current.canLeave === "function" && !current.canLeave()) return;
+        if (activeScreen !== "annual" && originPrimary === "annual" && RiceOS.screens.annual?.canLeave?.() === false) return;
         clearInputOrigin();
         if (activeScreen === "annual" && RiceOS.screens.annual && RiceOS.screens.annual.resetNavigation) {
           RiceOS.screens.annual.resetNavigation();
@@ -390,7 +399,7 @@
     const options = route.options || {};
     if (options.destination === "annual-compare" && (!RiceOS.state.field(fieldId) || !RiceOS.screens.annual?.openComparison)) return false;
     if (["annual-history", "annual-compare"].includes(options.destination) && RiceOS.screens.annual && RiceOS.screens.annual.openField) {
-      show("annual", { skipHistory: true });
+      show("annual", { skipHistory: true, inputTransition: options.originScreen === "harvest-performance" });
       const yearSelect = U.$("annualYear");
       if (yearSelect && RiceOS.schema.validCropYear(options.season)) {
         const year = String(Number(options.season));
@@ -465,7 +474,9 @@
       if (options.destination === "annual-history" && RiceOS.screens.annual?.resetNavigation) {
         RiceOS.screens.annual.resetNavigation({ preserveHub: true });
         const yearSelect = U.$("annualYear");
-        if (yearSelect && RiceOS.schema.validCropYear(options.returnAnnualYear)) yearSelect.value = String(Number(options.returnAnnualYear));
+        if (yearSelect && (options.returnAnnualYear === "all" || RiceOS.schema.validCropYear(options.returnAnnualYear))) {
+          yearSelect.value = String(options.returnAnnualYear);
+        }
       }
       show("harvest-performance", { skipHistory: true });
       return true;

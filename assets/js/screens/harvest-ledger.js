@@ -9,7 +9,7 @@
     const text = String(value || "");
     const parsed = new Date(`${text}T00:00:00Z`);
     return /^\d{4}-\d{2}-\d{2}$/.test(text) && Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === text
-      ? `${Number(text.slice(5, 7))}/${Number(text.slice(8, 10))}` : U.fd(value);
+      ? `${text.slice(0, 4) === String(season) ? "" : text.slice(0, 4) + "/"}${Number(text.slice(5, 7))}/${Number(text.slice(8, 10))}` : U.fd(value);
   }
   const number = (value, minimumFractionDigits = 0) => value == null || !Number.isFinite(value) ? "未集計" : value.toLocaleString("ja-JP", { minimumFractionDigits, maximumFractionDigits: 1 });
   const quantity = kg => kg == null ? "未集計" : `<strong>${number(kg / 60)}</strong><small>俵</small>`;
@@ -68,7 +68,7 @@
       else if (button.hasAttribute("data-harvest-ledger-new-shipment")) { open("shipments"); R.screens.shipments.openNew(date, { season, varietyId, originOnly: true }); }
       else if (button.hasAttribute("data-harvest-ledger-record")) {
         if (button.dataset.harvestLedgerType === "shipment") { open("shipments"); R.screens.shipments.openDetail(button.dataset.harvestLedgerRecord, { originOnly: true }); }
-        else { open("results"); R.screens.results.openMillingDetail(button.dataset.harvestLedgerRecord); }
+        else { open("results"); R.screens.results.openMillingDetail(button.dataset.harvestLedgerRecord, { originOnly: true }); }
       } else if (button.hasAttribute("data-harvest-ledger-results")) { open("results"); R.screens.results.openMillingLedger(); setInput("millingLedgerYear", season); }
       else if (button.hasAttribute("data-harvest-ledger-shipments")) { open("shipments"); setInput("shipmentFilterSeason", season); }
       else if (button.hasAttribute("data-harvest-ledger-performance")) { open("harvest-performance"); R.screens.harvestPerformance.open(season); }

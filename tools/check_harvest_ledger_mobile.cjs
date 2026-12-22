@@ -171,7 +171,7 @@ const UI = {
         assert.ok((await page.locator("#screen-results.active").innerText()).includes("QA independent new milling"));
         await shot("source-detail");
         await click("#appBackButton");
-        if (!await page.locator(UI.ledger).count()) await click("#appBackButton");
+        assert(await page.locator(UI.ledger).isVisible(), "A single back from the milling detail returns to the originating ledger");
         await page.locator(UI.ledger).waitFor(); assert.equal(await raw(), beforeSource);
         stage = "stored grade destination and unknown fields UI roundtrip";
         await click('[data-harvest-ledger-record="qa-old-brown"]');
@@ -193,6 +193,9 @@ const UI = {
         await revealField("#millingMemo");
         await page.locator("#millingMemo").fill("QA cancelled source edit");
         await click("[data-milling-cancel]"); assert.equal(await raw(), beforeMillingEdit);
+        await click("#appBackButton");
+        assert(await page.locator(UI.ledger).isVisible(), "Cancel returns to detail, then one back to the ledger");
+        await click(`[data-harvest-ledger-record="${milling.millingId}"]`);
         await click(editMilling); await page.locator("[data-milling-bags]").first().fill("7");
         await click('#millingForm [type="submit"]'); await checkStock(335, 30); await preserved();
         const beforeMillingDelete = await raw(); await click(deleteMilling); assert.equal(await raw(), beforeMillingDelete);

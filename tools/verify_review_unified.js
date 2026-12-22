@@ -33,6 +33,6 @@ assert(!tabs.includes('data-annual-tab='),"No duplicate five-tab record surface"
 assert(tabs.includes('renderWaterTab(field)'),"Legacy water reconciliation remains reachable");
 assert(source.includes('data-annual-history-category'));
 assert(source.includes('data-annual-field-settings'));
-assert(source.includes('RiceOS.app.openInput("harvest-ledger", "annual")'));
+assert(source.includes('RiceOS.app.openInput("harvest-ledger", "annual", { scope })'));
 assert(!source.includes('data-annual-results>品種集計の結果へ'));
 console.log("PASS unified review: ordinary observations/photos retained, factual milestones, read-only filters, shared destinations");

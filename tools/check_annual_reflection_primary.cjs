@@ -28,8 +28,9 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    const baseline=await page.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY));
    await page.locator('.nav-item[data-screen="annual"]:visible').click();await page.locator('#annualYear').selectOption('2026');
    await page.locator('#toast').waitFor({state:'hidden',timeout:10000});
-   const menuTarget=await page.locator('.annual-menu-button:visible').boundingBox();
-   assert(menuTarget && menuTarget.width>=44 && menuTarget.height>=44,'Legacy CSS must not shrink the annual menu target');
+   assert.equal(await page.locator('.annual-menu-button').count(),0);
+   const yearTarget=await page.locator('#annualYear:visible').boundingBox();
+   assert(yearTarget && yearTarget.width>=44 && yearTarget.height>=44,'Year selector retains a touch-sized target');
    const shot=async name=>{assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:path.join(os.tmpdir(),`rice-annual-reflection-${name}-${width}.png`)});};
    const headerMetrics=[];
    const checkHeader=async (panel,name)=>{
@@ -39,7 +40,7 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
      const r=el.getBoundingClientRect(),title=el.querySelector('h3'),badge=el.querySelector('.annual-tab-year');
      const metric=node=>{const b=node.getBoundingClientRect(),s=getComputedStyle(node);return{x:b.x-r.x,y:b.y-r.y,h:b.height,size:s.fontSize,weight:s.fontWeight,family:s.fontFamily,line:s.lineHeight,color:s.color,border:s.border,background:s.backgroundColor};};
      const nav=document.querySelector('.annual-hub-nav').getBoundingClientRect();
-     return{height:r.height,width:r.width,left:r.left,navGap:r.top-nav.bottom,title:metric(title),badge:metric(badge)};
+     return{height:r.height,width:r.width,left:r.left,navGap:nav.top-r.bottom,title:metric(title),badge:metric(badge)};
     }));
     await header.screenshot({path:path.join(os.tmpdir(),`rice-unified-header-${name}-${width}.png`)});
    };
@@ -53,7 +54,7 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    assert.doesNotMatch(await card.innerText(),/最終更新|作業.*件|天のつぶ/);
    assert((await card.locator('.annual-field-card-art').boundingBox()).width>=88);
    await shot('fields');
-   const fieldsPanel=page.locator('.annual-field-picker');
+   const fieldsPanel=page.locator('[data-annual-hub-panel="fields"]');
    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
    await shot('overview');
    const harvestEntry=page.locator('.annual-v2-top > [data-annual-harvest-ledger]');
@@ -96,7 +97,7 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    assert.equal(await materials.getAttribute('open'),'');
    assert.equal(await page.evaluate(()=>document.activeElement?.dataset.annualRecordOpenId),'reflection-herbicide');
    await page.locator('[data-annual-hub-view="compare"]').click();await shot('compare-picker');
-   await checkHeader(page.locator('.annual-hub-compare'),'compare');
+   await checkHeader(page.locator('[data-annual-hub-panel="compare"]'),'compare');
    assert.deepEqual(headerMetrics[1],headerMetrics[0],'Fields and materials headers must share geometry and typography');
    assert.deepEqual(headerMetrics[2],headerMetrics[0],'Compare header must use the same geometry and typography');
    await page.locator(`[data-annual-hub-compare-field="${id}"]`).click();
@@ -131,9 +132,8 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    await page.locator('.annual-compare-experience').waitFor();
    assert.match(await page.locator('.annual-compare-memos').innerText(),/来年は畦際/);
    await page.locator('[data-annual-close-compare]').click();
-   await page.locator('[data-annual-hub-panel="compare"]').waitFor();
-   await page.locator('[data-annual-hub-view="fields"]').click();
-   await page.locator(`[data-annual-hub-open-field="${id}"]`).click();
+    await page.locator('.annual-story').waitFor();
+    assert.equal(await page.locator('[data-annual-field-switch]').inputValue(),id,'Comparison opened from the field returns to that field');
    assert.equal(await page.locator('#screen-annual .annual-fab').count(),0,'Field history does not show a floating add button');
    await page.locator('.annual-season-notes').scrollIntoViewIfNeeded();await shot('notes');
    assert.match(await page.locator('.annual-season-notes').innerText(),/畦際/);assert.match(await page.locator('.annual-carryover-notes').innerText(),/今年の記録/);

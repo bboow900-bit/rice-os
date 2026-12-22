@@ -33,11 +33,11 @@ assert(
   "Normal card taps must open the read-only detail instead of an editor"
 );
 assert(
-  /data-annual-record-detail-back/.test(annual) && /if \(recordDetail\) \{[\s\S]*recordDetail = null/.test(annual),
+  /data-annual-record-detail-back/.test(app) && /if \(recordDetail\) \{[\s\S]*recordDetail = null/.test(annual),
   "Record detail must have an in-page return path to the annual flow"
 );
 assert(
-  /hasTransientBackState: \(\) => Boolean\((?:topView === "reflection" \|\| reflectionSourceReturn \|\| )?closureDraft \|\| recordDetail \|\| expandedFlowRecord \|\| materialReviewView \|\| reviewView === "compare"\)/.test(annual) && /activeScreen === "annual"[\s\S]*hasTransientBackState\(\)/.test(app),
+  /hasTransientBackState: .*closureDraft.*recordDetail \|\| expandedFlowRecord \|\| materialReviewView \|\| reviewView === "compare"/.test(annual) && /activeScreen === "annual"[\s\S]*hasTransientBackState\(\)/.test(app),
   "The shared back button must close annual detail and inline summaries before a prior route"
 );
 assert(
@@ -69,7 +69,7 @@ assert(
   "Visible annual-flow action menus must retain a touch-sized target"
 );
 assert(
-  /\.annual-record-detail-back \{[\s\S]*width: 42px[\s\S]*height: 42px/.test(css),
+  /\.app-back-button \{[^}]*width: 44px[^}]*height: 44px/.test(css),
   "Record detail must keep a touch-sized return button"
 );
 assert(

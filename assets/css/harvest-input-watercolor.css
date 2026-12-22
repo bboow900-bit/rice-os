@@ -75,7 +75,7 @@ html:has(:is(#screen-harvest-ledger,#screen-shipments,#screen-results,#screen-ha
 :is(#screen-shipments,#screen-results) :is(.form-grid.dense > label,.stack-form > label) { display:grid; grid-template-columns:86px minmax(0,1fr); align-items:center; gap:8px; }
 :is(#screen-shipments,#screen-results) .wide { grid-column:auto; }
 :is(#screen-shipments,#screen-results) :is(.form-actions,.shipment-detail-actions) { display:grid; gap:8px; grid-template-columns:minmax(0,1fr); margin:12px 0; }
-:is(#screen-shipments,#screen-results) .form-actions > button { width:100%; min-height:46px; font:700 17px/1.5 var(--hn-serif); }
+:is(#screen-shipments,#screen-results) .form-actions > button { width:100%; min-height:46px; font:700 17px/1.5 var(--hn-gothic); }
 :is(#screen-shipments,#screen-results) :is(.milling-warning,.shipment-error,.hl-warning) { color:#943b26; font-size:13px; line-height:1.6; }
 #screen-results :is(.milling-fields,.milling-fields legend) { margin:0; padding:0; border:0; }
 #screen-results .milling-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:8px 0; }
@@ -89,7 +89,7 @@ html:has(:is(#screen-harvest-ledger,#screen-shipments,#screen-results,#screen-ha
 :is(#screen-shipments,#screen-results) :is(.milling-total,.shipment-package-total) { display:block; margin:8px 0; padding:10px; border:0; border-radius:5px; background:#fff5d9; color:var(--hn-gold); text-align:center; font:500 23px/1.5 Georgia,var(--hn-serif); overflow-wrap:anywhere; }
 #screen-results #millingScope { color:#647665; font:400 13px/1.6 var(--hn-gothic); }
 #screen-results #resultsLedgerNav { margin-bottom:12px; }
-#screen-results #resultsLedgerNav [role="group"] > button { border-radius:0; border:0; border-bottom:3px solid transparent; background:transparent; color:#526653; }
+#screen-results #resultsLedgerNav [role="group"] > button { font-family:var(--hn-gothic); border-radius:0; border:0; border-bottom:3px solid transparent; background:transparent; color:#526653; }
 #screen-results #resultsLedgerNav [role="group"] > button.primary { border-bottom-color:#a88825; color:var(--hn-ink); }
 #screen-results :is([data-milling-detail],[data-shipment-issue-detail],[data-result-detail]) { padding:8px 0; }
 #screen-results :is([data-milling-detail],[data-shipment-issue-detail],[data-result-detail]) > h3 { margin:0 0 12px; padding:10px 0; border-bottom:1px solid var(--hn-rule); font-size:21px; }

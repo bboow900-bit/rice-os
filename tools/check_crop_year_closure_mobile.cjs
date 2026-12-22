@@ -8,20 +8,20 @@ const formatterInfo = { closed: false,closedAt: "2026-10-09T16:00:00Z",activeCro
   { action: "closed",at: "2026-02-30T00:00:00Z" }, { action: "closed",at: "not-a-date" },
   { action: "unknown",at: "2026-10-12T00:00:00Z" }, { action: "closed",at: null }
 ] };
-const formatted = vm.runInNewContext(`${closureSource}\nrenderCropYearClosure()`,{ closureYear: 2026,closureOpen: false,yearValue: () => "2026",state: { cropYearClosureFor: () => formatterInfo },U: { escapeHTML: String } });
+const formatted = vm.runInNewContext(`${closureSource}\nrenderCropYearClosure()`,{ closureOpen: false,reviewYearValue: () => "2026",state: { cropYearClosureFor: () => formatterInfo },U: { escapeHTML: String } });
 assert.match(formatted,/締め日 2026\/10\/10/);
 assert.equal((formatted.match(/data-crop-year-history-entry/g) || []).length,2);
 assert.ok(formatted.indexOf("2026/10/11 · 解除") < formatted.indexOf("2026/10/10 · 締め"));
 assert.ok(!/Invalid|NaN|2026\/2\/30|unknown/.test(formatted));
-const invalidClosed = vm.runInNewContext(`${closureSource}\nrenderCropYearClosure()`,{ closureYear: 2026,closureOpen: false,yearValue: () => "2026",state: { cropYearClosureFor: () => ({ ...formatterInfo,closedAt: "bad" }) },U: { escapeHTML: String } });
+const invalidClosed = vm.runInNewContext(`${closureSource}\nrenderCropYearClosure()`,{ closureOpen: false,reviewYearValue: () => "2026",state: { cropYearClosureFor: () => ({ ...formatterInfo,closedAt: "bad" }) },U: { escapeHTML: String } });
 assert.ok(!invalidClosed.includes("data-crop-year-closed-date"));
 const tiedInfo = { ...formatterInfo,history: ["closed","reopened","closed"].map(action => ({ action,at: "2026-10-09T16:00:00Z" })) };
 const tiedBefore = JSON.stringify(tiedInfo);
-const tiedHtml = vm.runInNewContext(`${closureSource}\nrenderCropYearClosure()`,{ closureYear: 2026,closureOpen: false,yearValue: () => "2026",state: { cropYearClosureFor: () => tiedInfo },U: { escapeHTML: String } });
+const tiedHtml = vm.runInNewContext(`${closureSource}\nrenderCropYearClosure()`,{ closureOpen: false,reviewYearValue: () => "2026",state: { cropYearClosureFor: () => tiedInfo },U: { escapeHTML: String } });
 assert.deepEqual([...tiedHtml.matchAll(/data-crop-year-history-entry>([^<]+)</g)].map(match => match[1]),["2026/10/10 · 締め","2026/10/10 · 解除","2026/10/10 · 締め"]);
 assert.equal(JSON.stringify(tiedInfo),tiedBefore,"Equal timestamp history rendering must not mutate source");
 const pairInfo = { ...tiedInfo,history: tiedInfo.history.slice(0,2) };
-const pairHtml = vm.runInNewContext(`${closureSource}\nrenderCropYearClosure()`,{ closureYear: 2026,closureOpen: false,yearValue: () => "2026",state: { cropYearClosureFor: () => pairInfo },U: { escapeHTML: String } });
+const pairHtml = vm.runInNewContext(`${closureSource}\nrenderCropYearClosure()`,{ closureOpen: false,reviewYearValue: () => "2026",state: { cropYearClosureFor: () => pairInfo },U: { escapeHTML: String } });
 assert.deepEqual([...pairHtml.matchAll(/data-crop-year-history-entry>([^<]+)</g)].map(match => match[1]),["2026/10/10 · 解除","2026/10/10 · 締め"]);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
 (async () => {

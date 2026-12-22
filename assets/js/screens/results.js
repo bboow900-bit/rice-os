@@ -91,7 +91,7 @@
     if (!record) return '<p role="alert">この記録は見つかりません。一覧へ戻って確認してください。</p>';
     const variety = state.variety(record.varietyId)?.name || record.varietyId || "品種未設定";
     const kg = kind === "milling" ? quantityKg(record) : null;
-    const facts = kind === "milling" ? [["実施日",record.date],["収量",kg === null || kg <= 0 ? "数量未確認" : `${numberText(kg)}kg / ${numberText(kg / 60)}俵（60kg）`],["対象",(record.fieldIds || []).length ? `${record.fieldIds.length > 1 ? "選択圃場合算" : "圃場指定"}：${record.fieldIds.map(id => state.field(id)?.name || id).join("・")}` : "品種集計"],...(record.packages || []).map(p => ["袋",`${p.kg}kg × ${p.bags}袋`]),["端数",record.looseKg === "" || record.looseKg == null ? "未登録" : `${record.looseKg}kg`],["メモ",record.memo]] : kind === "issue" ? [["日付",record.date],["理由",record.reason],["対応",record.action],["対応費用",record.costYen === "" || record.costYen == null ? "未登録" : `${numberText(Number(record.costYen))}円`],["メモ",record.memo]] : [["対象",record.fieldId ? `圃場指定：${state.field(record.fieldId)?.name || record.fieldId}` : "品種集計"],["作付面積",record.areaA],["収量",record.yield],["10aあたり収量",record.yieldPer10a],["1等米率",record.firstGradeRate],["売渡数量",record.shippedQuantity],["販売額",record.salesAmount],["10aあたり販売額",record.salesPer10a],["品質",record.quality],["反省点",record.reflection]];
+    const facts = kind === "milling" ? [["実施日",U.fd(record.date)],["収量",kg === null || kg <= 0 ? "数量未確認" : `${numberText(kg)}kg / ${numberText(kg / 60)}俵（60kg）`],["対象",(record.fieldIds || []).length ? `${record.fieldIds.length > 1 ? "選択圃場合算" : "圃場指定"}：${record.fieldIds.map(id => state.field(id)?.name || id).join("・")}` : "品種集計"],...(record.packages || []).map(p => ["袋",`${p.kg}kg × ${p.bags}袋`]),["端数",record.looseKg === "" || record.looseKg == null ? "未登録" : `${record.looseKg}kg`],["メモ",record.memo]] : kind === "issue" ? [["日付",U.fd(record.date)],["理由",record.reason],["対応",record.action],["対応費用",record.costYen === "" || record.costYen == null ? "未登録" : `${numberText(Number(record.costYen))}円`],["メモ",record.memo]] : [["対象",record.fieldId ? `圃場指定：${state.field(record.fieldId)?.name || record.fieldId}` : "品種集計"],["作付面積",record.areaA],["収量",record.yield],["10aあたり収量",record.yieldPer10a],["1等米率",record.firstGradeRate],["売渡数量",record.shippedQuantity],["販売額",record.salesAmount],["10aあたり販売額",record.salesPer10a],["品質",record.quality],["反省点",record.reflection]];
     const attrs = kind === "milling" ? "data-milling-action" : kind === "issue" ? "data-shipment-issue-action" : "data-result-action";
     const failure = kind === "milling" ? millingError : kind === "issue" ? issueError : resultError;
     return `<article data-${kind === "issue" ? "shipment-issue" : kind}-detail="${U.attr(id)}"><h3>${U.escapeHTML(record.season)}年産 / ${U.escapeHTML(variety)}</h3>${kind === "result" ? '<p class="muted">従来の品種別集計・品質記録。在庫には加算しません。</p>' : ""}<dl>${facts.map(([label,value]) => `<div><dt>${U.escapeHTML(label)}</dt><dd>${U.escapeHTML(value === "" || value == null ? "未登録" : value)}</dd></div>`).join("")}</dl>${kind === "issue" ? '<p class="muted">対応費用は利益ではありません。在庫から差し引きません。</p>' : ""}<p role="alert" class="milling-warning">${U.escapeHTML(failure)}</p><div class="form-actions"><button type="button" class="primary" ${attrs}="edit" data-id="${U.attr(id)}">編集</button><button type="button" class="danger" ${attrs}="delete" data-id="${U.attr(id)}">削除</button></div></article>`;
@@ -316,11 +316,15 @@
     millingOriginOnly = opts.originOnly === true;
     return true;
   }
-  function openMillingDetail(id) {
+  function openMillingDetail(id, opts = {}) {
     if (!millingRows().some(row => row.millingId === id)) return false;
     ledgerView = "milling-list"; detailId = ""; ledgerHistory.length = 0; editorReturn = null;
     millingLedgerMode = true; millingFormVisible = false;
-    goView("milling-detail", id);
+    if (opts.originOnly) {
+      millingOriginOnly = false;
+      ledgerView = "milling-detail"; detailId = id;
+      render(); syncNavigation();
+    } else goView("milling-detail", id);
     return true;
   }
   function openMillingLedger() {
