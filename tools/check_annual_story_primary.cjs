@@ -64,12 +64,13 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
         const image=frame.querySelector('img'), open=frame.closest('.annual-year-flow-open');
         const bounds=frame.getBoundingClientRect(), copy=open.querySelector('.annual-flow-copy').getBoundingClientRect();
         const thermal=open.querySelector('.annual-flow-thermal')?.getBoundingClientRect();
-        return {width:bounds.width,height:bounds.height,loaded:image.complete&&image.naturalWidth>0,
+        return {width:bounds.width,height:bounds.height,frameHeight:frame.offsetHeight,loaded:image.complete&&image.naturalWidth>0,
           copyClear:copy.right<=bounds.left+1,thermalClear:!thermal||thermal.right<=bounds.left+1};
       }));
       for(const art of artworkChecks){
         assert(art.loaded,'Botanical artwork loads');
-        assert(art.width>=70&&art.height>=74,JSON.stringify(art));
+        // The approved softened artwork scales its frame to 81%.
+        assert(art.width>=70 && art.frameHeight>=74 && Math.abs(art.height-art.frameHeight*.81)<1,JSON.stringify(art));
         assert(art.copyClear && art.thermalClear, 'Text stays left of artwork: ' + JSON.stringify(art));
       }
       const text=await flow.innerText(); assert.doesNotMatch(text,/undefined|NaN|Invalid Date|1030/);

@@ -37,7 +37,8 @@ async function checkClosureYears(page) {
     assert.equal(await page.locator('[data-crop-year-closure-year]').inputValue(), target);
     await start.click();
     await wizard.waitFor();
-    assert((await wizard.locator(':scope > header').innerText()).includes(`${target}年度の締め`));
+    assert.equal(await wizard.locator('header h2').innerText(), '年度の締め');
+    assert((await wizard.locator(':scope > header').innerText()).includes(`${target}年産`));
     await wizard.locator('[data-close-cancel]').click();
     await wizard.waitFor({ state: 'hidden' });
   }
@@ -63,7 +64,7 @@ async function openGlobalSourceAndBack(page) {
 async function assertStepThree(page, note, year = '2026') {
   const wizard = page.locator('[data-close-wizard]');
   await wizard.waitFor({ timeout: 5000 });
-  assert((await wizard.locator(':scope > header').innerText()).includes(`${year}年度の締め`), `Expected ${year} closure`);
+  assert((await wizard.locator(':scope > header').innerText()).includes(`${year}年産`), `Expected ${year} closure`);
   assert(await wizard.locator('li:nth-child(3)[aria-current="step"]').isVisible(), 'Expected step 3');
   const draft = wizard.locator('[data-close-note]');
   assert(await draft.isVisible(), 'Step 3 note must be visible after returning');
@@ -111,7 +112,7 @@ async function checkPerformanceYearReturn(page, { fieldId, varietyId }, before) 
     await annual.waitFor({ timeout: 5000 });
     assert.equal(await year.inputValue(), '2026', 'Annual records must use the performance year');
     assert.equal(await annual.locator('[data-annual-field-switch]').inputValue(), fieldId);
-    assert.match(await annual.locator('[data-annual-view-year]').innerText(), /2026年産/);
+    assert.match(await annual.locator('[data-annual-view-year], [data-annual-record-year]').innerText(), /2026年産/);
   };
 
   await year.selectOption('2025');

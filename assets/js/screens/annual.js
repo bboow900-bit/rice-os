@@ -19,6 +19,7 @@
   let comparisonExpanded = false;
   let closureOpen = false;
   let closureDraft = null;
+  let receiptOrigin = "fields";
   const carryoverSelection = new Map();
   let carryoverMessage = "";
   let carryoverOpen = false;
@@ -75,6 +76,7 @@
     return `<button type="button" class="annual-archive-preview" data-annual-record-open-kind="${U.attr(row.kind)}" data-annual-record-open-id="${U.attr(row.id)}" data-annual-record-open-label="${U.attr(row.title)}" ${!selectedFieldId && fieldId ? `data-annual-material-field="${U.attr(fieldId)}"` : ""}><time datetime="${U.attr(row.date)}">${U.escapeHTML(annualListDate(row.date, [main.startDate, main.actualEndDate, main.endDate]))}</time><span><b>${U.escapeHTML(row.title)}</b><small class="annual-archive-target" aria-label="${U.attr(`対象: ${target}`)}">${U.escapeHTML(target)}</small>${info ? `<small>${U.escapeHTML(info)}</small>` : ""}</span>${art ? `<img class="annual-archive-art" loading="lazy" alt="" src="assets/images/${art}">` : ""}<span aria-hidden="true">›</span></button>`;
   }
   let nextSeasonIdeaDraft = null;
+  let ideaFilter = "open";
   let seasonNoteDraft = null;
   let carryoverDraft = null;
   const thermalRetries = new Map();
@@ -889,9 +891,64 @@
     } catch (error) { return '<p class="annual-settlement-warning">年度締め前のバックアップを読み取れません。元の保存内容は変更していません。</p>'; }
   }
 
-  function renderCropYearSettlement(info, scope) {
+function closureMetric(label, value, unit = "") {
+    return `<div class="closing-line${value === "未集計" ? " missing" : ""}"><span>${label}</span><b>${value}${unit ? `<small> ${unit}</small>` : ""}</b></div>`;
+  }
+
+  function closureNumber(value) {
+    return Number.isFinite(value) ? value.toLocaleString("ja-JP", { maximumFractionDigits:2 }) : "未集計";
+  }
+
+  function closureYield(area, kg, target = 10, receipt = false) {
+    if (!Number.isFinite(kg) || !Number.isFinite(area) || area <= 0 || !Number.isFinite(target) || target <= 0) {
+      return closureMetric("10aあたり", "未集計");
+    }
+    const rate = kg / 60 * 10 / area;
+    const percent = Math.round(rate / target * 1000) / 10;
+    return `${closureMetric("10aあたり",closureNumber(rate),"俵")}
+      <div class="closing-goal">目標 ${closureNumber(target)}俵${receipt ? "" : `　達成率 ${closureNumber(percent)}%`}
+        <div><progress max="100" value="${Math.min(percent,100)}" aria-label="${closureNumber(target)}俵に対する達成率" aria-valuetext="${closureNumber(percent)}%"></progress><b aria-hidden="true">${closureNumber(percent)}%</b></div>
+      </div>`;
+  }
+
+  function closureQuantity(year, q) {
+    const bales = kg => Number.isFinite(kg) ? closureNumber(kg / 60) : "未集計";
+    const groups = { shipment:0, gift:0, household:0 };
+    if (Number.isFinite(q.dispatchedKg)) {
+      for (const row of state.shipments()) {
+        if (row.season !== year || row.riceType !== "brown" || row.inventoryRiceTypeUnverified) continue;
+        const key = row.kind === "sale" ? "shipment" : row.kind;
+        if (Object.hasOwn(groups,key)) groups[key] += state.inventoryPackageTotals(row.packages)?.kg || 0;
+      }
+    }
+    return `<div class="closing-total${q.receivedKg != null && bales(q.receivedKg).length > 3 ? " wide" : ""}"><h3>今年の収穫</h3>
+      ${q.receivedKg == null ? "<b>未集計</b>" : `<strong>${bales(q.receivedKg)}<small> 俵</small></strong><span>${closureNumber(q.receivedKg)} kg</span>`}</div>
+      ${closureYield(state.closingReviewFor(year).areaA,q.receivedKg)}
+      <h4>数量の内訳 <small>玄米</small></h4>
+      ${q.dispatchedKg == null ? closureMetric("出荷・配布・自家用","未集計") :
+        closureMetric("出荷・販売",bales(groups.shipment),"俵") + closureMetric("おすそ分け",bales(groups.gift),"俵") + closureMetric("自家用",bales(groups.household),"俵")}
+      ${closureMetric("残り",bales(q.remainingKg),q.remainingKg == null ? "" : "俵")}
+      <button type="button" class="annual-reflection-link" data-close-open-shipments>出荷・配布の記録を確認　›</button>`;
+  }
+
+  function closureSummary(current, step) {
+    const { quantity:q, sales, costs, differenceYen } = current;
+    const money = (label,value) => closureMetric(label,closureNumber(value),Number.isFinite(value) ? "円" : "");
+    const finance = money("販売金額",sales.pricedCount ? sales.amountYen : null)
+      + money("出荷対応費",costs.recordedCount > costs.unpricedCount ? costs.amountYen : null);
+    if (step === 0) return closureQuantity(current.year,q);
+    if (step === 1) return `<div class="closing-total wide"><h3>売上・費用</h3><span>販売金額</span>
+      ${sales.pricedCount && Number.isFinite(sales.amountYen) ? `<strong class="closing-yen">${closureNumber(sales.amountYen)}<small> 円</small></strong>` : "<b>単価付き記録なし</b>"}</div>
+      ${money("出荷対応費",costs.recordedCount > costs.unpricedCount ? costs.amountYen : null)}
+      ${money("登録分の差額",differenceYen)}
+      <h4>記録の内訳</h4>${closureMetric("単価付きの販売",sales.pricedCount,"件")}${closureMetric("費用を記録した対応",costs.recordedCount-costs.unpricedCount,"件")}`;
+    return `<h3>最終確認</h3><div class="closing-checks">
+      ${closureMetric("収穫量",q.receivedKg == null ? "未集計" : closureNumber(q.receivedKg / 60),q.receivedKg == null ? "" : "俵")}${finance}</div>`;
+  }
+
+  function renderCropYearSettlement(info, scope, step, saved = false) {
     if (!state.cropYearSettlementFor) return "";
-    const current = state.cropYearSettlementFor(info.year);
+    const current = saved ? info.settlementSnapshot : state.cropYearSettlementFor(info.year);
     if (!current) return "";
     const num = (value, suffix) => value === null || value === undefined || !Number.isFinite(Number(value))
       ? "未集計" : `${Number(value).toLocaleString("ja-JP", { maximumFractionDigits: 2 })}${suffix}`;
@@ -907,36 +964,82 @@
       </dl>`;
     };
     return `<section class="annual-settlement" data-annual-settlement>
-      <h4>数量・収支の確認</h4>${summary(current)}
+      ${step == null ? `${saved ? "" : "<h4>数量・収支の確認</h4>"}${summary(current)}` : closureSummary(current,step)}
+      ${step === 0 || step === 3 ? `<details class="closing-details"><summary>${step === 0 ? "kgで確認" : "数量・収支の詳細"}</summary>${summary(current)}` : ""}
       ${scope !== "quantity" ? '<p>生産原価全体ではなく、登録分の差額です。利益・入金済み額を示すものではありません。</p>' : ""}
       ${scope !== "quantity" ? `<p>費用の集計対象は出荷対応費のみです。資材購入費・整備費は含みません。</p>` : ""}
+      ${step === 0 ? "<p>残量があっても締められます。</p>" : ""}
+      ${step === 0 || step === 3 ? "</details>" : ""}
       ${(current.sales?.unpricedCount || current.sales?.unquantifiedCount || current.costs?.unpricedCount) ? `<p class="annual-settlement-warning">未計算：売上 ${(current.sales?.unpricedCount || 0) + (current.sales?.unquantifiedCount || 0)}件 / 対応費用 ${current.costs?.unpricedCount || 0}件</p>` : ""}
       ${(current.quantity?.whiteShipmentCount || current.quantity?.unquantifiedCount || current.quantity?.unclassifiedCount) ? '<p class="annual-settlement-warning">白米出荷・数量不足・品種未設定の記録は、玄米残量に未反映のものがあります。</p>' : ""}
-      ${info.settlementChanged ? '<p class="annual-settlement-warning" data-settlement-changed>締め後に変更あり。現在の集計を確認して再締めできます。</p>' : ""}
-      ${info.settlementSnapshot ? `<details data-saved-settlement><summary>締め時点の集計</summary>${summary(info.settlementSnapshot)}${info.settlementSnapshot.note ? `<p class="annual-close-note">${U.escapeHTML(info.settlementSnapshot.note)}</p>` : ""}</details>` : info.closed ? '<p>この年度の旧締めには集計保存がありません。</p>' : ""}
+      ${saved ? "" : info.settlementChanged ? '<p class="annual-settlement-warning" data-settlement-changed>締め後に変更あり。現在の集計を確認して再締めできます。</p>' : ""}
+      ${saved ? "" : info.settlementSnapshot ? `<details data-saved-settlement><summary>締め時点の集計</summary>${summary(info.settlementSnapshot)}${info.settlementSnapshot.note ? `<p class="annual-close-note">${U.escapeHTML(info.settlementSnapshot.note)}</p>` : ""}</details>` : info.closed && step == null ? '<p>この年度の旧締めには集計保存がありません。</p>' : ""}
     </section>`;
   }
 
   function renderClosureWizard(info) {
     if (!closureDraft || closureDraft.year !== info.year) return "";
-    const draft = closureDraft, labels = ["数量", "売上・費用", "引継ぎ", "最終確認"];
+    const draft = closureDraft, labels = ["数量", "売上・費用", "引き継ぎ", "最終確認"];
     const nextYear = draft.year + 1;
     return `<section class="annual-close-wizard" data-close-wizard aria-label="年度締めの確認">
-      <header><h3>${draft.year}年度の締め</h3><small>${draft.step+1} / 4　${labels[draft.step]}</small></header>
+      <header><small>振り返り　/　${draft.year}年産</small><h2>年度の締め</h2></header>
       <ol class="annual-close-progress">${labels.map((label, index) => `<li class="${index < draft.step ? "done" : index === draft.step ? "active" : "pending"}" ${index === draft.step ? 'aria-current="step"' : ""}><span class="annual-close-progress-circle" aria-hidden="true">${index < draft.step ? "&#10003;" : index + 1}</span><span>${label}</span></li>`).join("")}</ol>
-      ${draft.step < 2 ? renderCropYearSettlement({ ...info, settlementSnapshot: null }, draft.step === 0 ? "quantity" : "finance") : ""}
+      ${draft.step < 2 ? renderCropYearSettlement({ ...info, settlementSnapshot: null }, draft.step === 0 ? "quantity" : "finance",draft.step) : ""}
       ${draft.step === 0 ? renderAnnualReadiness(draft.year) : ""}
-      ${draft.step === 0 ? '<p>残量があっても締められます。数量が合わない場合は、確定前に記録を確認できます。</p><button type="button" class="secondary" data-close-open-shipments>出荷・配布の記録を確認</button>' : ""}
       ${draft.step === 1 ? '<p>単価・費用が未登録の分は未計算です。ここでの確認は、入金や全費用の確認を意味しません。</p>' : ""}
       ${draft.step === 2 ? `${renderReflectionCounts(draft.year)}<label>年度全体のひとこと（任意）<textarea data-close-note rows="4">${U.escapeHTML(draft.note)}</textarea></label><p>圃場・品種の元メモは変更しません。</p><button type="button" class="secondary" data-close-open-compare>前年と作業時期を見比べる</button>` : ""}
-      ${draft.step === 3 ? `${renderCropYearSettlement({ ...info, settlementSnapshot: null })}<p class="annual-close-note">${U.escapeHTML(draft.note || "振り返りメモなし")}</p><label><input type="checkbox" data-close-switch ${draft.switchToNext ? "checked" : ""} ${nextYear > 2200 ? "disabled" : ""}>新規作業の対象年度を${nextYear}年度に切り替える</label><p>保存済みの実施日・設定・履歴は変更しません。</p><label><input type="checkbox" data-close-confirm ${draft.confirmed ? "checked" : ""}>表示内容を確認しました</label>` : ""}
+      ${draft.step === 3 ? `${renderCropYearSettlement({ ...info, settlementSnapshot: null },null,3)}${renderClosingMemo(draft.note,state.closingReviewFor(draft.year))}<label><input type="checkbox" data-close-switch ${draft.switchToNext ? "checked" : ""} ${nextYear > 2200 ? "disabled" : ""}>新規作業を${nextYear}年度に切り替える</label><label><input type="checkbox" data-close-confirm ${draft.confirmed ? "checked" : ""}>表示内容を確認しました</label><p>保存済みの実施日・設定・履歴は変更しません。</p>` : ""}
       ${draft.error ? `<p role="alert" class="annual-settlement-warning">${U.escapeHTML(draft.error)}</p>` : ""}
       ${!info.closed && !info.counts.shipments ? '<p class="annual-settlement-warning">初めて年度を締めるには、出荷・販売・配布の記録が1件以上必要です。途中の確認は進められます。</p>' : ""}
-      <div class="annual-close-actions"><button type="button" class="secondary" data-close-cancel>中止</button>${draft.step > 0 ? '<button type="button" class="secondary" data-close-prev>戻る</button>' : ""}${draft.step < 3 ? '<button type="button" class="primary" data-close-next>確認して次へ</button>' : `<button type="button" class="primary" data-close-save ${!draft.confirmed || !info.closed && !info.counts.shipments ? "disabled" : ""}>確認内容を保存して締める</button>`}</div>
+      <div class="annual-close-actions"><button type="button" class="secondary" data-close-cancel>中止</button>${draft.step > 0 ? '<button type="button" class="secondary" data-close-prev>戻る</button>' : ""}${draft.step < 3 ? '<button type="button" class="primary" data-close-next>確認して次へ ›</button>' : `<button type="button" class="primary" data-close-save ${!draft.confirmed || !info.closed && !info.counts.shipments ? "disabled" : ""}>保存して締める</button>`}</div>
     </section>`;
   }
 
-  function renderCropYearClosure() {
+  function renderClosingMemo(text, review) {
+    const esc = U.escapeHTML;
+    const notes = Array.isArray(review?.handovers) ? review.handovers : [];
+    const note = item => `<p>${esc(item.name)}：${esc(item.text)}</p>`;
+    return `<div class="closing-memo"><h4>今年のひとこと</h4><p>${esc(text || "未記録")}</p>
+      <h4>来年への引き継ぎ</h4>${notes.length ? note(notes[0]) : `<p>${review ? "圃場の引き継ぎは未記録" : "締め時の記録なし"}</p>`}
+      ${notes.length > 1 ? `<details><summary>ほか${notes.length-1}圃場</summary>${notes.slice(1).map(note).join("")}</details>` : ""}
+    </div>`;
+  }
+
+  function renderClosureReceipt(info, date, history) {
+    const esc = U.escapeHTML;
+    const saved = info.settlementSnapshot;
+    const kg = saved?.quantity?.receivedKg;
+    const sales = saved?.sales;
+    const review = saved?.review;
+
+    const bales = Number.isFinite(kg) ? closureNumber(kg / 60) : "";
+
+    return `<div class="annual-v2-top"><section class="annual-close-entry">
+      <section class="annual-close-wizard closing-receipt" data-close-receipt>
+        <header><small>振り返り　/　年度の締め</small>
+          <h2>${info.year}年産の記録を<br>締めました</h2>
+          ${date ? `<span data-crop-year-closed-date>締め日 ${esc(date.text)}</span>` : ""}
+        </header>
+        ${!saved || info.settlementChanged ? `<div class="receipt-warning">
+          <p data-settlement-changed>${saved ? "締め後に変更があります。<br>表示は締め時点の記録です。" : "この年度は締め時の集計が保存されていません。"}</p>
+          <button type="button" data-crop-year-close="${info.year}" data-crop-year-refresh>現在の集計で再締め</button></div>` : ""}
+        ${saved ? `<div class="closing-total${bales.length > 3 ? " wide" : ""}"><h3>今年の収穫</h3>
+          ${bales ? `<strong>${bales}<small> 俵</small></strong><span>${closureNumber(kg)} kg</span>` : "<b>未集計</b>"}</div>
+          ${review ? closureYield(review.areaA,kg,review.target,true) : closureMetric("10aあたり","締め時の面積なし")}
+          ${closureMetric(sales?.unpricedCount || sales?.unquantifiedCount ? "販売金額（登録分）" : "年間販売金額",
+            sales?.pricedCount && Number.isFinite(sales.amountYen) ? closureNumber(sales.amountYen) : "未集計",
+            sales?.pricedCount && Number.isFinite(sales.amountYen) ? "円" : "")}
+          <details data-saved-settlement><summary>数量・収支の内訳</summary>${renderCropYearSettlement(info,null,null,true)}</details>
+          ${renderClosingMemo(saved.note,review)}` : ""}
+        ${history}
+        <div class="receipt-actions">
+          <button type="button" class="primary" data-receipt-back>振り返りに戻る</button>
+          <button type="button" data-crop-year-reopen="${info.year}">締めを解除</button>
+        </div>
+      </section></section></div>`;
+  }
+
+  function renderCropYearClosure(receipt = false) {
     const year = Number(reviewYearValue());
     const info = state.cropYearClosureFor(year);
     if (!info) return "";
@@ -961,14 +1064,16 @@
       const date = dated(row.at);
       return date ? [{ ...date, index, label: row.action === "closed" ? "締め" : "解除" }] : [];
     }).sort((a, b) => b.time - a.time || b.index - a.index);
-    return `<section class="annual-close-entry"><button type="button" class="primary annual-close-start" data-close-start="${year}"><b>${year}年度を締める・清算する</b><span>数量・売上・振り返りを順に確認 ›</span></button>
+    const log = history.length ? `<details data-crop-year-closure-history><summary>年度締めの履歴</summary>${history.map(row => `<p data-crop-year-history-entry>${U.escapeHTML(row.text)} · ${row.label}</p>`).join("")}</details>` : "";
+    if (receipt && info.closed) return renderClosureReceipt(info, closedDate, log);
+    return `<section class="annual-close-entry"><button type="button" class="primary annual-close-start" data-close-start="${year}"><b>${year}年度${info.closed ? "の締めを見る" : "を締める・清算する"}</b><span>数量・売上・振り返りを順に確認 ›</span></button>
       <details data-crop-year-closure ${closureOpen ? "open" : ""}>
       <summary>年度の締め・次年度</summary>
       <div class="annual-closure-body">
         <label>対象年度（年産）<input type="number" min="1900" max="2200" value="${year}" data-crop-year-closure-year></label>
         <strong>${year}年度 · ${info.closed ? "一区切り済み" : "未締め"}</strong>
         ${closedDate ? `<small data-crop-year-closed-date>締め日 ${U.escapeHTML(closedDate.text)}</small>` : ""}
-        ${history.length ? `<details data-crop-year-closure-history><summary>締め・解除の履歴</summary>${history.map(row => `<p data-crop-year-history-entry>${U.escapeHTML(row.text)} · ${row.label}</p>`).join("")}</details>` : ""}
+        ${log}
         <p>出荷・販売・配布 ${info.counts.shipments}件 / 収穫作業 ${info.counts.harvestWorks}件</p>
         ${typeof renderCropYearSettlement === "function" ? renderCropYearSettlement(info) : ""}
         ${typeof renderYearClosureBackups === "function" ? renderYearClosureBackups(year) : ""}
@@ -999,8 +1104,9 @@
   }
 
   function renderTop(rows) {
+    if (topView === "receipt") return renderCropYearClosure(true);
     if (topView === "reflection") return renderReflection();
-    if (topView === "ideas") return `<div class="annual-reflection-hub" id="annualHubNotes"><header class="annual-reflection-head"><h2>全体の来年メモ</h2><p>全年度共通</p></header>${renderNextSeasonIdeas()}</div>`;
+    if (topView === "ideas") return renderNextSeasonIdeas();
     if (closureDraft) {
       if (topView === "compare") return `<div class="annual-v2-top annual-close-comparison"><div class="annual-hub-panel">${renderHubCompare()}</div></div>`;
       return `<div class="annual-v2-top"><section class="annual-close-entry">${renderClosureWizard(state.cropYearClosureFor(closureDraft.year))}</section></div>`;
@@ -1065,7 +1171,7 @@
     return {
       fields,
       notes: fields.flatMap(field => (state.seasonNotesForField?.(field.fieldId, year, { includeCarryover: true }) || []).map(note => ({ ...note, fieldId: field.fieldId }))),
-      works: (state.data().fieldWorks || []).filter(row => state.cropYearForRecord(row) === Number(year) && row.harvestReview && isArchivedActualWork(row) && /稲刈り|収穫/.test(String(row.workName || "")) && !/落水/.test(String(row.workName || ""))),
+      works: (state.data().fieldWorks || []).filter(row => state.cropYearForRecord(row) === Number(year) && (row.harvestReview || row.fieldIds?.some(id => row.harvestTimingByField?.[id])) && isArchivedActualWork(row) && /稲刈り|収穫/.test(String(row.workName || "")) && !/落水/.test(String(row.workName || ""))),
       plans: (state.data().harvestYearReviews || []).filter(row => Number(row.season) === Number(year) && Object.values(row.plans || {}).some(text => String(text || "").trim())),
       ideas: state.nextSeasonIdeas?.() || []
     };
@@ -1081,26 +1187,39 @@
     const scope = [reflectionScope, withRecords, options[0]?.[0]].find(value => value && options.some(([id]) => id === value)) || "";
     if (reflectionMode !== "all") reflectionSelections[reflectionMode] = reflectionScope = scope;
 
-    const section = (title, source, content, link = "") => `<section class="annual-reflection-section">
-      <header><h3>${title}</h3><small>${source}</small></header>
+    const section = (title, source, content, link = "", type = "") => `<section class="annual-reflection-section" data-reflection-part="${type}" aria-label="${source}">
+      <h3>${title}</h3>
       ${content || '<p class="annual-reflection-memo muted">未記録</p>'}${link}</section>`;
-    const memo = (text, prefix = "") => `<p class="annual-reflection-memo">${prefix ? `<small>${esc(prefix)}</small> ` : ""}${esc(text || "")}</p>`;
+    const memo = (text, prefix = "") => {
+      const phrases = String(text || "").split(/(?<=[。、])/u).map(part =>
+        part.length <= 18 && !part.includes("\n") ? `<span>${esc(part)}</span>` : esc(part));
+      return `<p class="annual-reflection-memo">${prefix ? `<small>${esc(prefix)}</small>` : ""}${phrases.join("")}</p>`;
+    };
+    const datedMemo = (date, text, badge = "") => {
+      const parts = timelineDateParts(date, String(date).slice(0, 4) !== String(year));
+      return `<div class="reflection-date"><time>${esc(parts.day || "日付未記録")} <small>${esc(parts.weekday)}</small></time>${badge ? `<b>${esc(badge)}</b>` : ""}</div>${text ? memo(text) : ""}`;
+    };
     const fieldLink = (target, label) => scope ? `<button type="button" class="annual-reflection-link" data-annual-hub-open-field="${U.attr(scope)}" data-note-section="${target}">${label} ›</button>` : "";
     let contents;
     if (reflectionMode === "field") {
       const notes = sources.notes.filter(note => note.fieldId === scope);
       const observations = notes.filter(note => note.kind !== "carryover");
       const carry = notes.find(note => note.kind === "carryover");
-      const harvests = sources.works.filter(work => work.fieldIds?.includes(scope)).map(work => {
-        const lines = RiceOS.harvestReview?.describe(work, scope)?.summaryLines || [work.harvestReview.weedNote].filter(Boolean);
-        return memo(lines.join(" / ") || "観察記録あり", annualRecordDate(work.date))
+      const harvests = sources.works.filter(work => work.fieldIds?.includes(scope) && (work.harvestReview || work.harvestTimingByField?.[scope])).map(work => {
+        const model = RiceOS.harvestReview?.describe(work, scope);
+        const badge = model?.assessment.recorded ? model.assessment.label : "";
+        const reason = model?.timing.memo || model?.timing.delayReasonLabel || work.memo;
+        const observation = work.harvestReview?.weedNote || work.harvestReview?.surface;
+        const shared = !model?.timing.memo && !model?.timing.delayReasonLabel && work.fieldIds.length > 1;
+        const text = reason || observation || "";
+        return datedMemo(work.date, text ? (shared ? "対象圃場共通：" : "") + text : "", badge)
           + `<button type="button" class="annual-reflection-link" data-annual-hub-open-field="${U.attr(scope)}" data-reflection-harvest="${U.attr(work.workId)}">稲刈りの詳細を見る ›</button>`;
       });
-      contents = section("今年の気づき", "圃場の記録", observations.map(row => memo(row.text || row.memo || row.note, annualRecordDate(row.date))).join(""),
-          fieldLink("notes", observations.length ? "気づきを見る・編集" : "気づきを記録"))
-        + section("刈取り時の判断", "稲刈り実績", harvests.join(""))
-        + section("来年への引継ぎ", "圃場メモ", carry ? memo(carry.text || carry.memo || carry.note) : "",
-          fieldLink("carry", carry ? "引継ぎを編集" : "引継ぎを記録"));
+      contents = section("今年の気づき", "圃場の記録", observations.map(row => datedMemo(row.date, row.text || row.memo || row.note)).join(""),
+          fieldLink("notes", observations.length ? "気づきを見る・編集" : "気づきを記録"), "notes")
+        + section("刈取り時の判断", "稲刈り実績", harvests.join(""), "", "harvest")
+        + section("来年への引き継ぎ", "圃場メモ", carry ? memo(carry.text || carry.memo || carry.note) : "",
+          fieldLink("carry", carry ? "引き継ぎを編集" : "引き継ぎを記録"), "carry");
     } else if (reflectionMode === "variety") {
       const plans = sources.plans.filter(row => row.varietyId === scope);
       const labels = { continue: "続ける", change: "変える", undecided: "保留・未決定" };
@@ -1113,12 +1232,21 @@
         '<button type="button" class="annual-reflection-link" data-annual-reflection-ideas>全体メモを開く・追加 ›</button>');
     }
     const modes = [["field","圃場別"],["variety","品種別"],["all","全体"]];
-    return `<div class="annual-reflection-hub">
-      <header class="annual-reflection-head"><h2>${String(year) === U.today().slice(0,4) ? "今年の振り返り" : "年の振り返り"}</h2><p>${esc(year)}年産</p></header>
+    const scopeName = options.find(([id]) => id === scope)?.[1];
+    const scopeLabel = reflectionMode === "field" ? "圃場" : "品種";
+    return `<div class="annual-reflection-hub reflection-journal">
+      <header class="annual-reflection-head">
+        <small>振り返り　/　引き継ぎ</small>
+        <h2>${String(year) === U.today().slice(0,4) ? "今年の振り返り" : "年の振り返り"}</h2>
+        <div class="annual-reflection-scope">
+          ${reflectionMode === "all" ? "<span>全年度共通</span>" : `<label><span>${esc(scopeName || scopeLabel + "未登録")}</span>${options.length ? fieldPickerIcons.down : ""}
+            <select data-annual-reflection-scope aria-label="${scopeLabel}を切り替え" ${options.length ? "" : "disabled"}>${options.map(([id,label]) => `<option value="${U.attr(id)}" ${id === scope ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></label>`}
+          <b>${esc(year)}年産</b>
+        </div>
+      </header>
       <div class="annual-reflection-tabs" role="group" aria-label="振り返りの範囲">${modes.map(([id,label]) => `<button type="button" data-annual-reflection-mode="${id}" aria-pressed="${reflectionMode === id}">${label}</button>`).join("")}</div>
-      ${reflectionMode === "all" ? "" : `<div class="annual-reflection-scope"><label>${reflectionMode === "field" ? "圃場" : "品種"}<select data-annual-reflection-scope>${options.map(([id,label]) => `<option value="${U.attr(id)}" ${id === scope ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></label></div>`}
       ${contents}
-      <div class="annual-reflection-close">${reflectionFromClosure ? '<button type="button" data-annual-reflection-back>年度の締めに戻る</button>' : `<button type="button" data-close-start="${U.attr(year)}">年度の締めへ進む ›</button>`}</div>
+      <div class="annual-reflection-close">${reflectionFromClosure ? '<button type="button" data-annual-reflection-back>年度の締めに戻る</button>' : `<button type="button" data-close-start="${U.attr(year)}">${state.cropYearClosureFor(year)?.closed ? "年度の締めを見る" : "年度の締めへ進む"} ›</button>`}</div>
     </div>`;
   }
 
@@ -1160,16 +1288,30 @@
       <div class="card-list">${visible.map(renderArchiveEntry).join("")}</div></details>`;
   }
 
-  function renderNextSeasonIdeas() {
-    const ideas = state.nextSeasonIdeas ? state.nextSeasonIdeas() : [];
-    const openCount = ideas.filter((item) => !item.done).length;
-    return `
+function renderNextSeasonIdeas() {
+    const ideas = state.nextSeasonIdeas();
+    const open = ideas.filter(item => !item.done).length;
+    const tabs = [["open","未完了",open],["done","完了",ideas.length-open],["all","すべて",ideas.length]];
+    const visible = ideas.filter(item => ideaFilter === "all" || Boolean(item.done) === (ideaFilter === "done"));
+    const draft = nextSeasonIdeaDraft;
+    const esc = U.escapeHTML;
+    return `<div class="annual-reflection-hub reflection-journal" id="annualHubNotes">
+      <header class="annual-reflection-head"><small>振り返り　/　全体メモ</small><h2>来年やりたいこと</h2><div class="annual-reflection-scope">全年度共通</div></header>
+      <div class="annual-reflection-tabs" role="group" aria-label="メモの状態">${tabs.map(([key,label,count]) => `<button type="button" data-idea-filter="${key}" aria-pressed="${ideaFilter === key}">${label}　${count}</button>`).join("")}</div>
       <section class="next-season-ideas" aria-label="来年やりたいこと">
-        <div class="next-season-ideas-head"><div><span>全体メモ</span><h3>来年やりたいこと</h3><small>${openCount ? `未完了 ${openCount}件` : "思いついたことを残しておけます"}</small></div><button type="button" class="secondary" data-next-season-idea-add>${nextSeasonIdeaDraft ? "閉じる" : "追加"}</button></div>
-        ${nextSeasonIdeaDraft ? `<form class="next-season-idea-editor" data-next-season-idea-form><textarea name="text" placeholder="例: 田植え機の爪を交換する。来年はこの圃場の中干しを2日早める。" autofocus>${U.escapeHTML(nextSeasonIdeaDraft.text)}</textarea><button type="submit" class="primary">追加する</button></form>` : ""}
-        <div class="next-season-idea-list">${ideas.length ? ideas.map((idea) => `<article class="${idea.done ? "done" : ""}"><label><input type="checkbox" data-next-season-idea-toggle="${U.attr(idea.ideaId)}" ${idea.done ? "checked" : ""}><span>${U.escapeHTML(idea.text)}${idea.reviewId && idea.sourceSeason ? `<small>出典：${U.escapeHTML(idea.sourceSeason)}年産 / ${U.escapeHTML(state.variety(idea.varietyId)?.name || idea.varietyId || "品種未設定")} / ${U.escapeHTML({continue:"続ける",change:"変える",undecided:"保留・未決定"}[idea.category] || "方針")} → ${U.escapeHTML(idea.targetSeason)}年</small>` : ""}</span></label><button type="button" class="danger" data-next-season-idea-delete="${U.attr(idea.ideaId)}" aria-label="削除">×</button></article>`).join("") : '<p>来年に試したいこと、直したいことを気軽に残せます。圃場ごとの内容は、各圃場の「来年に引き継ぐメモ」に残します。</p>'}</div>
-      </section>
-    `;
+        <div class="idea-heading"><h3>${draft ? (draft.ideaId ? "メモを編集" : "メモを追加") : {open:"これからのこと",done:"完了したこと",all:"すべてのメモ"}[ideaFilter]}</h3>
+          <button type="button" class="primary" data-next-season-idea-add>${draft ? "キャンセル" : "＋ メモを追加"}</button></div>
+        ${draft ? `<form class="next-season-idea-editor" data-next-season-idea-form><textarea required aria-label="メモの内容" name="text" placeholder="例：田植え前に植付爪を点検する。">${esc(draft.text)}</textarea><button type="submit" class="primary">${draft.ideaId ? "変更を保存" : "追加する"}</button></form>` : ""}
+        ${visible.map(idea => {
+          const id = U.attr(idea.ideaId);
+          const source = idea.reviewId && idea.sourceSeason ? `<small><em class="${idea.category === "continue" ? "keep" : ""}">${{continue:"続ける",change:"変える",undecided:"保留・未決定"}[idea.category] || "方針"}</em>${esc(state.variety(idea.varietyId)?.name || "品種未設定")}　<span>${esc(idea.sourceSeason)}年産${idea.targetSeason ? " → "+esc(idea.targetSeason)+"年" : ""}</span></small>` : "";
+          return `<article class="idea-row">
+            <label><input type="checkbox" data-next-season-idea-toggle="${id}" ${idea.done ? "checked" : ""} ${draft ? "disabled" : ""}><span>${esc(idea.text)}</span></label>
+            ${draft ? "" : `<details name="idea-actions"><summary aria-label="メモの操作">⋮</summary><div><button type="button" class="secondary" data-idea-edit="${id}">編集</button><button type="button" class="danger" data-next-season-idea-delete="${id}">削除</button></div></details>`}
+            ${source}</article>`;
+        }).join("") || (draft ? "" : `<p>${ideaFilter === "done" ? "完了したメモはありません。" : open === 0 && ideas.length ? "すべて完了しました。" : "来年試したいことをメモに残せます。"}</p>`)}
+        <button type="button" class="idea-return" data-annual-reflection-back><img src="assets/images/ui-pop/reflection-notebook-watercolor.png" alt=""><span>今年の振り返り<small>圃場別・品種別のメモを見る</small></span>›</button>
+      </section></div>`;
   }
 
   function sourceLine(label, date, sourceText, emptyText) {
@@ -3232,7 +3374,7 @@
     const screen = U.$("screen-annual");
     if (materialReviewView && (!field || materialReviewView.fieldId !== field.fieldId || materialReviewView.year !== String(reviewYearValue()))) materialReviewView = null;
     if (screen) screen.classList.toggle("annual-detail-mode", Boolean(field || fieldlessMilling));
-    if (screen) screen.classList.toggle("annual-reflection-active", !field && (topView === "reflection" || topView === "ideas" || Boolean(closureDraft)));
+    if (screen) screen.classList.toggle("annual-reflection-active", !field && (topView === "reflection" || topView === "ideas" || topView === "receipt" || Boolean(closureDraft)));
     if (screen) screen.classList.toggle("annual-material-review-mode", Boolean(materialReviewView && !recordDetail));
     // Keep a single bound year control when the picker replaces the standard heading.
     const yearSelect = U.$("annualYear");
@@ -3354,7 +3496,7 @@
   }
 
   function discardIdeaDraft() {
-    if (nextSeasonIdeaDraft?.text.trim() && !confirm("入力中の全体メモを保存せずに閉じますか？")) return false;
+    if (nextSeasonIdeaDraft && nextSeasonIdeaDraft.text !== nextSeasonIdeaDraft.original && !confirm("入力中の全体メモを保存せずに閉じますか？")) return false;
     nextSeasonIdeaDraft = null;
     return true;
   }
@@ -3381,11 +3523,10 @@
     if (!saved && !canLeave()) return;
     const { origin, selectorYear } = closureDraft;
     closureDraft = null;
-    topView = saved && origin === "reflection" ? reflectionOrigin : origin;
-    if (saved) closureOpen = true;
+    if (saved && origin !== "receipt") receiptOrigin = origin === "reflection" ? reflectionOrigin : origin;
+    topView = saved ? "receipt" : origin;
     renderOptions(selectorYear);
     renderFromTop();
-    if (saved) U.$("annualTimeline").querySelector("[data-crop-year-closure]")?.scrollIntoView({block:"start"});
   }
 
   function renderFromTop() {
@@ -3428,7 +3569,7 @@
   }
 
   function canHandleBack() {
-    return Boolean(topView === "reflection" || reflectionSourceReturn || closureDraft || recordDetail || expandedFlowRecord || selectedFieldId || reviewView === "compare");
+    return Boolean(topView === "reflection" || topView === "receipt" || reflectionSourceReturn || closureDraft || recordDetail || expandedFlowRecord || selectedFieldId || reviewView === "compare");
   }
 
   function rememberReflectionSource() {
@@ -3460,6 +3601,10 @@
   }
 
   function handleBack() {
+    if (topView === "receipt") {
+      topView = receiptOrigin;
+      renderFromTop(); return true;
+    }
     if (!selectedFieldId && !recordDetail && reflectionSourceReturn) {
       if (!discardIdeaDraft()) return true;
       restoreReflectionSource(); renderFromTop(); return true;
@@ -3906,8 +4051,13 @@
         } catch (error) { U.toast(error.message); }
         return;
       }
+      if (event.target.closest("[data-receipt-back]")) { handleBack(); return; }
       const startClosure = event.target.closest("[data-close-start]");
       if (startClosure) {
+        if (state.cropYearClosureFor(Number(startClosure.dataset.closeStart))?.closed) {
+          receiptOrigin = topView;
+          topView = "receipt"; renderFromTop(); return;
+        }
         beginClosure(Number(startClosure.dataset.closeStart));
         return;
       }
@@ -3921,13 +4071,16 @@
       if (closureDraft && event.target.closest("[data-close-next], [data-close-prev]")) {
         closureDraft.step += event.target.closest("[data-close-next]") ? 1 : -1;
         closureDraft.confirmed = false;
-        if (closureDraft.step === 3 && state.cropYearSettlementFor) closureDraft.fingerprint = state.cropYearSettlementFor(closureDraft.year)?.fingerprint;
+        if (closureDraft.step === 3 && state.cropYearSettlementFor) {
+          closureDraft.fingerprint = state.cropYearSettlementFor(closureDraft.year)?.fingerprint;
+          closureDraft.review = JSON.stringify(state.closingReviewFor(closureDraft.year));
+        }
         renderFromTop(); return;
       }
       if (closureDraft && event.target.closest("[data-close-save]")) {
         if (!closureDraft.confirmed || closureDraft.step !== 3) return;
         const current = state.cropYearSettlementFor?.(closureDraft.year);
-        if (current && current.fingerprint !== closureDraft.fingerprint) {
+        if (current && (current.fingerprint !== closureDraft.fingerprint || closureDraft.review !== JSON.stringify(state.closingReviewFor(closureDraft.year)))) {
           closureDraft.step = 0; closureDraft.confirmed = false; closureDraft.error = "確認中に記録が変わりました。最新の内容をもう一度確認できます。"; render(); return;
         }
         const saved = state.closeCropYear(closureDraft.year, { switchToNext: closureDraft.switchToNext, refresh: true, note: closureDraft.note });
@@ -3952,6 +4105,13 @@
         if (!window.confirm(`${targetYear}年度の締めを解除します。新規作業の対象年度は変更しません。`)) return;
         const saved = state.reopenCropYear(targetYear);
         if (!saved) return;
+        if (topView === "receipt") {
+          topView = receiptOrigin === "reflection" ? reflectionOrigin : receiptOrigin;
+          closureOpen = true;
+          renderOptions(String(targetYear)); renderFromTop();
+          U.$("annualTimeline").querySelector("[data-crop-year-closure]")?.scrollIntoView({block:"start"});
+          return;
+        }
         renderOptions(); render(); return;
       }
       if (event.target.closest("[data-annual-harvest-ledger], [data-annual-shipments], [data-crop-year-shipment]")) {
@@ -4044,10 +4204,22 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
-      if (event.target.closest("[data-next-season-idea-add]")) {
+      const filter = event.target.closest("[data-idea-filter]");
+      if (filter) {
+        if (filter.dataset.ideaFilter === ideaFilter || !discardIdeaDraft()) return;
+        ideaFilter = filter.dataset.ideaFilter;
+        render(); return;
+      }
+      const editIdea = event.target.closest("[data-idea-edit]");
+      if (editIdea || event.target.closest("[data-next-season-idea-add]")) {
         if (nextSeasonIdeaDraft) {
           if (!discardIdeaDraft()) return;
-        } else nextSeasonIdeaDraft = { text: "" };
+        } else {
+          const idea = editIdea && state.nextSeasonIdeas().find(row => String(row.ideaId) === editIdea.dataset.ideaEdit);
+          if (editIdea && !idea) return;
+          const text = idea?.text || "";
+          nextSeasonIdeaDraft = { ideaId: idea?.ideaId, text, original:text };
+        }
         render();
         if (nextSeasonIdeaDraft) setTimeout(() => U.$("annualTimeline").querySelector("[data-next-season-idea-form] textarea")?.focus(), 30);
         return;
@@ -4459,8 +4631,10 @@
       const ideaForm = event.target.closest("[data-next-season-idea-form]");
       if (ideaForm && state.saveNextSeasonIdea) {
         event.preventDefault();
-        const saved = state.saveNextSeasonIdea({ text: new FormData(ideaForm).get("text") });
+        const ideaId = nextSeasonIdeaDraft?.ideaId;
+        const saved = state.saveNextSeasonIdea({ ideaId, text: new FormData(ideaForm).get("text") });
         if (!saved) return;
+        if (!ideaId && ideaFilter === "done") ideaFilter = "open";
         nextSeasonIdeaDraft = null;
         render();
         return;
@@ -4513,6 +4687,6 @@
     isRecordDetailOpen: () => Boolean(recordDetail),
     canLeaveField: discardFieldDrafts,
     canLeave,
-    hasTransientBackState: () => Boolean((!selectedFieldId && (topView === "reflection" || closureDraft)) || reflectionSourceReturn || recordDetail || expandedFlowRecord || materialReviewView || reviewView === "compare")
+    hasTransientBackState: () => Boolean((!selectedFieldId && (topView === "reflection" || topView === "receipt" || closureDraft)) || reflectionSourceReturn || recordDetail || expandedFlowRecord || materialReviewView || reviewView === "compare")
   };
 })();

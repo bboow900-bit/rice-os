@@ -41,7 +41,8 @@
     const harvests = works.filter(row => isHarvestWork(row) && isActualFieldWork(row));
     const shipmentsCount = (data().shipments || []).filter(row => Number(row.season) === value && ["shipment", "sale", "gift"].includes(row.kind)).length;
     const settlementSnapshot = history.filter(event => event.action === "closed" && event.settlement).at(-1)?.settlement || null;
-    const settlementChanged = settlementSnapshot ? settlementSnapshot.fingerprint !== cropYearSettlementFor(value).fingerprint : null;
+    const settlementChanged = settlementSnapshot ? settlementSnapshot.fingerprint !== cropYearSettlementFor(value).fingerprint
+      || Boolean(settlementSnapshot.review && JSON.stringify(settlementSnapshot.review) !== JSON.stringify(closingReviewFor(value))) : null;
     return U.clone({ year: value, closed: Boolean(closed), status: closed ? "closed" : "open", closedAt: stored && stored.closedAt || "",
       shipmentsCount, activeCropYear: defaultCropYear(U.today()),
       reopenedAt: stored && stored.reopenedAt || "", history, settlementSnapshot, settlementChanged,
@@ -107,12 +108,39 @@
     }, "新規作業の作付年度を変更しました");
   }
 
+  function closingReviewFor(year) {
+    // A new unassigned milling lot also needs its area verified.
+    const coverage = [...new Set(millingRecordsFor({season:year}).flatMap(row =>
+      row.fieldIds?.length
+        ? row.fieldIds.map(id => JSON.stringify([row.varietyId, "field", id]))
+        : [JSON.stringify([row.varietyId, "lot", row.millingId])]
+    ))].sort();
+    let areaA = harvestClosingArea(year);
+    // Past seasons cannot derive planting areas from today's field master.
+    if (areaA == null && year < Number(U.today().slice(0,4))) {
+      const closure = S.normalizeCropYearClosures(data().meta?.cropYearClosures).find(row => row.year === year);
+      const previous = closure?.history.filter(event => event.action === "closed").at(-1)?.settlement?.review;
+      if (Number.isFinite(previous?.areaA) && JSON.stringify(previous.coverage) === JSON.stringify(coverage)) {
+        areaA = previous.areaA;
+      }
+    }
+    return {
+      areaA, coverage, target: 10,
+      handovers: data().fields.flatMap(field => {
+        const text = carryoverNoteForField(field.fieldId, year)?.text?.trim();
+        return text ? [{ fieldId:field.fieldId, name:field.name, text }] : [];
+      }).sort((a,b) => a.fieldId.localeCompare(b.fieldId))
+    };
+  }
+
   function closeCropYear(year, options = {}) {
     if (!S.validCropYear(year) || options.switchToNext === true && Number(year) === 2200) {
       return mutate(() => { throw new Error("締める年度と翌年度を1900〜2200年で指定してください。"); });
     }
     const closure = cropYearClosureFor(year);
     const settlement = cropYearSettlementFor(year);
+    // A closed year must not follow later changes to field areas or notes.
+    settlement.review = closingReviewFor(Number(year));
     const note = options.note === undefined ? closure.settlementSnapshot && closure.settlementSnapshot.note || "" : String(options.note);
     if (closure.status === "closed" && (options.refresh !== true || closure.settlementSnapshot && !closure.settlementChanged && closure.settlementSnapshot.note === note)) return data();
     return mutate(d => {
@@ -126,6 +154,14 @@
       row.history.push({ eventId: U.id("cropyear_close", String(year)), action: "closed", at: U.now(), backupId: backup.backupId, switchToNext: options.switchToNext === true && closure.status !== "closed", settlement: { ...settlement, capturedAt: U.now(), note, backupId: backup.backupId } });
       if (options.switchToNext === true && closure.status !== "closed") d.meta.activeCropYear = Number(year) + 1;
     }, "作付年度を締めました");
+  }
+
+  function harvestClosingArea(year) {
+    const rows = harvestPerformanceFor(year).filter(row => row.recordCount);
+    const ids = rows.flatMap(row => row.fieldIds);
+    if (!rows.length || rows.some(row => !(row.areaA > 0)) || new Set(ids).size !== ids.length) return null;
+    const area = rows.reduce((sum, row) => sum + row.areaA, 0);
+    return Number.isFinite(area) ? area : null;
   }
 
   function reopenCropYear(year) {
@@ -4238,8 +4274,10 @@
     saveHarvestYearReview,
     deleteHarvestYearReview,
     harvestPerformanceFor,
+    closingReviewFor,
     harvestPerformanceHistory,
     millingRecordTotals,
+    inventoryPackageTotals,
     riceStockFor,
     saveShipmentIssue,
     deleteShipmentIssue,
