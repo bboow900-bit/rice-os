@@ -1,4 +1,5 @@
-name: Deploy GitHub Pages
+# Pages publishes main / (root) independently. This workflow only verifies it.
+name: Verify rice-os
 
 on:
   push:
@@ -8,7 +9,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: github-pages
+  group: rice-os-verify-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -27,31 +28,3 @@ jobs:
         run: node tools/verify_regression_contract.js
       - name: Verify annual record actions
         run: node tools/verify_annual_record_actions.js
-
-  deploy:
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Assemble published app
-        run: |
-          mkdir _site
-          cp index.html mobile.html manifest.webmanifest service-worker.js .nojekyll _site/
-          cp -R assets _site/assets
-      - name: Upload app
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4

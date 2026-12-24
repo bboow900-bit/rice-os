@@ -40,9 +40,20 @@ GitHubのリポジトリ画面で次を選びます。
 Settings -> Pages -> Build and deployment
 Source: Deploy from a branch
 Branch: main
-Folder: /root
+Folder: / (root)
 Save
 ```
+
+公開は GitHub 標準の `pages build and deployment` のみが担当します。`.nojekyll` を含む main 直下が公開対象のため、バックアップや個人の記録をコミットしないでください。独自の Pages デプロイを併用しないでください。
+
+`.github/workflows/deploy-pages.yml` は履歴を維持するためファイル名を残していますが、`Verify rice-os` として検証だけを実行します。手動で実行しても公開されません。標準の公開処理は検証の完了を待たないため、プッシュ前に次の2本を実行します。
+
+```powershell
+node tools/verify_regression_contract.js
+node tools/verify_annual_record_actions.js
+```
+
+プッシュ後は対象のコミットで「検証1件・Pages公開1件」の成功を確認し、公開URLのアプリ版・Service Worker・変更したファイルを照合してください。
 
 数分後に次のようなURLが発行されます。
 
