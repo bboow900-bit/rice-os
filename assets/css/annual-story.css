@@ -270,7 +270,10 @@
   pointer-events: none;
   right: 16px;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-50%) scale(.81);
+  transform-origin: 80% center;
+  opacity: .76;
+  filter: saturate(.76);
   height: 104%;
   max-height: 118px;
   width: var(--art-width);

@@ -193,9 +193,9 @@ function checkLogArt() {
   const standard = {
     "畦塗り・畦管理": "bank", "耕起": "tillage", "基肥・元肥": "basal", "代かき": "puddling",
     "田植え": "planting", "補植": "replant", "除草剤": "herbicide", "草刈り": "mowing",
-    "溝切り": "ditch", "追肥": "fertilizer", "防除": "spraying", "稲刈り": "harvest", "その他": "notes"
+    "溝切り": "moist", "追肥": "fertilizer", "防除": "spraying", "稲刈り": "harvest", "その他": "notes"
   };
-  const aliases = { "溝切": "ditch", "溝きり": "ditch", "ミゾキリ": "ditch", "代掻き": "puddling", "元肥": "basal", "くろぬり": "bank", "秋起こし": "autumn" };
+  const aliases = { "溝切": "moist", "溝きり": "moist", "ミゾキリ": "moist", "代掻き": "puddling", "元肥": "basal", "くろぬり": "bank", "秋起こし": "autumn" };
   const irrigation = { "間断灌水": "intermittent", "飽水管理": "saturated", "深水管理": "deep", "湿潤灌漑": "moist" };
   assert.deepEqual([...FIELD_WORK_NAMES].sort(), Object.keys(standard).sort(), "Cover every standard field work");
   assert.deepEqual([...IRRIGATION_TYPES].sort(), Object.keys(irrigation).sort(), "Cover every irrigation type");
@@ -219,12 +219,20 @@ function checkLogArt() {
   }));
   const legacyDrain = { workId: "legacy-drain", workName: "稲刈り前の落水", date, fieldIds: [field.fieldId] };
   saved.fieldWorks = [...fieldWorks, ...offField, legacyDrain];
+  const machines = ["歩行型溝切機", "乗用溝切り機", "田植え機装着型", "溝切り機"];
+  const ditchWorks = machines.map((machine, i) => ({ workId: "ditch-" + i, machine, workName: "溝切り", fieldIds: [field.fieldId], date }));
+  saved.fieldWorks.push(...ditchWorks);
   const snapshot = JSON.stringify(app.state.data());
   const imageFor = (markup, label) => {
     const images = [...markup.matchAll(/<img\b[^>]*\bsrc="assets\/images\/([^"]+)"/g)];
     assert.equal(images.length, 1, label + ": expected one illustration");
     return images[0][1];
   };
+  for (const [i, work] of ditchWorks.entries()) {
+    const expected = logArt(["ditch-walk", "ditch-ride", "ditch-mounted", "moist"][i]);
+    assert.equal(imageFor(renderExpandableFlowCard(field, timelineWorkEntry(work)), work.machine), expected);
+    assert.equal(imageFor(renderAnnualRecordDetail(field, { kind: "fieldWork", id: work.workId }), work.machine), expected);
+  }
   for (const work of fieldWorks) {
     const card = renderExpandableFlowCard(field, timelineWorkEntry(work));
     assert.equal(imageFor(card, work.workName), logArt(fieldArt[work.workName]), work.workName);

@@ -18,7 +18,7 @@ function element(id) {
   return elements.get(id);
 }
 const context = vm.createContext({ console, navigator: {}, alert() {}, dispatchEvent() {},
-  document: { getElementById: element, querySelectorAll: () => [], body: { appendChild() {} } },
+  document: { getElementById: id => id === "fwDitchMachines" ? null : element(id), querySelectorAll: () => [], body: { appendChild() {} } },
   localStorage: { getItem: (key) => memory.get(key) || null,
     setItem: (key, value) => memory.set(key, String(value)), removeItem: (key) => memory.delete(key) }
 });
@@ -410,6 +410,20 @@ test("thermal comparison uses validated ranges only, never raw snapshot errors o
   snapshot.basis.thermalProjection.historical.count = 30;
   state.data().meta.weatherLocation.latitude = 38;
   assert.equal(pureDescribe(row(), "a").comparison.thermal.available, false);
+});
+test("harvest goals use recorded brown rice and area, not paddy or current field area", () => {
+  const work = reflectionWork();
+  for (const [kg, area, basis, rate, percent] of [
+    [1080,20,review.yieldBasis,9,90], [1200,20,review.yieldBasis,10,100],
+    [1320,20,review.yieldBasis,11,110], [0,20,review.yieldBasis,0,0],
+    [1080,0,review.yieldBasis,null,null], [1080,20,"籾（乾燥前）",null,null],
+    [1080,20,"籾（乾燥後）",null,null], ["",20,review.yieldBasis,null,null]
+  ]) {
+    work.harvestReview = { yieldKg: String(kg), harvestAreaA: String(area), yieldBasis: basis };
+    const metrics = pureDescribe(work, "a").metrics;
+    assert.equal(metrics.balesPer10a, rate);
+    assert.equal(metrics.achievementPercent, percent);
+  }
 });
 test("integrated renderer escapes shared observations and preserves unverified legacy totals", () => {
   const work = reflectionWork();

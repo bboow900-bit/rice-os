@@ -8,6 +8,11 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
     const context = await browser.newContext({viewport:{width,height:900},serviceWorkers:"block",hasTouch:width<600});
     try {
       const page = await context.newPage();
+      await page.route("http://127.0.0.1:4182/**", route => {
+        const file = path.resolve("." + new URL(route.request().url()).pathname);
+        return file.startsWith(process.cwd()+path.sep) && require("node:fs").existsSync(file)
+          ? route.fulfill({path:file}) : route.abort();
+      });
       await page.clock.setFixedTime(new Date("2026-11-13T03:00:00Z"));
       await page.route("https://**/*",r=>r.abort());
       await page.goto("http://127.0.0.1:4182/index.html",{waitUntil:"networkidle"});
@@ -18,7 +23,7 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
         d.fieldWorks.push(...[
           ["plant","2026-05-14","田植え",{machine:"田植機"}],
           ["herbicide","2026-06-16","除草剤散布",{material:"登録済み資材"}],
-          ["ditch","2026-06-22","溝切り",{machine:"溝切り機"}],
+          ["ditch","2026-06-22","溝切り",{machine:"歩行型溝切機"}],
           ["mow","2026-07-22","草刈り",{machine:"草刈り機"}],
           ["harvest","2026-09-12","稲刈り",{machine:"コンバイン",memo:"田面が乾き、作業しやすかった。"}]
         ].map(([key,date,workName,extra])=>({workId:`primary-${key}`,date,workName,fieldIds:[id],cropYear:2026,...extra})));
@@ -83,11 +88,11 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
       const thermalClear=await flow.locator('.annual-flow-thermal').evaluate(el=>el.getBoundingClientRect().right<=el.parentElement.querySelector('.annual-flow-art').getBoundingClientRect().left+1);
       assert(thermalClear,'Saved thermal value stays beside artwork');
       const ditch=flow.locator('[data-annual-record-open-id="primary-ditch"]');
-      assert.match(await ditch.locator('img').getAttribute('src'),/log\/ditch\.webp$/);
+      assert.match(await ditch.locator('img').getAttribute('src'),/log\/ditch-walk\.webp$/);
       await ditch.click();
       const detail=page.locator('.annual-record-detail-head img');
       await detail.evaluate(img=>img.decode());
-      assert.match(await detail.getAttribute('src'),/log\/ditch\.webp$/);
+      assert.match(await detail.getAttribute('src'),/log\/ditch-walk\.webp$/);
       await page.locator('[data-annual-record-detail-back]:visible').click();
       await flow.waitFor();
       baseline=await page.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY));

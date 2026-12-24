@@ -1,5 +1,5 @@
-const CACHE_NAME = "rice-karte-20261222-353";
-const APP_VERSION = "20261222_ver353";
+const CACHE_NAME = "rice-karte-20261224-354";
+const APP_VERSION = "20261224_ver354";
 const CACHE_PREFIX = "rice-karte-";
 const RETAINED_APP_CACHES = 2;
 
@@ -27,6 +27,9 @@ const APP_SHELL = [
   "./assets/images/annual-story/log/heading.webp",
   "./assets/images/annual-story/log/harvest.webp",
   "./assets/images/annual-story/log/ditch.webp",
+  "./assets/images/annual-story/log/ditch-walk.webp",
+  "./assets/images/annual-story/log/ditch-ride.webp",
+  "./assets/images/annual-story/log/ditch-mounted.webp",
   "./assets/images/annual-story/log/bank.webp",
   "./assets/images/annual-story/log/tillage.webp",
   "./assets/images/annual-story/log/basal.webp",

@@ -73,7 +73,10 @@ assert(
   "Record detail must keep a touch-sized return button"
 );
 assert(
-  /function renderAnnualFieldSwitcher\(field, story\)/.test(annual) && /\$\{renderAnnualFieldSwitcher\(field, story\)\}\$\{recordDetail \? renderAnnualRecordDetail/.test(annual) && /function switchFieldWithinAnnual\(fieldId\)/.test(annual),
+  annual.includes("renderAnnualFieldSwitcher(field, story)")
+    && annual.includes("renderAnnualFieldSwitcher(field, false, true)")
+    && /class="journal-field"[^\n]*<select data-annual-field-switch/.test(annual)
+    && /function switchFieldWithinAnnual\(fieldId\)/.test(annual),
   "Annual review must expose the field switcher in both flow and read-only detail views"
 );
 assert(

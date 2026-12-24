@@ -83,6 +83,12 @@
     const metrics = { scope: "work", shared, scopeLabel: shared ? "今回の対象圃場合計（圃場別には配分しません）" : "今回の作業",
       kg, areaA: area, basis: review.yieldBasis, kgPer10a: Number.isFinite(kgPer10a) ? kgPer10a : null,
       thermal: associated && date ? savedThermal(row, fieldId, date) : savedThermal({}, fieldId, "") };
+    // Compare only finished brown rice and the harvested area recorded together.
+    const bales = associated && metrics.basis === "玄米（乾燥調製後）" && metrics.kgPer10a !== null
+      ? metrics.kgPer10a / 60 : null;
+    metrics.balesPer10a = bales;
+    metrics.targetBalesPer10a = 10;
+    metrics.achievementPercent = bales === null ? null : bales * (100 / metrics.targetBalesPer10a);
     // Only the validated, saved-preharvest state comparison is admissible.
     const matches = associated && date && text(row.workId) && typeof R.state.harvestForecastComparisonFor === "function"
       ? list(R.state.harvestForecastComparisonFor(fieldId)).filter(item => item && item.workId === row.workId && item.actualDate === date) : [];

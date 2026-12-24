@@ -20,6 +20,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
     try {
       await page.clock.setFixedTime(new Date("2026-11-14T03:00:00Z"));
       await page.route("https://**/*", r => r.abort());
+      if (!process.env.HARVEST_REFLECTION_URL) {
+        await page.route("http://127.0.0.1:4182/**", route => {
+          const file = path.resolve("." + new URL(route.request().url()).pathname);
+          return file.startsWith(process.cwd() + path.sep) && require("node:fs").existsSync(file)
+            ? route.fulfill({ path: file }) : route.abort();
+        });
+      }
       await page.goto(process.env.HARVEST_REFLECTION_URL || "http://127.0.0.1:4182/index.html", { waitUntil: "networkidle" });
       const f = await page.evaluate(() => {
         const R = RiceOS, S = R.state, v = S.addVariety("Reflection test variety"), a = S.addField("Reflection field A"), b = S.addField("Reflection field B");
@@ -52,6 +59,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
       assert.equal(await page.locator("#screen-annual .annual-compare-check:visible").count(), 0);
       assert.doesNotMatch(await page.locator("#screen-annual").innerText(), /収穫済み・今年の一区切り/);
       const open = () => click('[data-annual-record-open-id="reflection-group"]');
+      const card = page.locator('[data-annual-record-open-id="reflection-group"]:visible');
+      await card.evaluate(el => el.scrollIntoView({block:"center", behavior:"instant"}));
+      const originalY = await page.evaluate(() => scrollY);
       await open(); await panel().waitFor();
       stage = "operator assessment independent of validated reference";
       const model = await page.evaluate(a => RiceOS.harvestReview.describe(RiceOS.state.data().fieldWorks.find(w => w.workId === "reflection-group"), a), f.a);
@@ -59,15 +69,18 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
       assert.equal(await panel().locator(".harvest-final-judgment h3").innerText(), "適期");
       assert.match(await panel().innerText(), /目安期間の終了から3日後/);
       assert.doesNotMatch(await panel().innerText(), /刈り遅れ/);
-      assert.match(await panel().locator(".harvest-result-metrics").innerText(), /1200/);
-      assert.match(await panel().locator(".harvest-result-metrics").innerText(), /1030/);
+      assert.match(await panel().locator(".harvest-result-metrics").innerText(), /1,200/);
+      assert.match(await panel().locator(".harvest-result-metrics").innerText(), /1,030/);
+      assert.equal(await panel().locator(".harvest-progress strong").innerText(), "100%");
+      assert.match(await panel().locator(".harvest-goal").innerText(), /対象圃場の平均/);
       assert.match(await panel().locator(".harvest-result-metrics").innerText(), /一部欠測|取得済み分/);
+      await shot("assessment-top");
+      await click(".harvest-reflection .annual-harvest-details > summary");
       assert.match(await panel().innerText(), /共通の観察/); assert.match(await panel().innerText(), /対象圃場合計/);
       assert.match(await panel().locator(".harvest-handoff-facts").innerText(), /A operator evidence/);
       assert.doesNotMatch(await panel().locator(".harvest-handoff-facts").innerText(), /B operator evidence/);
       assert.match(await panel().locator(".harvest-handoff-facts").innerText(), /Original shared memo <literal>/);
       assert.equal(await page.evaluate(() => window.__reflectionFetches), 0);
-      await shot("assessment-top");
       stage = "confirmation cancel and actual thermal retry cancel";
       const beforeDialogs = dialogs.length;
       await click('[data-annual-harvest-confirm="reflection-group"]'); assert.equal(dialogs.length, beforeDialogs + 1); await unchanged();
@@ -77,6 +90,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
       await click('[data-harvest-thermal-cancel="reflection-group"]');
       await page.evaluate(() => window.__releaseReflectionWeather()); await page.waitForTimeout(100); await unchanged();
       stage = "exact timing editor and unchanged back";
+      if (!(await panel().locator(".annual-harvest-details").evaluate(el => el.open))) await click(".harvest-reflection .annual-harvest-details > summary");
       await click('[data-annual-harvest-edit="reflection-group"][data-harvest-edit-section="timing"]');
       await page.locator("#screen-field-work.active").waitFor();
       assert.equal(await page.locator("#fwHarvestTiming").evaluate(el => el.open), true, "Timing section, not only yield, opens");
@@ -94,13 +108,17 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/
       console.log(`Viewport metrics/sticky overlap ${width}: ${overlap}`);
       await click("[data-annual-record-detail-back]");
       stage = "field-specific assessment and crop-year isolation";
+      await card.waitFor();
+      assert(Math.abs(await page.evaluate(() => scrollY) - originalY) <= 2);
       await page.locator("[data-annual-field-switch]").selectOption(f.b); await open();
       assert.equal(await panel().locator(".harvest-final-judgment h3").innerText(), "早かった");
+      await click(".harvest-reflection .annual-harvest-details > summary");
       assert.doesNotMatch(await panel().locator(".harvest-handoff-facts").innerText(), /A operator evidence/);
       await click("[data-annual-record-detail-back]"); await click("#appBackButton");
       await page.locator("#annualYear").selectOption("2025"); await click(`[data-annual-hub-open-field="${f.a}"]`);
       await click('[data-annual-record-open-id="reflection-missing"]'); await panel().waitFor();
       assert.equal(await panel().locator(".harvest-final-judgment h3").innerText(), "判断保留");
+      assert.equal(await panel().locator(".harvest-progress").count(), 0);
       assert.doesNotMatch(await panel().locator(".harvest-result-metrics").innerText(), /\b0\s*(?:kg|℃)/);
       assert.doesNotMatch(await panel().innerText(), /目安期間の範囲内|3日後|NaN|undefined/);
       assert.match(await panel().innerText(), /比較できません/); await shot("missing-basis");

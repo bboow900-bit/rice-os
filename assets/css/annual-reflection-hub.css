@@ -103,29 +103,57 @@ html:has(#appBackButton) body[data-season-theme]:has(#screen-annual.active.annua
 #screen-annual .next-season-ideas, #screen-annual .next-season-idea-list article {
   background:transparent; border:0; border-bottom:1px solid var(--reflection-rule); border-radius:0; padding:14px 0; box-shadow:none;
 }
-#screen-annual .annual-record-detail .annual-record-detail-head {
-  display:grid; grid-template-columns:minmax(0,1fr) 40%; gap:8px; align-items:center;
-  padding:12px; margin-bottom:14px; background:#fbf8ef; border-bottom:1px solid #cfbd85;
+#screen-annual .annual-record-detail[data-journal] {
+  --tag:#d8efd4; --accent:#205932; --line:#75b588;
+  background:white; color:#133e29; overflow-wrap:anywhere; padding:8px 14px calc(105px + env(safe-area-inset-bottom));
 }
+#screen-annual .annual-record-detail[data-journal="water"] { --tag:#d6f1ff; --accent:#085c85; --line:#67bbe0; }
+#screen-annual .journal-place, #screen-annual .journal-field {
+  display:flex; align-items:center; gap:8px; min-width:0; position:relative;
+  font:700 19px/1.45 var(--reflection-heading-font); margin:0; min-height:40px;
+}
+#screen-annual .journal-field svg { width:15px; flex:none; }
+#screen-annual .journal-field select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+#screen-annual .journal-field:focus-within { outline:2px solid var(--line); }
+#screen-annual .journal-place span { border-left:1px solid #a0b4a5; padding-left:10px; flex:none; font-size:17px; }
+#screen-annual .annual-record-detail .annual-record-detail-head {
+  display:grid; grid-template-columns:44% 56%; align-items:center;
+  padding:0 0 5px; margin:0; border-bottom:1px solid var(--line);
+}
+#screen-annual [data-journal] .annual-record-detail-head div { position:relative; z-index:1; padding-block:6px; }
+#screen-annual [data-journal] .annual-record-detail-head span {
+  display:inline-block; padding:3px 9px; border-radius:5px; color:var(--accent); background:var(--tag); font:700 14px/1.3 var(--reflection-control-font);
+}
+#screen-annual [data-journal] .annual-record-detail-head time { font:bold 19px/1.35 Georgia,serif; }
+#screen-annual [data-journal] .annual-record-detail-head b { display:block; color:var(--accent); font-size:18px; }
 #screen-annual .annual-record-detail .annual-record-detail-head h2 {
-  font:600 23px/1.45 var(--reflection-heading-font); margin:4px 0; color:#244d34; overflow-wrap:anywhere;
+  font:700 28px/1.25 var(--reflection-heading-font); margin:5px 0; color:#133e29; overflow-wrap:anywhere; text-wrap:balance;
 }
 #screen-annual .annual-record-detail .annual-record-detail-head img {
-  width:100%; height:100px; object-fit:contain; mix-blend-mode:multiply;
-  mask-image:radial-gradient(ellipse farthest-side,#000 70%,transparent);
+  width:98%; max-width:none; margin-left:2%; height:auto; max-height:188px; object-fit:contain;
+  opacity:.74; filter:saturate(.76);
+  mask-image:radial-gradient(ellipse 64% 65%,#000 44%,transparent 98%);
 }
-#screen-annual .annual-record-detail .annual-record-detail-head p { grid-column:1/-1; margin:0; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
 #screen-annual .annual-record-detail > .annual-record-detail-section {
-  margin:0; padding:14px 0; border:0; border-bottom:1px solid var(--reflection-rule); border-radius:0; box-shadow:none; background:transparent;
+  margin:0; padding:9px 0 0; border:0; border-radius:0; box-shadow:none; background:transparent;
 }
 #screen-annual .annual-record-detail .annual-record-detail-section > h3 {
-  border-left:4px solid #c5a03a; padding-left:10px; color:#244d34; margin:0 0 12px; font:600 20px/1.45 var(--reflection-heading-font);
+  color:#163e2c; margin:0 0 5px; font:700 19px/1.35 var(--reflection-heading-font);
 }
 #screen-annual .annual-record-detail .annual-record-detail-row {
   display:grid; grid-template-columns:minmax(115px,38%) minmax(0,1fr); gap:10px;
-  font:400 14px/1.6 var(--reflection-control-font); padding:10px 0; border-top:1px solid var(--reflection-rule);
+  font:400 15px/1.45 var(--reflection-control-font); padding:6px 7px; border:0; border-bottom:1px solid #cadacf;
 }
 #screen-annual .annual-record-detail .annual-record-detail-row > * { min-width:0; max-width:none; overflow-wrap:anywhere; }
-#screen-annual .annual-record-detail .annual-record-detail-row > b { text-align:right; font-weight:600; }
+#screen-annual .annual-record-detail .annual-record-detail-row > b { text-align:left; font:700 15px/1.45 var(--reflection-control-font); color:#133e29; }
+#screen-annual .annual-record-detail .annual-record-detail-row > span { font:500 14px/1.5 var(--reflection-control-font); color:#345643; }
+#screen-annual [data-journal] .annual-record-detail-memo {
+  background:#fffbf1; border:1px solid #ecdfbd; border-radius:8px; padding:8px 11px; margin:0; color:#353a32; white-space:pre-wrap; line-height:1.6;
+}
+#screen-annual [data-journal] .annual-record-detail-photos { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#screen-annual [data-journal] .annual-record-detail-photos img { aspect-ratio:1.5; }
+#screen-annual .journal-actions { display:grid; grid-template-columns:1.6fr 1fr; gap:12px; padding:15px 6px 0; }
+#screen-annual .journal-actions button { min-height:44px; background:#195833; color:white; border-radius:8px; box-shadow:none; font-size:16px; }
+#screen-annual .journal-actions button.danger { background:white; border:1px solid #d34035; color:#bf3028; }
 #screen-annual .annual-record-detail .annual-record-detail-row:first-child { border-top:0; }
 @media(max-width:370px) { #screen-annual .annual-reflection-head h2 { font-size:24px; } #screen-annual .annual-reflection-tabs button { font-size:14px; } }

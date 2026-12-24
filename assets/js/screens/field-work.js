@@ -539,6 +539,7 @@
   function setDirectValue(id, value, autoFilled) {
     const el = U.$(id);
     if (!el) return;
+    if (id === "fwMachine") delete el.dataset.ditchChoice;
     el.value = value || "";
     el.dataset.autoFilled = autoFilled ? "1" : "0";
     if (id === "fwMaterial") renderMaterialPicker();
@@ -630,13 +631,71 @@
     setDuration(Math.max(0, current + Number(delta || 0)));
   }
 
-  function applyWorkPreset(workName) {
+  function syncDitchMachines() {
+    const input = U.$("fwMachine");
+    const label = input.closest("label");
+    let group = U.$("fwDitchMachines");
+    if (targetScope() !== "field" || U.$("fwName").value !== "溝切り") {
+      if (group) {
+        U.$("fwWorkDetails").querySelector(".form-grid").prepend(label);
+        group.remove();
+      }
+      return;
+    }
+    if (!group) {
+      group = document.createElement("div");
+      group.id = "fwDitchMachines";
+      group.className = "wide";
+      group.append(label);
+      const choices = document.createElement("div");
+      choices.className = "form-actions";
+      choices.setAttribute("role", "group");
+      choices.setAttribute("aria-label", "溝切機の候補");
+      for (const name of ["歩行型溝切機", "乗用溝切機", "田植機装着型溝切機"]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "chip-button";
+        button.textContent = name;
+        button.addEventListener("click", () => {
+          input.value = name;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.dataset.ditchChoice = name;
+        });
+        choices.append(button);
+      }
+      group.append(choices);
+    }
+    const simple = workInputMode === "simple";
+    const grid = U.$(simple ? "fwBasicInfo" : "fwWorkDetails").querySelector(".form-grid");
+    if (group.parentNode !== grid) {
+      if (simple) grid.append(group);
+      else grid.prepend(group);
+    }
+    group.querySelectorAll("button").forEach(button => {
+      const selected = input.value === button.textContent;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  function applyFieldSelectionPreset() {
+    const workName = U.$("fwName").value;
+    const keepMachine = workName === "溝切り" && !!U.$("editFieldWorkId").value;
+    applyWorkPreset(workName, { keepMachine });
+  }
+
+  function applyWorkPreset(workName, { keepMachine = false } = {}) {
     renderHerbicidePicker();
     renderHarvestReview();
     if (targetScope() === "offField") return;
     const preset = WORK_PRESETS[workName] || {};
     const learned = learnedPreset(workName);
-    setAutoValue("fwMachine", preset.machine || learned.machine || "");
+    const machine = U.$("fwMachine");
+    if (workName !== "溝切り" && machine.dataset.ditchChoice === machine.value) {
+      setDirectValue("fwMachine", "", false);
+    }
+    if (!keepMachine) setAutoValue("fwMachine", preset.machine || learned.machine || "");
+    syncDitchMachines();
     setAutoValue("fwMaterial", recommendedMaterial(workName) || learned.material || "");
     setAutoValue("fwAmount", learned.amount || "");
     if (typeof renderTractorSettings === "function") renderTractorSettings();
@@ -652,6 +711,7 @@
     const template = WORK_TEMPLATES.find((item) => item.key === key);
     if (!template) return;
     U.$("fwName").value = template.workName;
+    syncDitchMachines();
     loadHarvestReview(null);
     renderHerbicidePicker();
     setDirectValue("fwMachine", template.machine || (WORK_PRESETS[template.workName] && WORK_PRESETS[template.workName].machine) || "", true);
@@ -769,7 +829,8 @@
     U.$("fwName").value = "田植え";
     loadHarvestReview(null);
     U.$("fwHours").value = "";
-    U.$("fwMachine").value = "";
+    setDirectValue("fwMachine", "", false);
+    syncDitchMachines();
     U.$("fwMaterial").value = "";
     renderMaterialPicker("");
     U.$("fwAmount").value = "";
@@ -866,7 +927,8 @@
     if (typeof loadTractorSettings === "function") loadTractorSettings(work);
     setWorker(work.worker || "");
     U.$("fwHours").value = work.hours || "";
-    U.$("fwMachine").value = work.machine || "";
+    setDirectValue("fwMachine", work.machine, false);
+    syncDitchMachines();
     U.$("fwMaterial").value = work.material || "";
     U.$("fwMaterial").dataset.autoFilled = "0";
     renderMaterialPicker(work.materialId || "");
@@ -964,6 +1026,7 @@
     const form = U.$("fieldWorkForm");
     if (!form) return;
     form.dataset.workMode = workInputMode;
+    syncDitchMachines();
     renderHarvestQuick(targetScope() === "field" && isHarvestWork(U.$("fwName").value));
     const sections = form.querySelectorAll("details.form-section:not(#fwHarvestReview)");
     const detail = U.$("fwWorkDetails") || sections[1];
@@ -1222,6 +1285,7 @@
       U.$("fwHerbicidePurpose").value = "";
       if (U.$("fwMemo").dataset.templateFilled === "1") U.$("fwMemo").value = "";
       setTargetScope(targetScope());
+      syncDitchMachines();
       U.$("fwCustomName").value = "";
       loadHarvestReview(null);
     });
@@ -1256,7 +1320,7 @@
         card.classList.toggle("selected");
         card.setAttribute("aria-pressed", String(card.classList.contains("selected")));
         updateFieldSelectionSummary();
-        applyWorkPreset(U.$("fwName").value);
+        applyFieldSelectionPreset();
       }
     });
 
@@ -1307,7 +1371,7 @@
         const action = actionButton.dataset.fwSelect;
         if (action === "all") setSelectedFieldIds(state.activeFields().map((field) => field.fieldId));
         if (action === "clear") setSelectedFieldIds([]);
-        applyWorkPreset(U.$("fwName").value);
+        applyFieldSelectionPreset();
         return;
       }
       const templateButton = event.target.closest("[data-fw-template]");
@@ -1336,7 +1400,7 @@
           else current.add(id);
         });
         setSelectedFieldIds(Array.from(current));
-        applyWorkPreset(U.$("fwName").value);
+        applyFieldSelectionPreset();
         renderFieldCards();
         return;
       }
@@ -1381,6 +1445,10 @@
     ["fwMachine", "fwMaterial", "fwAmount", "fwWeather"].forEach((id) => {
       U.$(id).addEventListener("input", () => {
         U.$(id).dataset.autoFilled = "0";
+        if (id === "fwMachine") {
+          delete U.$(id).dataset.ditchChoice;
+          syncDitchMachines();
+        }
       });
     });
     U.$("fwMemo").addEventListener("input", () => {
@@ -1507,7 +1575,8 @@
         loadHarvestReview(null);
         setWorker(work.worker || "自分");
         U.$("fwHours").value = work.hours || "";
-        U.$("fwMachine").value = work.machine || "";
+        setDirectValue("fwMachine", work.machine, false);
+        syncDitchMachines();
         U.$("fwMaterial").value = work.material || "";
         renderMaterialPicker(work.materialId || "");
         U.$("fwAmount").value = work.amount || "";
@@ -1534,7 +1603,8 @@
       loadWorkName(work.workName);
       setWorker(work.worker || "");
       U.$("fwHours").value = work.hours || "";
-      U.$("fwMachine").value = work.machine || "";
+      setDirectValue("fwMachine", work.machine, false);
+      syncDitchMachines();
       U.$("fwMaterial").value = work.material || "";
       U.$("fwMaterial").dataset.autoFilled = "0";
       renderMaterialPicker(work.materialId || "");
