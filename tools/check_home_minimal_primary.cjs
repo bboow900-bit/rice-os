@@ -16,7 +16,10 @@ const {chromium}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
     d.fields.forEach((f,i)=>Object.assign(f,{areaA:i?33.75:20,varietyId:v,fieldGroupId:g}));
     d.fieldWorks=ids.map((id,i)=>({workId:'home-min-plant-'+i,fieldIds:[id],workName:'田植え',date:'2026-05-14',cropYear:2026}));
     d.growthLogs=[{logId:'home-min-heading',fieldId:ids[0],date:'2026-07-27',headingObserved:true,cropYear:2026},{logId:'home-min-panicle',fieldId:ids[1],date:'2026-07-25',panicleLengthMm:1,cropYear:2026}];
-    d.irrigations=[{irrigationId:'home-min-water',fieldId:ids[0],date:'2026-07-28',startDate:'2026-07-28',method:'間断灌水',status:'実施中',cropYear:2026,waterMovements:[{movementId:'home-min-drain',phase:'drain',startDate:'2026-07-31'}]}];
+    d.irrigations=[{irrigationId:'home-min-water',fieldId:ids[0],date:'2026-07-28',startDate:'2026-07-28',method:'間断灌水',status:'実施中',cropYear:2026,waterMovements:[
+     {movementId:'home-min-flood',phase:'flood',startDate:'2026-07-28',endDate:'2026-07-30'},
+     {movementId:'home-min-drain',phase:'drain',startDate:'2026-07-31'}
+    ]}];
     d.schedules=[{scheduleId:'home-min-plan',date:'2026-08-03',title:'追肥',fieldIds:[ids[0]],status:'予定'}];
     RiceOS.weather.ensureLocation=async()=>({latitude:37.5,longitude:140.5});
     RiceOS.weather.fetchDailyRange=async(start,end)=>{const rows=[];for(let date=start;date<=end;date=new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10))rows.push({date,tempMean:28,source:'archive'});return{rows};};
@@ -79,7 +82,33 @@ const {chromium}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    assert.deepEqual(clippedDetails,[],'Expanded details must wrap and remain fully readable');
    await evidence.locator('summary').click();
    await first.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
-   assert((await first.boundingBox()).height<500,'Default expanded card stays compact with evidence collapsed');
+   // The approved expanded view includes three milestones, heat and the water bar.
+   if(width<900){
+    await page.setViewportSize({width,height:844});
+    const nav=await page.locator('.nav-item[data-screen="home"]:visible').boundingBox();
+    const header=await page.locator('.app-header').boundingBox();
+    assert((await first.boundingBox()).height<=nav.y-header.height,'Expanded card must fit between header and navigation');
+    await page.setViewportSize({width,height:1000});
+   }
+   assert.deepEqual(await first.locator('.home-step strong').allTextContents(),['5/14','未登録','7/27']);
+   assert.equal(await first.locator('.home-step img').count(),3);
+   await first.locator('.home-step img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+   assert.equal(await first.locator('.home-heat-panel strong').innerText(),'168℃');
+   assert.match(await first.locator('.home-heat-panel').innerText(),/6日分/);
+   assert.match(await first.locator('.home-water-quick-copy').innerText(),/間断灌水\s*7日目/);
+   assert.match(await first.locator('.home-water-phase').innerText(),/落水中\s*4日目/);
+   assert.match(await first.locator('.home-movement-strip').innerText(),/7\/31〜今日/);
+   const widths=await first.locator('.home-movement-strip > div').evaluateAll(nodes=>nodes.map(n=>n.offsetWidth));
+   assert(Math.abs(widths[0]/widths[1]-3/4)<0.02,'Water segments follow actual duration');
+   for(const action of ['[data-home-water-input]','[data-home-water-open]']){
+    await first.locator(action).click();
+    await page.locator('#screen-irrigation.active').waitFor();
+    assert.equal(await page.locator('#waterField').inputValue(),fixture.ids[0]);
+    assert(await page.locator('[data-water-type-card="intermittent"] [data-water-movement="intermittent-flood"]').isVisible());
+    await page.locator('#appBackButton').click();
+    await page.locator('#screen-home.active').waitFor();
+    assert.equal(await first.locator('[data-home-toggle-field]').getAttribute('aria-expanded'),'true');
+   }
    await first.screenshot({path:path.join(os.tmpdir(),'rice-home-typography-expanded-'+width+'.png')});
    assert.equal(await page.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY)),saved);
    assert.equal(await first.locator('.home-management-row,.critical-water-window').count(),0,'Home must not duplicate historical management comparisons');
@@ -119,7 +148,7 @@ const {chromium}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    await page.evaluate(ids=>{
     const S=RiceOS.state,d=RiceOS.utils.clone(S.data());
     const field=d.fields.find(f=>f.fieldId===ids[1]);field.name='亀石右下・用水路沿いの長い名前の圃場';
-    d.irrigations[0].method='飽水管理';d.irrigations[0].waterMovements[0].phase='wait';
+    d.irrigations[0].method='飽水管理';d.irrigations[0].waterMovements.find(row=>!row.endDate).phase='wait';
     S.replace(d,'Isolated wait-state fixture');RiceOS.screens.home.render();
    },fixture.ids);
    assert.match(await first.locator('.home-water-quick-copy').innerText(),/給水待ち/);

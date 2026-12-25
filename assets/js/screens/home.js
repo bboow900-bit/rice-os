@@ -798,12 +798,15 @@
         <button type="button" class="home-decision-card-toggle" data-home-toggle-field="${U.attr(field.fieldId)}" aria-expanded="${isExpanded ? "true" : "false"}" aria-controls="home-management-${U.attr(field.fieldId)}">
         <div class="home-decision-card-head">
           <img class="stage" src="${U.attr(stageImage)}" alt="">
-          <div><b>${U.escapeHTML(field.name)}</b><small>${U.escapeHTML(fieldVariety(field))} / ${U.escapeHTML(areaText(field))}${harvestLabel ? ` ・ ${harvestLabel}` : ""}${candidateCount ? ` ・ 確認${U.escapeHTML(String(candidateCount))}件` : ""}</small></div>
+          <div>
+            <b>${U.escapeHTML(field.name)}</b>${candidateCount ? `<span class="home-check-count">確認 ${candidateCount}件</span>` : ""}
+            <small>${U.escapeHTML(fieldVariety(field))} / ${U.escapeHTML(areaText(field))}${harvestLabel ? ` ・ ${harvestLabel}` : ""}</small>
+          </div>
           <i aria-hidden="true">${isExpanded ? "⌃" : "⌄"}</i>
         </div>
-          ${renderDecisionProgressGrid(field, stage, waterManagement, criticalWater, date)}
+          ${renderDecisionProgressGrid(field, stage, waterManagement, criticalWater, date, isExpanded)}
         </button>
-        ${renderHomeWaterShortcut(field, date)}
+        ${renderHomeWaterShortcut(field, date, isExpanded)}
         <div id="home-management-${U.attr(field.fieldId)}" class="home-progress-evidence" ${isExpanded ? "" : "hidden"}>
           <details class="home-evidence-disclosure" data-home-evidence="${U.attr(field.fieldId)}" ${expandedEvidenceFields.has(field.fieldId) ? "open" : ""}>
             <summary>表示の根拠</summary>
@@ -851,21 +854,67 @@
       heatBasis: harvest.completed ? "稲刈り日まで" : headingDate ? "出穂翌日から" : "田植日から" };
   }
 
-  function renderDecisionProgressGrid(field, stage, management, focus, dateText) {
+  function homeDayLabel(text) {
+    return U.escapeHTML(text).replace(/(\d+)(?=日)/g, "<strong>$1</strong>");
+  }
+
+  function homeShortDate(date) {
+    return date && validHeatDate(date) ? `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}` : "未登録";
+  }
+
+  function renderHomeMilestones(field, dateText) {
+    const year = cropYear(dateText);
+    const planting = plantingDateForYear(field.fieldId, year);
+    const panicle = panicleLogForYear(field.fieldId, year, dateText);
+    const steps = [
+      ["田植え", "planting", planting],
+      ["幼穂確認", "panicle", panicle && panicle.date],
+      ["出穂確認", "heading", actualHeadingDate(field, dateText)]
+    ];
+    return `<div class="home-milestones">
+      <div class="home-fact-line"><b>生育の節目</b><small>${U.escapeHTML(String(year))}年産　実績</small></div>
+      <div class="home-step-track">${steps.map(([label, image, date]) => {
+        const recorded = date && date <= dateText && validHeatDate(date);
+        return `<div class="home-step${recorded ? "" : " pending"}">
+          <img src="assets/images/annual-story/log/${image}.webp" alt="">
+          <span>${label}</span><strong>${recorded ? homeShortDate(date) : "未登録"}</strong>
+        </div>`;
+      }).join("")}</div>
+    </div>`;
+  }
+
+  function renderExpandedHeat(heat, completed) {
+    const range = heat.range;
+    const showMeter = range && range.target > 0 && !range.incomplete;
+    return `<div class="home-heat-panel">
+      <div class="home-fact-line"><b>${completed ? "収穫時の積算気温" : "出穂後の積算気温"}</b>
+        <strong>${U.escapeHTML(heat.title)}</strong>
+      </div>
+      ${showMeter ? `<div class="home-heat-track" aria-hidden="true"><i style="width:${heat.percent}%"></i></div>` : ""}
+      <div class="home-fact-line"><small>${homeShortDate(range.start)} 〜 ${homeShortDate(range.end)}　${U.escapeHTML(range.coverage)}</small>
+        ${range.target > 0 ? `<small>収穫目安　<b>${Number(range.target).toLocaleString("ja-JP")} ℃</b></small>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function renderDecisionProgressGrid(field, stage, management, focus, dateText, expanded) {
     const { observed, badge, outlook, heat, completed, reviewStatus, eventAge, waterText, waterDay } = fieldProgressFacts(field, dateText, stage, management, focus);
     return `
       <div class="home-stage-summary">
-        ${eventAge ? `<strong class="home-event-age">${U.escapeHTML(eventAge)}</strong>` : ""}
         <div class="home-stage-observed">
           <span class="home-stage-observed-label">${completed ? "現在の状態" : "現場ステージ"}</span>
-          <b>${U.escapeHTML(observed)}</b>
-          <em>${U.escapeHTML(badge === "記録待ち" ? "今年の生育記録なし" : badge)}</em>
+          <div class="home-observation">
+            <b>${U.escapeHTML(observed)}</b>
+            <em>${U.escapeHTML(badge === "記録待ち" ? "今年の生育記録なし" : badge)}</em>
+            ${eventAge && !completed ? `<span class="home-event-age">${homeDayLabel(eventAge)}</span>` : ""}
+          </div>
         </div>
-        <p class="home-stage-outlook"><span>${completed ? "実績" : "見通し"}</span><b>${U.escapeHTML(outlook.title)}</b><small>${U.escapeHTML(outlook.detail)}</small></p>
-        <div class="home-stage-heat${/^-?\d+(?:\.\d+)?℃$/.test(heat.title) ? "" : " home-stage-heat-text"}">
+        <p class="home-stage-outlook"><span>${completed ? "実績" : "見通し"}</span><b>${U.escapeHTML(outlook.estimated ? outlook.title.replace(/期の目安$/, "期") : outlook.title)}${outlook.estimated && !completed ? "<em>（推定）</em>" : ""}</b><small>${U.escapeHTML(outlook.detail)}</small></p>
+        ${expanded ? renderHomeMilestones(field, dateText) : ""}
+        ${expanded && heat.range ? renderExpandedHeat(heat, completed) : `<div class="home-stage-heat${/^-?\d+(?:\.\d+)?℃$/.test(heat.title) ? "" : " home-stage-heat-text"}">
           <div><span>${completed ? "収穫時積算" : "積算気温"}</span><b>${U.escapeHTML(heat.title)}</b><small>${U.escapeHTML(heat.note)}</small></div>
           <i aria-hidden="true"><em style="width:${U.attr(String(heat.percent))}%"></em></i>
-        </div>
+        </div>`}
         ${completed ? `<p class="home-harvest-review-state">${U.escapeHTML(reviewStatus)}</p>` : `<div class="home-stage-water"><span aria-hidden="true">💧</span><b>${U.escapeHTML(waterText)}</b><small>${U.escapeHTML(waterDay)}</small></div>`}
       </div>
     `;
@@ -923,12 +972,24 @@
     return "水管理";
   }
 
-  function renderHomeWaterMovementTimeline(period, dateText) {
+  function renderHomeWaterMovementTimeline(period, dateText, expanded) {
     const timeline = RiceOS.agro && RiceOS.agro.waterMovementTimeline
       ? RiceOS.agro.waterMovementTimeline(period.raw, { asOf: dateText })
       : null;
     if (!timeline || !timeline.segments.length) return "";
     const label = (phase) => homeWaterMovementLabel(period, phase);
+    if (expanded) {
+      const segments = timeline.segments.filter(item => item.startDate <= dateText);
+      if (!segments.length) return "";
+      return `<div class="home-movement-strip" aria-label="水の動き">${segments.map(item => {
+        const end = item.displayEndDate;
+        const last = item.active ? "今日" : end.slice(0, 7) === item.startDate.slice(0, 7) ? Number(end.slice(8)) : homeShortDate(end);
+        const dates = homeShortDate(item.startDate) + (item.startDate === end ? "" : `〜${last}`);
+        return `<div class="${U.attr(item.phase)}" style="flex-grow:${Number(item.days)}">
+          <b>${label(item.phase)}　${Number(item.days)}日</b><small>${U.escapeHTML(dates)}</small>
+        </div>`;
+      }).join("")}</div>`;
+    }
     const summary = `${label("flood")} ${timeline.flood.count}回・${timeline.flood.days}日 / ${label("drain")} ${timeline.drain.count}回・${timeline.drain.days}日${timeline.wait.count ? ` / ${label("wait")} ${timeline.wait.count}回・${timeline.wait.days}日` : ""}`;
     return `
       <div class="home-water-quick-timeline water-movement-timeline" aria-label="${U.attr(`${period.label || "水管理"}の水の動き`)}">
@@ -939,19 +1000,21 @@
     `;
   }
 
-  function renderHomeWaterShortcut(field, dateText) {
+  function renderHomeWaterShortcut(field, dateText, expanded) {
     const period = activeHomeWaterPeriod(field, dateText);
     if (!period) return "";
     const movement = activeHomeWaterMovement(period);
     const presentation = homeWaterMovementPresentation(period, movement, dateText);
-    const timeline = renderHomeWaterMovementTimeline(period, dateText);
+    const timeline = renderHomeWaterMovementTimeline(period, dateText, expanded);
+    const periodDays = expanded ? homeWaterMovementPresentation(period, null, dateText).dayText : "";
     return `
       <section class="home-water-quick" aria-label="${U.attr(`${field.name}の${presentation.kindLabel}`)}">
-        <span class="home-water-quick-icon" aria-hidden="true">💧</span>
-        <div class="home-water-quick-copy"><span>${U.escapeHTML(presentation.kindLabel)}</span><b>${U.escapeHTML(presentation.currentLabel)}</b><small>${U.escapeHTML(presentation.dayText)}</small></div>
+        ${expanded ? `<div class="home-water-quick-copy">${presentation.kindLabel}　${homeDayLabel(periodDays)}</div>
+          <b class="home-water-phase">${movement ? `${presentation.currentLabel}　${homeDayLabel(presentation.dayText)}` : "実施中"}</b>`
+          : `<div class="home-water-quick-copy"><span${presentation.currentLabel.includes(presentation.kindLabel) ? " hidden" : ""}>${U.escapeHTML(presentation.kindLabel)}</span><b>${U.escapeHTML(presentation.currentLabel)}</b><small>${homeDayLabel(presentation.dayText)}</small></div>`}
         <button type="button" class="home-water-quick-action" data-home-water-input data-home-water-field="${U.attr(field.fieldId)}" data-home-water-type="${U.attr(period.kind)}">${U.escapeHTML(presentation.nextLabel)}</button>
-        <button type="button" class="home-water-quick-open" data-home-water-open data-home-water-field="${U.attr(field.fieldId)}" data-home-water-type="${U.attr(period.kind)}" aria-label="${U.attr(`${presentation.kindLabel}を開く`)}">›</button>
-        ${timeline ? `<details class="home-water-movement-details" data-home-water-movement="${U.attr(field.fieldId)}" ${expandedWaterMovementFields.has(field.fieldId) ? "open" : ""}><summary>水の動きを見る</summary>${timeline}</details>` : ""}
+        <button type="button" class="home-water-quick-open" data-home-water-open data-home-water-field="${U.attr(field.fieldId)}" data-home-water-type="${U.attr(period.kind)}" aria-label="${U.attr(`${presentation.kindLabel}を開く`)}">${expanded ? "水管理の詳細　" : ""}›</button>
+        ${expanded ? timeline : timeline ? `<details class="home-water-movement-details" data-home-water-movement="${U.attr(field.fieldId)}" ${expandedWaterMovementFields.has(field.fieldId) ? "open" : ""}><summary>水の動きを見る</summary>${timeline}</details>` : ""}
       </section>
     `;
   }
@@ -978,7 +1041,11 @@
     const common = cultivationFor(field, dateText);
     const target = heading ? reference.target : accumulatedTempTarget(field);
     const saved = harvestHeatSnapshot(field, context, heading);
-    if (saved) return { title: `${Math.round(saved.total)}℃`, note: `収穫時積算 / 出穂翌日〜${U.fd(context.endDate)} / 保存済み ${saved.count}日分`, percent: progressPercent(saved.total, target) };
+    if (saved) return {
+      title: `${Math.round(saved.total)}℃`, note: `収穫時積算 / 出穂翌日〜${U.fd(context.endDate)} / 保存済み ${saved.count}日分`,
+      percent: progressPercent(saved.total, target),
+      range: { start: postHeadingThermalStart(heading), end: context.endDate, target, coverage: `${saved.count}日分` }
+    };
     if (context.completed && !heading) return { title: "出穂日未登録", note: "出穂後の収穫時積算は計算できません", percent: 0 };
     if (!planting) return { title: "田植日未登録", note: "田植えの実績日が必要です", percent: 0 };
     const start = heading ? postHeadingThermalStart(heading) : planting;
@@ -989,6 +1056,7 @@
     if (accumulated.total === "") return { title: "気温データなし", note: "対象期間の確定した日平均気温がありません", percent: 0 };
     return {
       title: `${Math.round(accumulated.total)}℃`,
+      range: heading ? { start, end: confirmedEnd, target, coverage: heatCoverageLabel(accumulated), incomplete: accumulated.count < accumulated.expectedDays } : null,
       note: context.completed ? `収穫時積算 / ${U.fd(context.endDate)}まで ${heatCoverageLabel(accumulated)}` : heading ? `出穂翌日から ${heatCoverageLabel(accumulated)} / 目安 ${reference.label}` : common ? `田植後 ${U.daysBetween(planting, dateText)}日 / ${heatCoverageLabel(accumulated)} / 出穂目安 ${cultivationDateText(common.heading)}` : `田植後 ${U.daysBetween(planting, dateText)}日 / ${heatCoverageLabel(accumulated)} / 出穂目安 ${target}℃`,
       percent: common && !heading ? 0 : progressPercent(accumulated.total, target)
     };
@@ -1198,7 +1266,7 @@
     }).sort((a, b) => b.score - a.score || String(a.lastDate || "").localeCompare(String(b.lastDate || "")) || String(a.field.name).localeCompare(String(b.field.name)));
   }
 
-  function renderHarvestGroupedFields(rows, date) {
+  function renderHarvestGroupedFields(rows, date, groupOptions = "") {
     const completed = [];
     const pending = [];
     rows.forEach((field) => {
@@ -1206,7 +1274,10 @@
       (status.status === "complete" ? completed : pending).push(field);
     });
     const count = `収穫済み ${completed.length}/${rows.length}圃場`;
-    return `<p class="home-harvest-count">${U.escapeHTML(count)}（表示対象）</p>
+    return `<div class="home-decision-section-head">
+        <div><h3>全圃場</h3><span class="home-harvest-count">収穫済み ${completed.length}/${rows.length}</span></div>
+        <select data-home-group-filter aria-label="圃場グループを絞り込む">${groupOptions}</select>
+      </div>
       <div class="home-decision-list" data-home-unharvested-fields>${pending.length ? pending.map(renderDecisionFieldCard).join("") : `<div class="farm-empty">${rows.length ? "表示対象の圃場はすべて収穫完了です。" : "このグループには圃場がありません。"}</div>`}</div>
       ${completed.length ? `<details class="home-harvest-completed" data-home-harvest-completed${homeHarvestCompletedExpanded ? " open" : ""}><summary>${U.escapeHTML(count)}</summary><div class="home-decision-list">${completed.map(renderDecisionFieldCard).join("")}</div></details>` : ""}`;
   }
@@ -1219,7 +1290,7 @@
       .map((row) => row.field)
       .filter((field) => homeGroupFilter === "all" || field.fieldGroupId === homeGroupFilter || (!field.fieldGroupId && homeGroupFilter === ""))
       ;
-    const groupOptions = [`<option value="all">すべてのグループ（${state.activeFields().length}圃場）</option>`, ...homeGroups().map((group) => `<option value="${U.attr(group.fieldGroupId)}" ${group.fieldGroupId === homeGroupFilter ? "selected" : ""}>${U.escapeHTML(group.name)}（${group.count}圃場）</option>`)].join("");
+    const groupOptions = [`<option value="all">すべてのグループ</option>`, ...homeGroups().map((group) => `<option value="${U.attr(group.fieldGroupId)}" ${group.fieldGroupId === homeGroupFilter ? "selected" : ""}>${U.escapeHTML(group.name)}（${group.count}圃場）</option>`)].join("");
     return `
       <section class="home-decision-hero">
         <button type="button" class="primary" data-home-quick-record><span class="home-pop-add-symbol" aria-hidden="true">+</span><span>記録を追加</span></button>
@@ -1234,8 +1305,7 @@
       ${homeCandidatesExpanded ? renderCandidateCard() : ""}
       ${renderTodayPlans(U.today())}
       <section class="home-decision-section">
-        <div class="home-decision-section-head"><div><h3>全圃場</h3><small>今日の状況を優先順に表示</small></div><select data-home-group-filter aria-label="圃場グループを絞り込む">${groupOptions}</select></div>
-        ${renderHarvestGroupedFields(rows, U.today())}
+        ${renderHarvestGroupedFields(rows, U.today(), groupOptions)}
       </section>
     `;
   }
@@ -1244,10 +1314,11 @@
     if (viewMode === "dashboard") {
       const today = U.today();
       const art = RiceOS.seasonArt.forDate(today);
+      const hero = art.key === "growing" ? "assets/images/annual-story/year-comparison-watercolor.png" : art.src;
       return `
         <header class="farm-calendar-header home-dashboard-header home-pop-header">
-          <div><p>${U.escapeHTML(U.fd(today))}</p><h1>今日の田んぼ</h1></div>
-          <img class="home-pop-illustration" data-season-art="${U.attr(art.key)}" src="${U.attr(art.src)}" width="200" height="120" alt="" aria-hidden="true" decoding="async">
+          <div><p>${U.escapeHTML(U.fd(today).replaceAll("/", " / ").replace("(", "（").replace(")", "）"))}</p><h1>今日の田んぼ</h1></div>
+          <img class="home-pop-illustration" data-season-art="${U.attr(art.key)}" src="${U.attr(hero)}" width="200" height="120" alt="" aria-hidden="true" decoding="async">
         </header>
       `;
     }
