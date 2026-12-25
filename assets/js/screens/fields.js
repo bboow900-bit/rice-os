@@ -9,6 +9,7 @@
   let fieldView = "list";
   let settingsReturnView = "detail";
   let fieldSearch = "";
+  let expandedFieldId = "";
   let fieldGroupFilter = "all";
   let herbicideYear = null;
 
@@ -895,6 +896,13 @@
     return next ? next.label : "生育・水管理を記録";
   }
 
+  function renderFieldConditions(field) {
+    const facts = [["地区", field.district], ["土質", field.soilType], ["水持ち", field.waterHolding], ["排水性", field.drainage]];
+    return `<dl class="field-conditions">${facts.map(([label, value]) =>
+      `<div><dt>${label}</dt><dd>${U.escapeHTML(value || "未設定")}</dd></div>`
+    ).join("")}</dl>`;
+  }
+
   function renderFieldListCard(field) {
     const variety = state.variety(field.varietyId);
     const stage = fieldStage(field);
@@ -906,27 +914,29 @@
     const assignment = RiceOS.herbicide && RiceOS.herbicide.assignmentFor(field.fieldId, year);
     const herbicideLabel = assignment ? assignment.name : "未設定";
     const esc = U.escapeHTML;
-    const areaLabel = U.number(field.areaA, 0) > 0 ? `${field.areaA}a` : "面積未設定";
-    const longName = Array.from(String(field.name || "")).length > 14;
-    const row = (label, value) => `<span class="field-master-row"><small>${esc(label)}</small><b>${esc(value)}</b></span>`;
-    const artName = ["review-seedling", "review-seedling", "review-tillering", "review-tillering", "review-booting", "review-heading", "review-ripening", "review-mature"][Math.max(0, Math.min(7, Number(stage.number) - 1))];
-    const art = Number(stage.number) === 6 ? "annual-story/watercolor-heading-paddy.png" : `rice-stages/${artName}.png`;
+    const area = U.number(field.areaA, 0) > 0 ? `<strong>${esc(String(field.areaA))}</strong> a` : "面積未設定";
+    const art = stage.number === 6 ? "watercolor-heading-paddy.png"
+      : stage.number >= 7 ? "log/paddy.webp" : "log/intermittent.webp";
+    const id = U.attr(field.fieldId);
+    const open = expandedFieldId === field.fieldId;
     return `
-      <article class="field-hub-card field-wc field-master-card${longName ? " field-master-card-long-name" : ""} stage-${U.attr(String(stage.number).padStart(2, "0"))}" data-field-search-text="${U.attr(`${field.name} ${variety && variety.name || ""} ${field.district || ""}`.toLowerCase())}">
-        <button type="button" class="field-master-open" data-field-open="${U.attr(field.fieldId)}" aria-label="${U.attr(`${field.name}の圃場詳細を開く`)}">
-          <span class="field-hub-card-rice"><img src="assets/images/${U.attr(art)}" alt="" loading="lazy"></span>
-          <span class="field-hub-card-main"><b class="field-hub-card-name">${esc(field.name)}</b><small class="field-hub-card-meta">${esc(variety && variety.name || "品種未設定")} / ${esc(areaLabel)}</small>${field.status && field.status !== "使用中" ? `<em class="field-hub-card-use-status">${esc(field.status)}</em>` : ""}</span>
-          <span class="field-master-facts">
-            ${field.district ? row("地区", field.district) : ""}
-            ${row("グループ", groupName(field))}
-            <span data-field-herbicide="${U.attr(field.fieldId)}">${row("除草体系", `${year}年度・${herbicideLabel}`)}</span>
-          </span>
+      <article class="field-wc field-master-card" data-field-search-text="${U.attr(fieldSearchText(field))}">
+        <button type="button" class="field-master-open" data-field-open="${id}" aria-label="${U.attr(`${field.name}の圃場詳細を開く`)}">
+          <img src="assets/images/annual-story/${art}" alt="" loading="lazy">
+          <b class="field-hub-card-name">${esc(field.name)}</b>
+          <span class="field-hub-card-meta">${esc(variety && variety.name || "品種未設定")}　/　${area}</span>
+          ${field.status && field.status !== "使用中" ? `<em class="field-hub-card-use-status">${esc(field.status)}</em>` : ""}
         </button>
+        <button type="button" class="field-master-edit" data-field-edit="${id}" aria-label="${U.attr(`${field.name}の圃場設定を編集`)}"><span>編集</span></button>
         ${harvestBadge}
-        ${field.soilType || field.waterHolding ? `<small class="field-master-conditions">${esc([field.soilType ? `土質 ${field.soilType}` : "", field.waterHolding ? `水持ち ${field.waterHolding}` : ""].filter(Boolean).join(" ・ "))}</small>` : ""}
-        <button type="button" class="field-master-edit" data-field-edit="${U.attr(field.fieldId)}" aria-label="${U.attr(`${field.name}の圃場設定を編集`)}"><span>編集</span></button>
-      </article>
-    `;
+        <button type="button" class="field-master-row" data-field-toggle="${id}" aria-expanded="${open}" aria-controls="field-facts-${id}" aria-label="${U.attr(`${field.name}の圃場カルテ、${year}年度の除草体系：${herbicideLabel}`)}">
+          <small>除草体系</small><span data-field-herbicide="${id}">${esc(herbicideLabel)}</span><i aria-hidden="true"></i>
+        </button>
+        <div class="field-card-record" id="field-facts-${id}" ${open ? "" : "hidden"}>
+          ${renderFieldConditions(field)}
+          <button type="button" data-field-action="history" data-field-id="${id}">この圃場の年間履歴を見る<span aria-hidden="true">〉</span></button>
+        </div>
+      </article>`;
   }
 
   function renderActiveAreaSummary() {
@@ -946,32 +956,50 @@
       known++;
       area += value;
     });
-    return `<section class="field-master-area" data-field-active-area data-area-a="${formatNumber(area, 2)}" data-area-ha="${formatNumber(area / 100, 4)}" data-field-count="${count}" aria-label="作付け中の合計面積（全圃場）"><span>作付け中 <small>全圃場</small> <b>${count}圃場</b></span><b class="field-master-area-value">${formatNumber(area, 2)}<span>a</span><small>${formatNumber(area / 100, 4)}ha</small></b>${known < count ? `<small class="field-master-area-missing">0a・未設定 ${count - known}圃場</small>` : ""}</section>`;
+    return `<section class="field-master-area" data-field-active-area data-area-a="${formatNumber(area, 2)}" data-area-ha="${formatNumber(area / 100, 4)}" data-field-count="${count}" aria-label="作付け中の合計面積（全圃場）"><span>作付け中 <b>${count}</b> 圃場</span><span title="全圃場の合計">合計 <b>${formatNumber(area, 2)}</b>a</span><span><b>${formatNumber(area / 100, 4)}</b> ha</span>${known < count ? `<small class="field-master-area-missing">0a・未設定 ${count - known}圃場</small>` : ""}</section>`;
+  }
+
+  function fieldSearchText(field) {
+    return [field.name, state.variety(field.varietyId)?.name, field.district].join(" ").toLowerCase();
+  }
+
+  function renderFieldGroups(groups) {
+    const query = fieldSearch.trim().toLowerCase();
+    const sections = groups.map(group => {
+      if (fieldGroupFilter !== "all" && fieldGroupFilter !== group.fieldGroupId) return "";
+      const rows = group.fields.filter(field => !query || fieldSearchText(field).includes(query))
+        .sort((a, b) => U.number(a.sortOrder, 0) - U.number(b.sortOrder, 0) || String(a.name).localeCompare(String(b.name)));
+      if (!rows.length) return "";
+      const id = U.attr(group.fieldGroupId);
+      const name = U.escapeHTML(group.unassigned ? "グループ未設定" : group.name);
+      const total = group.fields.length;
+      return `<section class="ui-record-group">
+        <header class="field-group-heading">
+          <h3><button type="button" data-field-group-open="${id}">${name}<small>${total}圃場　/　${formatNumber(group.area, 2)}a</small></button></h3>
+          ${group.unassigned ? "" : `<button type="button" data-field-group-bulk="${id}">＋ 一括作業入力${rows.length < total ? `（全${total}圃場）` : ""}</button>`}
+        </header>
+        <div class="ui-group-grid">${rows.map(renderFieldListCard).join("")}</div>
+      </section>`;
+    }).join("");
+    return sections || '<div class="empty">条件に合う圃場はありません。</div>';
   }
 
   function renderFieldListView() {
     const groups = groupedFields();
     if (fieldGroupFilter !== "all" && !groups.some((group) => group.fieldGroupId === fieldGroupFilter)) fieldGroupFilter = "all";
-    const groupOptions = [`<option value="all" ${fieldGroupFilter === "all" ? "selected" : ""}>すべてのグループ</option>`, ...groups.map((group) => `<option value="${U.attr(group.fieldGroupId)}" ${fieldGroupFilter === group.fieldGroupId ? "selected" : ""}>${U.escapeHTML(group.unassigned ? "グループ未設定" : group.name)} (${group.fields.length})</option>`)].join("");
-    const query = fieldSearch.trim().toLowerCase();
-    const visible = state.activeFields()
-      .filter((field) => fieldGroupFilter === "all" || field.fieldGroupId === fieldGroupFilter || (!field.fieldGroupId && fieldGroupFilter === ""))
-      .filter((field) => !query || `${field.name} ${state.variety(field.varietyId) && state.variety(field.varietyId).name || ""} ${field.district || ""}`.toLowerCase().includes(query))
-      .slice()
-      .sort((a, b) => U.number(a.sortOrder, 0) - U.number(b.sortOrder, 0) || String(a.name).localeCompare(String(b.name)));
+    const groupOptions = [`<option value="all" ${fieldGroupFilter === "all" ? "selected" : ""}>全グループ</option>`, ...groups.map((group) => `<option value="${U.attr(group.fieldGroupId)}" ${fieldGroupFilter === group.fieldGroupId ? "selected" : ""}>${U.escapeHTML(group.unassigned ? "グループ未設定" : group.name)} (${group.fields.length})</option>`)].join("");
     return `
-        <section class="field-hub-list">
+      <section class="field-hub-list">
         <header class="field-master-heading"><h3>圃場の管理</h3><button class="primary" type="button" data-action="add-field">＋ 圃場追加</button></header>
-        <div class="field-master-banner"><img src="assets/images/annual-story/field-year-watercolor.png" alt="" decoding="async"></div>
         ${renderActiveAreaSummary()}
-        <div class="field-hub-filters"><input type="search" data-field-search placeholder="圃場名・品種・地区で検索" value="${U.attr(fieldSearch)}"><select data-field-group-filter>${groupOptions}</select></div>
-        <div class="field-hub-groups">${groups.map((group) => `<div><button type="button" data-field-group-open="${U.attr(group.fieldGroupId)}"><span>${U.escapeHTML(group.unassigned ? "グループ未設定" : group.name)}</span><small>${group.fields.length}圃場 / ${Math.round(group.area * 10) / 10}a</small></button>${group.unassigned ? "" : `<button type="button" data-field-group-bulk="${U.attr(group.fieldGroupId)}">一括作業入力</button>`}</div>`).join("")}</div>
+        <div class="field-hub-filters">
+          <input type="search" data-field-search aria-label="圃場名・品種・地区で検索" placeholder="圃場名・品種・地区" value="${U.attr(fieldSearch)}">
+          <select data-field-group-filter aria-label="圃場グループ">${groupOptions}</select>
+        </div>
+        <div class="field-list-scope"><span>全 ${groups.filter(group => !group.unassigned).length} グループ</span>
         <label class="field-herbicide-year">除草体系<select data-field-herbicide-year aria-label="除草体系の表示年度">${[...new Set([currentSeasonYear(), herbicideYear || currentSeasonYear(), ...(RiceOS.herbicide ? RiceOS.herbicide.assignments().map(row => Number(row.year)) : [])])].sort((a,b) => b-a).map(year => `<option value="${U.attr(String(year))}" ${year === (herbicideYear || currentSeasonYear()) ? "selected" : ""}>${U.escapeHTML(String(year))}年度</option>`).join("")}</select></label>
-        <div class="field-hub-cards is-grouped">${visible.length ? groups.map(group => {
-          const ids = new Set(group.fields.map(field => field.fieldId));
-          const rows = visible.filter(field => ids.has(field.fieldId));
-          return rows.length ? `<section class="ui-record-group"><header class="ui-group-heading"><h3>${U.escapeHTML(group.unassigned ? "グループ未設定" : group.name)}</h3><small>${rows.length}圃場</small></header><div class="ui-group-grid">${rows.map(renderFieldListCard).join("")}</div></section>` : "";
-        }).join("") : '<div class="empty">条件に合う圃場はありません。</div>'}</div>
+        </div>
+        <div class="field-hub-cards is-grouped">${renderFieldGroups(groups)}</div>
       </section>
     `;
   }
@@ -994,10 +1022,8 @@
         <section class="field-hub-master-card">
           <div class="field-hub-master-card-head"><b>固定情報</b><span>圃場設定で編集</span></div>
           <div class="field-hub-master-grid">
-            <span><small>地区</small><b>${U.escapeHTML(field.district || "未設定")}</b></span>
+            ${renderFieldConditions(field)}
             <span><small>グループ</small><b>${U.escapeHTML(groupName(field) || "未設定")}</b></span>
-            <span><small>土質</small><b>${U.escapeHTML(field.soilType || "未設定")}</b></span>
-            <span><small>水持ち</small><b>${U.escapeHTML(field.waterHolding || "未設定")}</b></span>
             <span><small>固定メモ</small><b>${U.escapeHTML(field.fixedMemo || "未設定")}</b></span>
           </div>
         </section>
@@ -1013,7 +1039,7 @@
       <section class="field-hub-settings" data-field-master-id="${U.attr(field.fieldId)}">
         <div class="field-hub-detail-head"><button type="button" class="field-hub-back" data-field-settings-back aria-label="前の画面へ戻る">‹</button><div><span>圃場設定</span><h3>${U.escapeHTML(field.name)}</h3><small>この圃場の固定情報を編集</small></div></div>
         <details class="form-section" open><summary>基本情報</summary><div class="form-grid dense inline-grid">${input(field, "name", "圃場名")}${input(field, "district", "地区")}<label>品種<select data-field-id="${U.attr(field.fieldId)}" data-field-field="varietyId">${varietyOptions(field.varietyId)}</select></label>${input(field, "areaA", "面積(a)", "number")}<label>状態<select data-field-id="${U.attr(field.fieldId)}" data-field-field="status">${statusOptions(field.status)}</select></label>${input(field, "sortOrder", "表示順", "number")}</div></details>
-        <details class="form-section"><summary>栽培条件・圃場カルテ</summary><div class="form-grid dense inline-grid"><label>土質<select data-field-id="${U.attr(field.fieldId)}" data-field-field="soilType">${optionTags(SOIL_TYPES, field.soilType)}</select></label><label>水持ち<select data-field-id="${U.attr(field.fieldId)}" data-field-field="waterHolding">${optionTags(WATER_LEVELS, field.waterHolding)}</select></label>${arrayInput(field, "fieldFeatures", "圃場特徴", FEATURES)}${input(field, "targetCrackCm", "目標ひび割れ幅(cm)")}${input(field, "targetSinkCm", "目標沈み込み(cm)")}</div></details>
+        <details class="form-section"><summary>栽培条件・圃場カルテ</summary><div class="form-grid dense inline-grid"><label>土質<select data-field-id="${U.attr(field.fieldId)}" data-field-field="soilType">${optionTags(SOIL_TYPES, field.soilType)}</select></label><label>水持ち<select data-field-id="${U.attr(field.fieldId)}" data-field-field="waterHolding">${optionTags(WATER_LEVELS, field.waterHolding)}</select></label>${input(field, "drainage", "排水性")}${arrayInput(field, "fieldFeatures", "圃場特徴", FEATURES)}${input(field, "targetCrackCm", "目標ひび割れ幅(cm)")}${input(field, "targetSinkCm", "目標沈み込み(cm)")}</div></details>
         <details class="form-section"><summary>苗箱・田植機の設定</summary><div class="form-grid dense inline-grid">${input(field, "seedlingBoxes", "実使用苗箱数", "number")}<label>栽培レシピ（品種）<select data-field-id="${U.attr(field.fieldId)}" data-field-field="varietyId">${varietyOptions(field.varietyId)}</select></label></div><p class="hint-text">株間・坪あたり株数・基肥などの共通設定は、選択した栽培レシピを参照します。</p></details>
         <details class="form-section"><summary>グループ・水管理目標・メモ</summary><div class="form-grid dense inline-grid"><label>圃場グループ<select data-field-id="${U.attr(field.fieldId)}" data-field-field="fieldGroupId"><option value="">未設定</option>${state.fieldGroups().map((group) => `<option value="${U.attr(group.fieldGroupId)}" ${field.fieldGroupId === group.fieldGroupId ? "selected" : ""}>${U.escapeHTML(group.name)}</option>`).join("")}</select></label>${input(field, "drainageTargetDays", "中干し目安日数", "number")}${input(field, "intermittentIntervalDays", "間断灌水目安日数", "number")}</div><label>固定メモ<textarea data-field-id="${U.attr(field.fieldId)}" data-field-field="fixedMemo">${U.escapeHTML(field.fixedMemo || "")}</textarea></label></details>
         <div class="record-actions single-action"><button class="secondary danger" type="button" data-field-action="delete" data-field-id="${U.attr(field.fieldId)}">圃場を削除</button></div>
@@ -1068,8 +1094,9 @@
     return false;
   }
 
-  function resetNavigation() {
+  function resetNavigation(options = {}) {
     activeFieldId = "";
+    expandedFieldId = options.expandedFieldId || "";
     fieldView = "list";
     render();
   }
@@ -1079,6 +1106,10 @@
   }
 
   function render() {
+    if (fieldView !== "list" && activeFieldId && !state.field(activeFieldId)) {
+      activeFieldId = "";
+      fieldView = "list";
+    }
     const screen = U.$("screen-fields");
     if (screen) screen.classList.toggle("field-hub-subscreen", fieldView !== "list");
     U.$("fieldList").innerHTML = `
@@ -1105,6 +1136,17 @@
     });
 
     U.$("fieldList").addEventListener("click", (event) => {
+      const toggle = event.target.closest("[data-field-toggle]");
+      if (toggle) {
+        const id = toggle.dataset.fieldToggle;
+        expandedFieldId = expandedFieldId === id ? "" : id;
+        U.$$("[data-field-toggle]").forEach(button => {
+          const open = button.dataset.fieldToggle === expandedFieldId;
+          button.setAttribute("aria-expanded", String(open));
+          U.$(button.getAttribute("aria-controls")).hidden = !open;
+        });
+        return;
+      }
       if (event.target.closest("[data-field-settings-back]")) { handleBack(); return; }
       const editButton = event.target.closest("[data-field-edit]");
       if (editButton) {
@@ -1219,13 +1261,13 @@
         if (!ok) return;
         const saved = state.deleteField(field.fieldId);
         if (!saved) return;
-        activeFieldId = "";
         activeBulkGroup = "";
-        render();
+        resetNavigation();
         return;
       }
       if (action === "history") {
-        if (RiceOS.navigation && RiceOS.navigation.openField && RiceOS.navigation.openField(field.fieldId, { originScreen: "fields", destination: "annual-history" })) return;
+        const origin = fieldView === "list" ? { returnToFieldList: true, returnScrollY: window.scrollY } : {};
+        if (RiceOS.navigation && RiceOS.navigation.openField && RiceOS.navigation.openField(field.fieldId, { originScreen: "fields", destination: "annual-history", ...origin })) return;
         RiceOS.app.show("annual");
         if (RiceOS.screens.annual && RiceOS.screens.annual.openField) RiceOS.screens.annual.openField(field.fieldId);
         return;
@@ -1258,10 +1300,8 @@
       const search = event.target.closest("[data-field-search]");
       if (!search) return;
       fieldSearch = search.value || "";
-      const query = fieldSearch.trim().toLowerCase();
-      U.$$('[data-field-search-text]').forEach((card) => {
-        card.hidden = Boolean(query) && !String(card.dataset.fieldSearchText || "").includes(query);
-      });
+      const cards = U.$$("#fieldList .field-hub-cards")[0];
+      if (cards) cards.innerHTML = renderFieldGroups(groupedFields());
     });
 
     U.$("fieldList").addEventListener("change", (event) => {

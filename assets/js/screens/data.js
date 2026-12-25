@@ -110,6 +110,17 @@
         el.textContent = `${value}件`;
       });
     });
+    const totals = U.$("masterTotals");
+    if (totals) {
+      totals.replaceChildren();
+      U.$$("#screen-data .common-master-card [data-master-count]").forEach((count) => {
+        const label = document.createElement("dt");
+        label.textContent = count.closest("button").querySelector("b").textContent;
+        const amount = document.createElement("dd");
+        amount.textContent = count.textContent;
+        totals.append(label, amount);
+      });
+    }
   }
 
   function render() {

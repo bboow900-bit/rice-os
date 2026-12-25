@@ -27,34 +27,56 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
       await page.locator(".field-hub-settings").waitFor();
       await shot("field-settings");
       await page.locator("#appBackButton").click();
+      await page.locator(".field-hub-detail").waitFor();
+      await page.locator("#appBackButton").click();
       await page.locator(".field-hub-list").waitFor();
       await nav("annual");
       await shot("annual");
-      const order = await page.locator(".annual-v2-top").evaluate(el => Array.from(el.children).map(x => ({ panel: x.classList.contains("annual-hub-panel"), readiness: x.hasAttribute("data-annual-readiness") })));
-      assert(order.findIndex(x => x.panel) < order.findIndex(x => x.readiness), "Main review before auxiliary checks");
+      const order = await page.locator(".annual-v2-top").evaluate(el => {
+        const panel = el.querySelector(".annual-hub-panel");
+        const checks = el.querySelector(".annual-review-footer [data-annual-readiness]");
+        return Boolean(panel && checks && (panel.compareDocumentPosition(checks) & Node.DOCUMENT_POSITION_FOLLOWING));
+      });
+      assert(order, "Main review before auxiliary checks");
       await page.locator('[data-annual-hub-view="work"]').click();
       await page.locator('[data-annual-hub-panel="work"]').waitFor();
       await page.locator('[data-annual-hub-view="compare"]').click();
       await page.locator('[data-annual-hub-panel="compare"]').waitFor();
       await nav("data");
-      assert.equal(await page.locator(".common-master-group").count(), 4);
-      assert.equal(await page.locator(".common-master-grid > button").count(), 13);
+      const grid = page.locator("#screen-data .common-master-grid");
+      const routes = ["fields", "recipes", "herbicide", "tractor-settings", "transplanter-settings",
+        "seeder-settings", "machines", "materials", "harvest-ledger", "photos", "notices"];
+      assert.deepEqual(await grid.locator(".common-master-group:visible").allTextContents(), ["圃場・栽培", "農業機械", "資材・記録"]);
+      assert.equal(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length), 3);
+      assert.equal(await grid.locator(":scope > button:visible").count(), routes.length + 1);
+      const counts = page.locator("#screen-data .master-totals");
+      assert.equal(await counts.getAttribute("open"), null);
       await shot("masters");
-      for (let index = 0; index < 13; index++) {
+      await counts.locator("summary").click();
+      assert.equal(await counts.locator("dt:visible").count(), 10);
+      assert.equal(await counts.locator("dd:visible").count(), 10);
+      await shot("master-counts");
+      await counts.locator("summary").click();
+      assert.equal(await raw(), baseline, "Reading registration counts must not save");
+      for (const target of routes) {
         await nav("data");
-        const button = page.locator(".common-master-grid > button").nth(index);
-        const target = await button.getAttribute("data-jump-screen") || (await button.getAttribute("data-open-harvest-ledger") !== null ? "harvest-ledger" : await button.getAttribute("data-open-milling-ledger") !== null ? "results" : "shipments");
+        const button = grid.locator(target === "harvest-ledger" ? "button[data-open-harvest-ledger]" : `button[data-jump-screen="${target}"]`);
         await button.click();
         await page.locator(`#screen-${target}.active`).waitFor();
         const hasBack = await page.locator("#appBackButton").isVisible();
         if (target !== "fields") assert.equal(hasBack, true, `${target} return button`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${target} overflow`);
-        if (hasBack) await page.locator("#appBackButton").click();
+        if (target !== "fields") await page.locator("#appBackButton").click();
         else await nav("data");
         await page.locator("#screen-data.active").waitFor();
+        assert.equal(await raw(), baseline, target + " round trip must not save");
       }
-      await page.locator('[data-action="open-system-settings"]').click();
+      await grid.locator('[data-action="open-system-settings"]').click();
       assert.equal(await page.locator("#systemSettingsPanel").isVisible(), true);
+      for (const action of ["export-json", "open-data-import"]) {
+        assert(await page.locator(`#systemSettingsPanel [data-action="${action}"]`).isVisible());
+      }
+      await shot("master-data");
       await page.locator('[data-action="close-system-settings"]').click();
       assert.equal(await page.locator("#systemSettingsPanel").isVisible(), false);
       await nav("home");
@@ -68,7 +90,7 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
       await page.locator("#screen-home.active").waitFor();
       assert.equal(await raw(), baseline, "Viewing, tab switching and cancelled forms must not change records");
       assert.deepEqual(errors, []);
-      console.log(`PASS UI rhythm ${width}: 13 master routes/back, field settings, review tabs, input/back, no writes`);
+      console.log(`PASS UI rhythm ${width}: 11 master routes/back and data panel, field settings, review tabs, input/back, no writes`);
       await context.close();
     }
   } finally { await browser.close(); }

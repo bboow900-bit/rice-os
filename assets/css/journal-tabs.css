@@ -1,0 +1,153 @@
+/* The journal masthead follows the selected tab into its forms. */
+body:has([data-journal].active) {
+  --journal-title: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --journal-type: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  --journal-ink: #103d2e;
+  --journal-line: #c4d9c9;
+}
+html:has(#appBackButton) body[data-season-theme] .screen.active[data-journal] {
+  background: color-mix(in srgb, var(--season-page) 30%, #fffefa) !important;
+}
+html:has(#appBackButton) body[data-season-theme]:has([data-journal].active) > .app-header {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 17px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--journal-line);
+  border-radius: 0;
+  box-shadow: none;
+  background: #fffefa !important;
+}
+body:has([data-journal].active) > .app-header > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+body:has([data-journal].active) .app-header h1 {
+  font: 700 19px/1.4 var(--journal-title);
+  color: var(--journal-ink);
+}
+body[data-season-theme]:has([data-journal].active) .app-header #saveStatus:not([data-save-state="error"]) {
+  font: 700 12px/1.4 var(--journal-type);
+  color: #20523a;
+  background: #edf5e8;
+  border-color: transparent;
+}
+@media (max-width: 900px) {
+  #toast { bottom: calc(82px + env(safe-area-inset-bottom)); }
+  html:has(#appBackButton:not(.hidden)) body[data-season-theme]:has([data-journal].active) > .app-header {
+    padding-left: 65px;
+  }
+}
+#screen-data .master-totals { margin: 8px 0; padding: 0; border: none; background: none; }
+#screen-data .master-totals summary { padding: 12px 0; min-height: 44px; font: 700 16px/1.4 var(--journal-title); }
+#masterTotals { display:grid; grid-template-columns:1fr auto; margin:0; }
+#masterTotals :is(dt,dd) { margin:0; padding:7px; border-top:1px solid var(--journal-line); }
+#masterTotals dd { text-align:right; font-weight:700; }
+#screen-data .settings-menu { margin: 0; }
+#screen-data .system-settings-head {
+  background: url("../img/tab-management.webp") right 44px center / auto 68px no-repeat;
+  min-height: 72px;
+}
+#screen-recipes:not(:has(.recipe-detail)) > .screen-head {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+}
+:is(#screen-notices,#screen-recipes).active > .screen-head > div:first-child {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  align-self: stretch;
+  padding: 0 3px;
+  flex: 0 0 auto;
+  width: 100%;
+  text-align: left;
+  min-height: 96px;
+  border-bottom: 1px solid var(--journal-line);
+  background: linear-gradient(90deg,#fffefa 34%,transparent 72%), url("../img/tab-outlook.webp") right center / auto 94px no-repeat;
+}
+#screen-recipes .recipe-ledger-list .recipe-open {
+  border: 1px solid var(--journal-line);
+  border-radius: 8px;
+  background: #fffefa;
+  padding: 11px 14px;
+  color: var(--journal-ink);
+}
+#screen-recipes .recipe-ledger-list .recipe-open b { font: 700 18px/1.5 var(--journal-type); }
+#screen-recipes .recipe-ledger-list .recipe-open small { font: 500 13px/1.5 var(--journal-type); }
+#screen-recipes:has([data-recipe-save]) [data-action="add-variety"] { display:none; }
+#screen-recipes .recipe-ledger-actions {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+  gap:8px;
+}
+#screen-recipes .recipe-card .record-head {
+  display:flex;
+  flex-flow:row wrap;
+  justify-content:space-between;
+  align-items:center;
+  text-align:left;
+  border-bottom:1px solid var(--journal-line);
+}
+#screen-recipes .recipe-card [data-variety-delete] { color:#9c392d; background:#fff4ef; }
+#screen-recipes .recipe-card .form-section { padding:0; margin:0; border:0; }
+#screen-recipes .recipe-card .form-section > summary {
+  padding:10px 12px;
+  min-height:44px;
+  background:#eff6ec;
+  border-block:1px solid var(--journal-line);
+  font:700 16px/1.5 var(--journal-title);
+}
+#screen-recipes .recipe-card .form-grid { padding:10px; }
+#screen-notices > .screen-head > div:first-child {
+  background-image: linear-gradient(90deg,#fffefa 25%,transparent 70%),url("../img/tab-calendar.webp");
+}
+#screen-notices > .screen-head { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+#screen-notices [data-action="enable-notifications"] { position: static; transform:none; min-height:44px; width:100%; }
+:is(#screen-recipes,#screen-notices) > .screen-head h2 {
+  font:700 26px/1.4 var(--journal-title);
+  text-align:left;
+  color:var(--journal-ink);
+}
+:is(#screen-recipes,#screen-notices) > .screen-head .eyebrow { display:none; }
+[data-journal]:not(#screen-calendar,#screen-outlook).active {
+  color:var(--journal-ink);
+  font-family:var(--journal-type);
+}
+.screen.active[data-journal]:not(#screen-calendar,#screen-outlook) :is(form,section,details,.screen-head) :is(h2,h3,h4) {
+  font-family:var(--journal-title);
+  color:var(--journal-ink);
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.screen.active[data-journal]:not(#screen-calendar,#screen-outlook) .screen-head h2 {
+  font-size: 25px;
+  text-align: left;
+}
+@media (max-width: 375px) {
+  #screen-transplanter-settings.active[data-journal] .screen-head h2 { font-size: 21px; }
+}
+.screen.active[data-journal]:not(#screen-calendar,#screen-outlook) :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]),select,textarea) {
+  min-width:0;
+  max-width:100%;
+  min-height:44px;
+  font: 500 16px/1.4 var(--journal-type);
+  color:var(--journal-ink);
+  border:1px solid #a8c5b2;
+  border-radius:7px;
+  background-color:#fffefa;
+}
+.screen.active[data-journal]:not(#screen-calendar,#screen-outlook) button.primary:not(:disabled,.danger) {
+  font-family:var(--journal-type);
+  font-weight:700;
+  border-radius:7px;
+  background:#126b41;
+  color:white;
+  box-shadow:none;
+}

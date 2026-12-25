@@ -296,19 +296,18 @@
       show("recipes");
     });
 
-    const addFieldButton = document.querySelector('[data-action="add-field"]');
-    if (addFieldButton) addFieldButton.addEventListener("click", () => {
-      const name = prompt("追加する圃場名");
-      if (name === null) return;
-      const fieldId = RiceOS.state.addField(name);
-      if (!fieldId) return;
-      show("fields");
-      if (RiceOS.screens.fields && RiceOS.screens.fields.openField) RiceOS.screens.fields.openField(fieldId, "settings");
-    });
-
     document.addEventListener("click", (event) => {
       const action = event.target.closest("[data-action]");
       if (!action) return;
+      if (action.dataset.action === "add-field") {
+        const name = prompt("追加する圃場名");
+        if (name === null) return;
+        const fieldId = RiceOS.state.addField(name);
+        if (!fieldId) return;
+        show("fields");
+        if (RiceOS.screens.fields && RiceOS.screens.fields.openField) RiceOS.screens.fields.openField(fieldId, "settings");
+        return;
+      }
       if (action.dataset.action === "refresh-home") {
         RiceOS.screens.home.render();
         U.toast("更新しました");
@@ -466,6 +465,11 @@
     }
     if (destination && destination.type === "field") return routeToField(destination);
     if (destination && destination.type === "record") return routeToRecord(destination);
+    if (options.originScreen === "fields" && options.destination === "annual-history" && options.returnToFieldList) {
+      RiceOS.screens.fields.resetNavigation({ expandedFieldId: leaving.fieldId });
+      show("fields", { skipHistory: true, scrollTop: options.returnScrollY || 0 });
+      return true;
+    }
     // Annual history can be opened from a field detail even when that detail
     // was reached without a navigation-stack entry. Keep the return target
     // deterministic instead of reopening the annual history view.
@@ -546,7 +550,9 @@
       U.toast(message, canUndo ? {
         actionLabel: "取り消す",
         duration: 4500,
-        onAction: () => RiceOS.state.undoLastSave()
+        onAction: () => {
+          if (RiceOS.state.undoLastSave() && activeScreen === "fields") RiceOS.screens.fields.render();
+        }
       } : undefined);
     });
     initializeFormDefaults();

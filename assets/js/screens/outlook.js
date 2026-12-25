@@ -84,12 +84,13 @@
     candidates.forEach((row) => persistedKeys.add(keyFor(row)));
   }
 
+  const short = date => date ? date.slice(5).split("-").map(Number).join("/") : "";
+
   function nextMilestone(outlook) {
     const harvestActual = outlook.harvest?.kind === "actual";
     const afterHeading = outlook.heading?.kind === "actual";
     const entry = harvestActual || afterHeading ? outlook.harvest : outlook.heading;
     const label = harvestActual ? outlook.harvest.label : afterHeading ? "収穫の目安" : "出穂の目安";
-    const short = date => date ? date.slice(5).split("-").map(Number).join("/") : "";
     const range = entry?.range;
     const date = !entry?.date ? "記録不足" : entry.kind !== "actual" && range?.start && range?.end && range.start !== range.end
       ? `${short(range.start)}〜${short(range.end)}` : short(entry.date);
@@ -103,20 +104,37 @@
     if (!stage && !completed) return "";
     const asset = completed || stage >= 8 ? "mature" : stage === 7 ? "ripening"
       : stage === 6 ? "heading" : stage >= 5 ? "booting" : stage >= 3 ? "tillering" : "seedling";
-    return `<img class="outlook-preview-art" src="assets/images/rice-stages/review-${asset}.png" alt="" decoding="async">`;
+    const src = stage === 6 && !completed ? "assets/images/annual-story/log/paddy.webp" : `assets/images/rice-stages/review-${asset}.png`;
+    return `<img class="outlook-preview-art" src="${src}" alt="" decoding="async">`;
+  }
+
+  function heatProgress(projection) {
+    const history = projection?.historical;
+    const target = projection?.thresholds?.minimum;
+    if (!history?.complete || !history.count || !Number.isFinite(history.total)
+      || !Number.isFinite(target) || target <= 0) return "";
+    return `<div class="outlook-reading">出穂後積算温度<span><b>${history.total}</b> ℃・日</span></div>
+      <progress max="${target}" value="${Math.max(0, Math.min(target, history.total))}"
+        aria-label="出穂後積算温度の参考下限 ${target}℃・日まで"></progress>`;
   }
 
   function milestoneContent(outlook, next) {
-    return `<span class="outlook-preview-stage">${next.afterHeading ? "出穂確認済み" : U.escapeHTML(stageLabel(outlook))}</span>
-      <span>${U.escapeHTML(next.label)}</span><strong class="outlook-preview-date${next.date === "記録不足" ? " is-missing" : ""}">${U.escapeHTML(next.date)}</strong>
-      ${next.harvestActual ? "" : `<span class="outlook-confidence ${U.attr(outlook.confidence.key)}">信頼度：${U.escapeHTML(outlook.confidence.label)}</span>`}`;
+    const predicted = outlook.stage?.outlookStage?.current;
+    const stage = next.afterHeading && !next.harvestActual && predicted
+      ? `${predicted.label}（推定）` : next.afterHeading ? "出穂確認済み" : stageLabel(outlook);
+    return `<div class="outlook-stage-line"><span>${U.escapeHTML(stage)}</span>${next.afterHeading && !next.harvestActual && predicted ? "<small>出穂確認済み</small>" : ""}</div>
+      ${next.afterHeading ? `<div class="outlook-reading">出穂日<span><b>${short(outlook.heading.date)}</b> 実測</span></div>${heatProgress(outlook.thermalProjection)}` : ""}
+      <div class="outlook-window"><span>${U.escapeHTML(next.label)}</span><strong class="outlook-preview-date${next.date === "記録不足" ? " is-missing" : ""}">${U.escapeHTML(next.date)}</strong></div>
+      ${outlook.calibration?.status === "applied" ? "<small>履歴による暫定補正</small>" : ""}`;
   }
 
   function fieldCard(outlook) {
     const field = outlook.field;
     const next = nextMilestone(outlook);
     return `<button class="outlook-field-card outlook-preview" type="button" data-outlook-field="${U.attr(field.fieldId)}">
-      <div><h3>${U.escapeHTML(field.name)}</h3>${milestoneContent(outlook, next)}</div>${outlookArt(outlook)}<span aria-hidden="true">›</span>
+      <div class="outlook-identity"><h3>${U.escapeHTML(field.name)}</h3>${U.escapeHTML(varietyName(field))}${outlookArt(outlook)}</div>
+      ${milestoneContent(outlook, next)}
+      <div class="outlook-evidence-link">見通しの根拠${next.harvestActual ? "" : `<small>信頼度：${U.escapeHTML(outlook.confidence.label)}</small>`}<i aria-hidden="true">›</i></div>
     </button>`;
   }
 
@@ -208,9 +226,9 @@
       <section class="outlook-detail">
         <div class="screen-head outlook-detail-head outlook-watercolor-head">
           <div><p class="eyebrow"><span>見通し</span><span>${U.escapeHTML(varietyName(outlook.field))}</span></p><h2>${U.escapeHTML(outlook.field.name)}</h2></div>
-          <img src="assets/images/annual-story/schedule-harvest.png" alt="" decoding="async">
+          <img src="assets/img/tab-outlook.webp" alt="" decoding="async">
         </div>
-        <header class="ui-group-heading"><h3>直近の見通し</h3></header><div class="outlook-next-hero"><div>${milestoneContent(outlook, nextMilestone(outlook))}</div>${outlookArt(outlook)}</div>
+        <div class="outlook-next-hero">${milestoneContent(outlook, nextMilestone(outlook))}</div>
         <section class="outlook-detail-section"><h3>見通しの根拠</h3>
           <div class="outlook-source-list">${outlook.sources.map((item) => `<div class="outlook-source ${item.available ? "available" : ""}"><span>${U.escapeHTML(item.label)}</span><b>${stars(item.strength)}</b><small>${U.escapeHTML(item.detail)}</small></div>`).join("")}</div>
         </section>
@@ -258,10 +276,11 @@
       return;
     }
     root.innerHTML = `
-      <div class="screen-head outlook-head outlook-watercolor-head"><h2>見通し</h2><img src="assets/images/annual-story/schedule-harvest.png" alt=""></div>
-      <div class="outlook-toolbar"><label>対象圃場<select data-outlook-group><option value="all">全圃場</option>${groups.map((group) => `<option value="${U.attr(group.fieldGroupId)}" ${group.fieldGroupId === selectedGroupId ? "selected" : ""}>${U.escapeHTML(group.name)}</option>`).join("")}</select></label><button class="secondary" type="button" data-outlook-weather>${hasWeatherLocation ? "気象を再取得" : "現在地から気象を取得"}</button></div>
-      <div class="outlook-actions"><p class="outlook-update-note">見通しを保存すると、予測と実績との差を翌年の補正に残せます。</p><button class="secondary" type="button" data-outlook-save>見通しを保存</button></div>
-      <header class="ui-group-heading"><h3>圃場ごとの見通し</h3><small>${rows.length}圃場</small></header><div class="outlook-list">${rows.length ? rows.map(fieldCard).join("") : '<div class="empty-state">このグループに表示できる圃場がありません。</div>'}</div>`;
+      <div class="screen-head outlook-head outlook-watercolor-head"><h2>生育の見通し</h2><img src="assets/img/tab-outlook.webp" alt=""></div>
+      <div class="outlook-toolbar"><span>${U.escapeHTML(all[0]?.snapshot?.season || U.today().slice(0, 4))}年産</span><select aria-label="対象圃場" data-outlook-group><option value="all">全圃場</option>${groups.map((group) => `<option value="${U.attr(group.fieldGroupId)}" ${group.fieldGroupId === selectedGroupId ? "selected" : ""}>${U.escapeHTML(group.name)}</option>`).join("")}</select></div>
+      <div class="outlook-list">${rows.length ? rows.map(fieldCard).join("") : '<div class="empty-state">このグループに表示できる圃場がありません。</div>'}</div>
+      <div class="outlook-actions"><button class="secondary" type="button" data-outlook-weather>${hasWeatherLocation ? "気象を再取得" : "現在地から気象を取得"}</button><button class="secondary" type="button" data-outlook-save>見通しを保存</button>
+      <p class="outlook-update-note">対象 ${rows.length}圃場。見通しを保存すると、予測と実績との差を翌年の補正に残せます。</p></div>`;
     if (!options || !options.skipWeather) loadWeather({ silent: true });
   }
 

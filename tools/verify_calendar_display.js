@@ -62,7 +62,8 @@ assert.equal((ids.calendarGrid.innerHTML.match(/class="calendar-event-label /g) 
 assert.match(ids.calendarGrid.innerHTML, /予定 3件/);
 assert.doesNotMatch(ids.selectedDateEntries.innerHTML, /Done schedule|Actual work/);
 assert.match(ids.selectedDateEntries.innerHTML, /Water plan/);
-assert.match(ids.selectedDateTitle.textContent, /の予定$/);
+assert.equal(ids.selectedDateTitle.textContent, "10月2日 (金)");
+assert.equal(ids.calendarSelectionMode.textContent, "予定のみ");
 ids.calendarDisplayMode.value = "all";
 ids.calendarDisplayMode.listeners.change();
 assert.match(ids.calendarGrid.innerHTML, />\+2</);
@@ -77,7 +78,7 @@ assert.doesNotMatch(ids.calendarGrid.innerHTML, /Completion trace/);
 assert.match(ids.selectedDateEntries.innerHTML, /実績 <span>1件/);
 assert.doesNotMatch(ids.selectedDateEntries.innerHTML, /完了した予定|Completion trace/);
 entries["2026-10-02"].shift();
-assert.match(ids.selectedDateTitle.textContent, /10月2日の記録$/);
+assert.equal(ids.selectedDateTitle.textContent, "10月2日 (金)");
 assert.equal(ids.calendarSelectionMode.textContent, "予定・実績");
 moves[1].listeners.click();
 assert.match(ids.selectedDateTitle.textContent, /^11月1日/);

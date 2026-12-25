@@ -37,7 +37,7 @@ const area = () => {
 const total = area();
 assert.match(total, /50 a \/ 0\.5 ha/);
 function check(value, ids, expectedData = before) {
-  const select = list.innerHTML.match(/<select data-field-group-filter>(.*?)<\/select>/)[1];
+  const select = list.innerHTML.match(/<select data-field-group-filter[^>]*>(.*?)<\/select>/)[1];
   const selected = [...select.matchAll(/<option value="([^"]*)"[^>]*\bselected\b[^>]*>/g)];
   assert.deepEqual(selected.map((match) => match[1]), [value]);
   assert.deepEqual([...list.innerHTML.matchAll(/data-field-open="([^"]*)"/g)].map((match) => match[1]).sort(), ids.slice().sort());

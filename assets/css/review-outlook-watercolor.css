@@ -70,28 +70,44 @@ body:has(#screen-annual.active) .app-header #saveStatus:not([data-save-state="er
 #screen-outlook {
   --outlook-wc-mincho: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
   --outlook-wc-gothic: "Yu Gothic", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
-  --outlook-paper: #fffef9;
+  --outlook-paper: #fffefa;
+  --outlook-ink: #103e2b;
+  --outlook-rule: #cddfce;
   font: 400 14px/1.6 var(--outlook-wc-gothic);
 }
-#screen-outlook .outlook-watercolor-head {
-  border-bottom: 1px solid #cbd9c5;
+#screen-outlook .outlook-watercolor-head:has(> img) {
+  min-height: 108px;
+  margin: 0 0 8px;
+  padding: 18px 30% 32px 5px;
+  border: 0;
   border-radius: 0;
-  background: #fffef9;
+  background: transparent;
   box-shadow: none;
+}
+#screen-outlook .outlook-watercolor-head > img {
+  inset: 0 0 auto auto;
+  width: 84%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent, #000 56%);
 }
 #screen-outlook .outlook-watercolor-head h2 {
   box-sizing: border-box;
   min-width: 0;
   padding-right: 12px;
   color: #173f27;
-  font: 600 22px/1.4 var(--outlook-wc-mincho);
+  font: 700 28px/1.4 var(--outlook-wc-mincho);
+  text-shadow: 0 0 6px white, 0 0 10px white;
   white-space: normal;
   overflow-wrap: anywhere;
 }
+#screen-outlook .outlook-detail-head:has(> img) { padding: 10px 18% 18px 5px; }
+#screen-outlook .outlook-detail-head > img { mask-image: linear-gradient(to right,transparent 16%,#000 72%); }
 #screen-outlook .outlook-detail-head > div { min-width: 0; }
 #screen-outlook .outlook-detail-head h2 {
   max-width: 100%;
   padding-right: 8px;
+  font: 700 22px/1.4 var(--outlook-wc-gothic);
   overflow: visible;
   word-break: normal;
   text-overflow: clip;
@@ -100,13 +116,27 @@ body:has(#screen-annual.active) .app-header #saveStatus:not([data-save-state="er
   box-sizing: border-box;
   min-width: 0;
   padding-right: 12px;
-  font: 600 20px/1.5 var(--outlook-wc-mincho);
+  font: 700 20px/1.4 var(--outlook-wc-gothic);
   white-space: normal;
   overflow-wrap: anywhere;
 }
 #screen-outlook .outlook-detail-section h3 { font: 600 18px/1.5 var(--outlook-wc-mincho); }
-#screen-outlook :is(.outlook-toolbar, .outlook-actions) { gap: 8px; flex-wrap: wrap; }
-#screen-outlook .outlook-toolbar label { min-width: 0; font: 500 12px/1.6 var(--outlook-wc-gothic); }
+#screen-outlook :is(.outlook-toolbar, .outlook-actions) {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  margin: 0 0 10px;
+}
+#screen-outlook .outlook-toolbar > * {
+  min-width: 0;
+  border: 1px solid #97bd9f;
+  border-radius: 6px;
+  background-color: #ffffffad;
+  color: var(--outlook-ink);
+  padding: 8px 12px;
+  font: 700 16px/1.5 var(--outlook-wc-gothic);
+}
+#screen-outlook .outlook-update-note { grid-column: 1 / -1; }
 #screen-outlook :is(button, select, summary) {
   box-sizing: border-box;
   min-height: 44px;
@@ -130,13 +160,80 @@ body:has(#screen-annual.active) .app-header #saveStatus:not([data-save-state="er
   border-radius: 8px;
   box-shadow: none;
 }
-#screen-outlook .outlook-preview { background: #fffef9; }
+#screen-outlook .outlook-list { display: grid; gap: 10px; padding-bottom: 0; margin-bottom: 12px; }
+#screen-outlook .outlook-actions { padding-bottom: 80px; }
+#screen-outlook :is(.outlook-preview, .outlook-next-hero),
+#screen-outlook .outlook-preview:has(.outlook-preview-art) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  justify-items: stretch;
+  gap: 0;
+  padding: 8px 12px 0;
+  border: 1px solid #93bb9a;
+  background: #ffffffc9;
+  color: var(--outlook-ink);
+  font: 700 14px/1.5 var(--outlook-wc-gothic);
+}
+#screen-outlook .outlook-identity {
+  position: relative;
+  padding-right: 42%;
+  min-height: 53px;
+}
+#screen-outlook .outlook-identity .outlook-preview-art {
+  inset: -6px -10px auto auto;
+  width: 53%;
+  height: 60px;
+  object-fit: cover;
+  object-position: right bottom;
+  mask-image: linear-gradient(to right,transparent,#000 45%),linear-gradient(transparent,#000 12% 86%,transparent);
+}
+#screen-outlook :is(.outlook-stage-line,.outlook-window,.outlook-evidence-link) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#screen-outlook .outlook-stage-line::after { content: ""; flex: 1; border-top: 1px solid var(--outlook-rule); }
+#screen-outlook .outlook-stage-line small { white-space: nowrap; }
+#screen-outlook .outlook-stage-line span { background: #308735; color: white; padding: 2px 10px; border-radius: 5px; }
+#screen-outlook .outlook-reading {
+  display: grid;
+  grid-template-columns: 56% 1fr;
+  align-items: center;
+  padding: 2px 0 2px 5%;
+  border-bottom: 1px solid var(--outlook-rule);
+}
+#screen-outlook .outlook-reading b { font: bold 21px/1.3 Georgia,serif; margin-right: 6px; }
+#screen-outlook progress {
+  width: 98%;
+  height: 12px;
+  margin: 10px auto 2px;
+  appearance: none;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #dfe7d3;
+}
+#screen-outlook progress::-webkit-progress-bar { background: #dfe7d3; }
+#screen-outlook progress::-webkit-progress-value { border-radius: 6px; background: linear-gradient(90deg,#4ca247,#e2cd34); }
+#screen-outlook .outlook-window { flex-wrap: wrap; padding: 8px 2px; gap: 4px 16px; }
+#screen-outlook .outlook-window span { padding: 3px 9px; background: #eef1d6; border-radius: 4px; }
+#screen-outlook .outlook-window strong.outlook-preview-date:not(.is-missing) {
+  color: #886011;
+  font: bold 26px/1.3 Georgia,var(--outlook-wc-mincho);
+}
+#screen-outlook .outlook-evidence-link {
+  border-top: 1px solid var(--outlook-rule);
+  margin: 0 -12px;
+  padding: 7px 12px;
+}
+#screen-outlook .outlook-evidence-link small { color: #4b6853; font-weight: 500; }
+#screen-outlook .outlook-evidence-link i { margin-left: auto; font: 24px/1 serif; }
 #screen-outlook .outlook-detail-section {
   padding: 10px 0;
   border: 0;
   border-block: 1px solid #cbd9c5;
   border-radius: 0;
-  background: #fffef9;
+  background: transparent;
 }
 #screen-outlook .outlook-detail-grid > div { border-radius: 6px; }
 #screen-outlook :is(.outlook-preview-stage, .outlook-next-hero > div > span:not(.outlook-confidence)) {
@@ -160,6 +257,8 @@ body:has(#screen-annual.active) .app-header #saveStatus:not([data-save-state="er
   overflow-wrap: anywhere;
 }
 #screen-outlook .outlook-source > b { font: 600 12px/1.6 var(--outlook-wc-gothic); letter-spacing: 0; }
+#screen-outlook .outlook-source > span { font-size: 14px; font-weight: 700; color: #214d38; }
+#screen-outlook .outlook-source > small { font-size: 13px; color: #486050; }
 #screen-outlook :is(.outlook-detail-grid b, .outlook-calibration-summary dd, .outlook-detail-hero b) {
   font: 500 14px/1.6 var(--outlook-wc-gothic);
   white-space: normal;

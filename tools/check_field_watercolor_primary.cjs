@@ -39,7 +39,15 @@ const {chromium}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    const first=card(ids[0]),article=first.locator('..');
    assert.equal(await page.locator('.field-wc-row,.field-wc-facts,.field-wc-number').count(),0,'Live progress facts belong on home, not the fixed-information list');
    assert((await article.boundingBox()).height<=300,'Management card must remain compact');
-   const labelBoxes=await first.locator('.field-master-row > small').evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return{w:r.width,h:r.height,padding:s.padding,align:s.alignItems};}));
+   const toggle=article.locator('[data-field-toggle]');
+   await toggle.click();
+   const conditions=article.locator('.field-conditions');
+   assert.deepEqual(await conditions.locator('dt').allTextContents(),['地区','土質','水持ち','排水性']);
+   assert.deepEqual(await conditions.locator('dd').allTextContents(),['開パ','粘土質','良い','未設定']);
+   const labelBoxes=await conditions.locator('dt').evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return{w:r.width,h:r.height,padding:s.padding,align:s.alignItems};}));
+   assert.equal(labelBoxes.length,4);
+   await toggle.click();
+   assert.equal(await conditions.isVisible(),false);
    assert(labelBoxes.every(r=>JSON.stringify(r)===JSON.stringify(labelBoxes[0])),'Fact labels must have identical size and alignment');
    assert.match(await first.innerText(),/開パ|粘土質|水持ち 良い|確認用グループ/);
    assert.match(await card(ids[3]).innerText(),/休耕/);
@@ -97,7 +105,8 @@ const {chromium}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    for(const key of ['fieldWorks','growthLogs','irrigations'])assert.deepEqual(after[key],before[key],'Editing master information must preserve '+key);
    saved=nextSaved;
    await page.locator('.nav-item[data-screen="fields"]:visible').click();
-   assert.match(await card(ids[0]).innerText(),/開パ・更新/);
+   await page.locator('[data-field-toggle="'+ids[0]+'"]').click();
+   assert.match(await card(ids[0]).locator('..').innerText(),/開パ・更新/);
    for(const [index,name] of [[0,'normal'],[1,'long-name'],[2,'harvested'],[3,'fallow-missing']]){
     const item=card(ids[index]).locator('..');
     await item.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));

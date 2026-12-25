@@ -107,8 +107,10 @@
     return `
       <button type="button" class="calendar-day ${today ? "today" : ""} ${inMonth ? "" : "muted-day"} ${entries.length ? "has-entries" : ""} ${selectedDate === date ? "selected" : ""}" data-date="${U.attr(date)}" aria-label="${U.attr(accessibleLabel)}" aria-pressed="${selectedDate === date}"${today ? ' aria-current="date"' : ""}>
         <span class="day-number">${d.getDate()}</span>
+        <span class="calendar-marks">
         ${entries.slice(0, 2).map((entry) => `<span class="calendar-event-label ${markerClass(entry)} ${U.attr(entry.tone || entry.kind)}" aria-hidden="true">${U.escapeHTML(entry.title)}</span>`).join("")}
         ${entries.length > 2 ? `<span class="calendar-event-more" aria-hidden="true">+${entries.length - 2}</span>` : ""}
+        </span>
       </button>
     `;
   }
@@ -125,17 +127,25 @@
     const groupId = fieldIds.length > 1 && targetFields.length === fieldIds.length && groupIds.length === 1
       && targetFields.every((field) => RiceOS.state.groupForField(field)?.fieldGroupId === groupIds[0]) ? groupIds[0] : "";
     const groupName = groupId ? RiceOS.state.fieldGroup(groupId)?.name || "" : "";
+    const scene = [
+      [/除草剤/, "herbicide"], [/防除/, "spraying"], [/幼穂確認/, "panicle"], [/出穂確認/, "heading"],
+      [/間断灌水/, "intermittent"], [/飽水管理/, "saturated"], [/深水管理/, "deep"], [/溝切/, "ditch"],
+      [/草刈|草かり/, "mowing"], [/入水|湛水/, "inlet"], [/中干/, "dry"], [/落水/, "drainage"],
+      [/田植/, "planting"], [/収穫|稲刈/, "harvest"], [/追肥|穂肥/, "fertilizer"],
+      [/見回|生育|観察/, "inspect"], [/出荷/, "shipment"], [/代かき/, "puddling"]
+    ].find(([pattern]) => pattern.test(entry.title))?.[1];
+    const heading = `
+      <em class="calendar-badge">${U.escapeHTML(entryStatusLabel(entry) || (isPlan(entry) ? "予定" : "実績"))}</em>
+      <span class="calendar-entry-copy"><b>${U.escapeHTML(entry.title)}</b> <span>${U.escapeHTML(entry.subtitle || "")}</span></span>
+      ${scene ? `<img alt="" src="assets/images/annual-story/log/${scene}.webp">` : ""}`;
     return `
       <div class="mini-card calendar-entry-row ${U.attr(entry.kind)} ${U.attr(toneClass)}">
-        <b>${U.escapeHTML(entry.title)}</b>
-        ${entryStatusLabel(entry) ? `<em class="mini-status ${U.attr(entry.tone || entry.kind)}">${U.escapeHTML(entryStatusLabel(entry))}</em>` : ""}
-        <span>${U.escapeHTML(entry.subtitle || "")}</span>
+        ${id ? `<details class="calendar-entry-menu"><summary>${heading}</summary>` : `<div class="calendar-static-entry">${heading}</div>`}
         ${canCompleteSchedule && (entry.record.plannedFertilizerName || entry.record.plannedFertilizerRateKg10a) ? `<small class="calendar-plan-amount">予定量 ${U.escapeHTML(entry.record.plannedFertilizerName || "")}${entry.record.plannedFertilizerRateKg10a ? ` ${U.escapeHTML(entry.record.plannedFertilizerRateKg10a)}kg/10a` : ""}</small>` : ""}
         ${entry.hasPhoto ? '<span class="pill info">写真あり</span>' : ""}
         ${entry.kind === "shipment" && entry.record?.shipmentId ? `<button class="secondary" type="button" data-calendar-open-shipment="${U.attr(entry.record.shipmentId)}">出荷の詳細を見る</button>` : ""}
         ${id ? `
           ${canCompleteSchedule ? `<div class="calendar-entry-primary-actions"><button class="primary" type="button" data-calendar-action="${confirmationOnly ? "confirm" : "complete"}" data-kind="${U.attr(entry.kind)}" data-id="${U.attr(id)}">${confirmationOnly ? "確認済みにする" : "実施を記録"}</button><button class="secondary" type="button" data-calendar-action="edit" data-kind="schedule" data-id="${U.attr(id)}">編集</button></div>` : ""}
-          <details class="calendar-entry-menu"><summary>操作</summary>
           ${entry.record?.cropYear ? `<small>年産 ${U.escapeHTML(entry.record.cropYear)}</small>` : ""}${entry.memo ? `<small class="calendar-entry-memo">${U.escapeHTML(entry.memo)}</small>` : ""}
           <div class="record-actions mini-actions calendar-entry-actions">
             ${groupName ? `<button class="secondary" type="button" data-calendar-open-group="${U.attr(groupId)}">${U.escapeHTML(groupName)}グループを見る</button>` : ""}
@@ -161,7 +171,9 @@
     const selectionMode = U.$("calendarSelectionMode");
     if (selectionMode) selectionMode.textContent = displayMode === "all" ? "予定・実績" : "予定のみ";
     const parts = selectedDate.split("-");
-    U.$("selectedDateTitle").textContent = `${Number(parts[1])}月${Number(parts[2])}日の${displayMode === "all" ? "記録" : "予定"}`;
+    const weekday = "日月火水木金土"[new Date(`${selectedDate}T00:00:00`).getDay()];
+    const year = parts[0] === currentMonth.slice(0, 4) ? "" : `${parts[0]}年`;
+    U.$("selectedDateTitle").textContent = `${year}${Number(parts[1])}月${Number(parts[2])}日 (${weekday})`;
     if (U.$("selectedDateYear")) U.$("selectedDateYear").textContent = `${parts[0]}年`;
     const entries = visibleEntries(selectedDate);
     const meta = U.$("selectedDateMeta");

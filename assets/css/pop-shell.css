@@ -8,6 +8,7 @@ body:has(#screen-harvest-performance.active) {
   background: #f3faf6 !important;
 }
 body:has(#screen-home.active) .app-header,
+body:has(#screen-fields.active) .app-header,
 body:has(#screen-annual.active) .app-header,
 body:has(#screen-harvest-performance.active) .app-header {
   display: flex !important;
@@ -26,6 +27,7 @@ body:has(#screen-harvest-performance.active) .app-header {
   color: #fff;
 }
 body:has(#screen-home.active) .app-header > div:first-child,
+body:has(#screen-fields.active) .app-header > div:first-child,
 body:has(#screen-annual.active) .app-header > div:first-child,
 body:has(#screen-harvest-performance.active) .app-header > div:first-child {
   display: flex;

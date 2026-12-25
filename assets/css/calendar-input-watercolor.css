@@ -24,9 +24,9 @@
   position:relative;
   display:flex;
   align-items:flex-start;
-  min-height:118px;
+  min-height:100px;
   margin:0 0 12px;
-  padding:10px 122px 12px 0;
+  padding:10px 40% 12px 0;
   border-bottom:1px solid var(--ci-rule);
 }
 :is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel > .section-title::after {
@@ -34,9 +34,10 @@
   position:absolute;
   right:0;
   bottom:3px;
-  width:138px;
-  height:108px;
-  background:url("../images/work-input/work-notebook.png") center / contain no-repeat;
+  width:54%;
+  height:100%;
+  background:url("../img/tab-calendar.webp") right center / cover no-repeat;
+  mask-image:linear-gradient(to right,transparent,black 40%);
   pointer-events:none;
 }
 :is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel > .section-title h3 {
@@ -195,30 +196,95 @@ body:has(:is(#dateSheet,#fertilizerSheet):not(.hidden)) #appBackButton { z-index
 #fertilizerSheet .fertilizer-total-preview :is(b,span) { color:inherit; font:500 18px/1.5 Georgia,var(--ci-serif); }
 #fertilizerSheet .fertilizer-growth-card { padding:8px 0; border:0; border-bottom:1px solid var(--ci-rule); border-radius:0; background:transparent; }
 #fertilizerSheet .fertilizer-growth-card em { font-size:13px; }
-#screen-calendar #selectedDateSummary { position:relative; padding-top:22px; padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)); }
-#screen-calendar #selectedDateSummary > .section-title { min-height:90px; padding:4px 110px 12px 0; }
-#screen-calendar #selectedDateSummary > .section-title::after { content:""; position:absolute; top:12px; right:0; width:108px; height:90px; background:url("../images/light-icons/farm-calendar.png") center / contain no-repeat; pointer-events:none; }
-#screen-calendar #selectedDateTitle { font:700 22px/1.5 var(--ci-serif); }
-#screen-calendar #selectedDateYear { margin:0; text-align:left; color:var(--ci-gold); font:400 18px/1.5 Georgia,var(--ci-serif); }
-#screen-calendar #calendarSelectionMode { color:#647665; }
-#screen-calendar .calendar-entry-group h4 { display:flex; gap:12px; align-items:center; margin:10px 0; padding-top:10px; border-top:1px solid var(--ci-rule); font:700 21px/1.5 var(--ci-serif); }
-#screen-calendar .calendar-entry-group h4::before { content:""; width:4px; height:22px; background:#b99a37; }
-#screen-calendar .calendar-entry-group h4 span { padding:0; background:transparent; color:var(--ci-gold); font:400 18px/1.5 Georgia,var(--ci-serif); }
-#screen-calendar #selectedDateEntries .mini-card { margin:0 0 10px; padding:10px; border:1px solid #b6cbb1; border-radius:6px; background:#fffefb; }
-#screen-calendar #selectedDateEntries .mini-card > b { font:700 18px/1.5 var(--ci-gothic); }
-#screen-calendar #selectedDateEntries .mini-card > :is(span,small) { font:400 14px/1.6 var(--ci-gothic); }
-#screen-calendar .calendar-add-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:16px 0 8px; }
-#screen-calendar .calendar-add-actions button { min-height:46px; font:600 17px/1.5 var(--ci-serif); }
-#screen-calendar #selectedDateEntries .calendar-entry-primary-actions { display:flex; flex-wrap:wrap; gap:6px; grid-column:1/-1; }
-#screen-calendar #selectedDateEntries .calendar-entry-primary-actions button { flex:1; font-size:14px; }
-#screen-calendar #selectedDateEntries .calendar-plan-amount { color:var(--ci-gold); }
-#screen-calendar #selectedDateEntries .mini-card.schedule { grid-template-columns:minmax(0,1fr) 112px; gap:4px 8px; }
-#screen-calendar #selectedDateEntries .mini-card.schedule > .mini-status { display:none; }
-#screen-calendar #selectedDateEntries .mini-card.schedule > span { grid-column:1; grid-row:2; }
-#screen-calendar #selectedDateEntries .mini-card.schedule > .calendar-plan-amount { grid-column:1; grid-row:3; }
-#screen-calendar #selectedDateEntries .mini-card.schedule > .calendar-entry-primary-actions { grid-column:2; grid-row:1/4; display:grid; gap:6px; }
-#screen-calendar #selectedDateEntries .mini-card.schedule.schedule-overdue > b::after { content:"・期限超過"; color:#9b5426; font-size:12px; }
-#screen-calendar .calendar-entry-menu small { display:block; padding:4px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+#screen-calendar #selectedDateSummary {
+  margin:12px 0 0;
+  padding:0 0 calc(100px + env(safe-area-inset-bottom,0px));
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:none;
+  color:var(--cal-ink);
+}
+#screen-calendar #selectedDateSummary > .section-title {
+  margin:0 0 8px;
+  padding:0 0 4px;
+  border-bottom:1px solid #8db99b;
+}
+#screen-calendar #selectedDateTitle { margin:0; font:700 22px/1.4 var(--cal-serif); }
+#screen-calendar :is(#selectedDateYear,#calendarSelectionMode,#selectedDateMeta,.calendar-entry-group h4) {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+#screen-calendar #selectedDateEntries { display:grid; gap:6px; }
+#selectedDateEntries .calendar-entry-group { display:grid; gap:6px; min-width:0; }
+#screen-calendar #selectedDateEntries .mini-card {
+  display:block;
+  min-width:0;
+  margin:0;
+  padding:0 9px;
+  border:1px solid #b6cbb1;
+  border-radius:7px;
+  background:#ffffff94;
+  box-shadow:none;
+}
+#selectedDateEntries :is(.calendar-entry-menu summary,.calendar-static-entry) {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:48px;
+  padding:2px 0;
+  list-style:none;
+}
+#selectedDateEntries summary::-webkit-details-marker { display:none; }
+#selectedDateEntries .calendar-entry-menu summary::after { content:"›"; color:#497657; font-size:20px; }
+#selectedDateEntries .calendar-entry-menu[open] summary::after { transform:rotate(90deg); }
+#selectedDateEntries .calendar-badge {
+  flex:none;
+  padding:3px 7px;
+  background:#e1f2f8;
+  color:#065693;
+  border-radius:5px;
+  font:700 14px/1.5 var(--ci-gothic);
+}
+#selectedDateEntries .plan .calendar-badge { background:#daf1d9; color:#145931; }
+#selectedDateEntries .schedule-overdue .calendar-badge { background:#fff0d0; color:#8f4b09; }
+#selectedDateEntries .calendar-entry-copy {
+  flex:1;
+  min-width:0;
+  overflow-wrap:anywhere;
+  color:var(--cal-ink);
+  font:600 14px/1.5 var(--ci-gothic);
+}
+#selectedDateEntries .calendar-entry-copy b { margin-right:8px; font:700 17px/1.45 var(--ci-gothic); }
+#selectedDateEntries :is(summary,.calendar-static-entry) img {
+  width:26%;
+  height:44px;
+  object-fit:contain;
+  mask-image:linear-gradient(to right,transparent,black 22%,black 90%,transparent);
+}
+#selectedDateEntries .calendar-entry-menu small { display:block; padding:4px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+#selectedDateEntries .calendar-plan-amount { color:var(--ci-gold); }
+#selectedDateEntries :is(.calendar-entry-primary-actions,.calendar-entry-actions) {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:6px 0;
+}
+#selectedDateEntries button { flex:auto; min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+#screen-calendar #selectedDateSummary button {
+  min-width:0;
+  border-radius:7px;
+  box-shadow:none;
+  overflow-wrap:anywhere;
+}
+#screen-calendar .calendar-add-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:10px 0; }
+#screen-calendar .calendar-add-actions button { padding:6px 2px; border:0; font:700 16px/1.5 var(--ci-gothic); }
+#screen-calendar .calendar-add-actions .secondary { background:#e3f2e1; color:#134d30; }
+#screen-calendar .calendar-selection-panel .primary,
+:is(#dateSheet,#fertilizerSheet) button.primary { background:#11703e; color:white; }
 @media(min-width:700px) {
   :is(#dateSheet,#fertilizerSheet) .calendar-notebook-panel { margin-inline:auto; }
 }

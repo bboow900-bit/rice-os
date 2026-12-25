@@ -1,5 +1,5 @@
-const CACHE_NAME = "rice-karte-20261225-356";
-const APP_VERSION = "20261225_ver356";
+const CACHE_NAME = "rice-karte-20261225-357";
+const APP_VERSION = "20261225_ver357";
 const CACHE_PREFIX = "rice-karte-";
 const RETAINED_APP_CACHES = 2;
 
@@ -7,6 +7,7 @@ const APP_SHELL = [
   `./assets/css/annual-reflection-hub.css?v=${APP_VERSION}`,
   `./assets/css/annual-history-controls-20261214.css?v=${APP_VERSION}`,
   `./assets/css/photo-input-watercolor.css?v=${APP_VERSION}`,
+  `./assets/css/journal-tabs.css?v=${APP_VERSION}`,
   `./assets/css/water-notebook-20261214.css?v=${APP_VERSION}`,
   "./assets/images/photo-input/photo-notebook.png",
   `./assets/css/field-watercolor.css?v=${APP_VERSION}`,
@@ -115,6 +116,9 @@ const APP_SHELL = [
   "./assets/images/harvest-input/harvest-notebook.png",
   "./assets/images/maintenance-input/maintenance-notebook.png",
   "./assets/images/management/management-watercolor-approved.png",
+  "./assets/img/tab-calendar.webp",
+  "./assets/img/tab-outlook.webp",
+  "./assets/img/tab-management.webp",
   `./assets/css/annual-pop.css?v=${APP_VERSION}`,
   `./assets/css/herbicide-master.css?v=${APP_VERSION}`,
   `./assets/css/material-purchases.css?v=${APP_VERSION}`,

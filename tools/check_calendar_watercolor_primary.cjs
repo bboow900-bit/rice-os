@@ -10,7 +10,7 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
       page.on("pageerror", e => errors.push(e.message));
       await page.clock.setFixedTime(new Date("2026-08-03T03:00:00Z"));
       await page.route("https://**/*", r => r.abort());
-      await page.goto("http://127.0.0.1:4182/index.html", { waitUntil: "networkidle" });
+      await page.goto(`http://127.0.0.1:${Number(process.env.RICE_TEST_PORT || 4182)}/index.html`, { waitUntil: "networkidle" });
       const fixture = await page.evaluate(() => {
         const S = RiceOS.state, group = S.addFieldGroup("開パ"), id = S.addField("開パ 下");
         const d = RiceOS.utils.clone(S.data());
@@ -36,8 +36,25 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
         assert((await page.locator(selector).evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().height))).every(h => h >= 44));
       }
       assert.match(await page.locator("#calendarTitle").evaluate(el => getComputedStyle(el).fontFamily), /Mincho|Serif|serif/);
-      const filterBoxes=await page.locator('.calendar-view-tools select,.calendar-view-tools button').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().bottom));
-      assert(filterBoxes.every(bottom=>Math.abs(bottom-filterBoxes[0])<2),'Filters and Today stay in one aligned row');
+      const row = async selectors => {
+        const boxes = [];
+        for (const selector of selectors) {
+          const box = await page.locator(selector).boundingBox();
+          assert.ok(box && box.width > 0 && box.height > 0, selector);
+          if (boxes.length) {
+            const prev = boxes.at(-1);
+            assert.ok(prev.x + prev.width <= box.x + 1, selector + " must follow without overlap");
+            assert.ok(Math.abs(box.y + box.height/2 - prev.y - prev.height/2) < 2, selector + " must align vertically");
+          }
+          boxes.push(box);
+        }
+        return boxes;
+      };
+      const head = await row(["[data-calendar-move='-1']", "#calendarTitle", "[data-calendar-move='1']", "#calendarToday"]);
+      const filters = await row(["#calendarDisplayMode", "#calendarTargetFilter"]);
+      assert.ok(Math.max(...head.map(b => b.y + b.height)) <= Math.min(...filters.map(b => b.y)));
+      assert.ok(Math.abs(filters[0].y + filters[0].height - filters[1].y - filters[1].height) < 2);
+      assert.equal(await page.locator("#selectedDateTitle").innerText(), "8月3日 (月)");
       const screenshot = async name => {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.screenshot({ path: path.join(os.tmpdir(), `rice-calendar-unified-${name}-${width}.png`) });
@@ -48,12 +65,17 @@ const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-prima
       assert.match(await page.locator("#selectedDateEntries").innerText(), /見回り/);
       await page.locator("#selectedDateSummary").evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
       await screenshot("entries");
-      const clipped = await page.locator("#selectedDateEntries .mini-card > b,#selectedDateEntries .mini-card > span,#selectedDateEntries .mini-card > small").evaluateAll(nodes => nodes.filter(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2).map(el => el.textContent));
+      const copies = page.locator("#selectedDateEntries .mini-card .calendar-entry-copy");
+      assert.equal(await copies.count(), 3);
+      assert.ok((await copies.allInnerTexts()).every(text => text.includes("開パ 下")));
+      const clipped = await copies.evaluateAll(nodes => nodes.filter(el => !el.clientWidth || !el.clientHeight || el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2).map(el => el.textContent));
       assert.deepEqual(clipped, [], "Record titles and field names must not clip");
       await page.locator("[data-calendar-move='1']").click();
       assert.match(await page.locator("#calendarTitle").innerText(), /9月/);
+      assert.equal(await page.locator("#selectedDateTitle").innerText(), "9月1日 (火)");
       await page.locator("#calendarToday").click();
       assert.equal(await page.locator(".calendar-day.selected").getAttribute("data-date"), "2026-08-03");
+      assert.equal(await page.locator("#selectedDateTitle").innerText(), "8月3日 (月)");
       await page.locator("[data-calendar-add-plan]").click();
       await page.locator("#sheetScheduleForm").waitFor({ state: "visible" });
       await page.locator("button[data-sheet-close]").click();

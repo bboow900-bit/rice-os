@@ -3,8 +3,8 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
-const out=path.resolve(__dirname,"../docs/ui-review/calendar-input-20261211");
-fs.mkdirSync(out,{recursive:true});
+const out=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"rice-calendar-input-"));
+console.log("Calendar screenshots:",out);
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
  try {
@@ -13,7 +13,7 @@ fs.mkdirSync(out,{recursive:true});
    const page=await context.newPage(); const errors=[];
    page.on("pageerror",e=>errors.push(e.message));
    await page.route("https://**/*",r=>r.abort());
-   await page.goto("http://127.0.0.1:4182/index.html",{waitUntil:"networkidle"});
+   await page.goto(`http://127.0.0.1:${Number(process.env.RICE_TEST_PORT || 4182)}/index.html`,{waitUntil:"networkidle"});
    const f=await page.evaluate(()=>{
     const R=window.RiceOS,date=R.utils.today(),field=R.state.activeFields().find(r=>Number(r.areaA)>0);
     R.state.saveSchedule({scheduleId:"qa-note-fertilizer",date,fieldIds:[field.fieldId],title:"追肥",plannedFertilizerName:"NK化成",plannedFertilizerRateKg10a:"10",memo:"葉色を確認して実施量を判断"});
@@ -33,7 +33,15 @@ fs.mkdirSync(out,{recursive:true});
    await page.locator("#selectedDateSummary").screenshot({path:path.join(out,`day-${width}.png`)});
    await page.locator('[data-calendar-add-record]').scrollIntoViewIfNeeded();
    await page.screenshot({path:path.join(out,`day-actions-${width}.png`)});
-   await page.locator('[data-calendar-action="edit"][data-id="qa-note-fertilizer"]').click();
+   const scheduleAction=async(id,action)=>{
+    const button=page.locator(`#selectedDateEntries [data-calendar-action="${action}"][data-id="${id}"]`);
+    const menu=page.locator("#selectedDateEntries details").filter({has:page.locator(`[data-calendar-action="${action}"][data-id="${id}"]`)});
+    assert.equal(await menu.count(),1);
+    if(!await menu.evaluate(el=>el.open)) await menu.locator("summary").click();
+    assert.ok(await button.isVisible());
+    await button.click();
+   };
+   await scheduleAction("qa-note-fertilizer","edit");
    assert.equal(await page.locator("#sheetScheduleTitle").inputValue(),"追肥");
    assert.ok((await page.locator("#sheetDateTitle").innerText()).includes("予定を編集"));
    assert.equal(await page.locator("#sheetScheduleTargetMode").isDisabled(),true);
@@ -58,13 +66,13 @@ fs.mkdirSync(out,{recursive:true});
    await page.locator("#appBackButton").click();
    assert.equal(await page.locator("#dateSheet").isVisible(),false);
    assert.equal(await stored(),before);
-   await page.locator('[data-calendar-action="edit"][data-id="qa-note-off"]').click();
+   await scheduleAction("qa-note-off","edit");
    await page.locator("#sheetScheduleTitle").fill("籾摺り・変更済み");
    await page.locator('#sheetScheduleForm button[type="submit"]').click();
    let data=JSON.parse(await stored()),off=data.schedules.find(r=>r.scheduleId==="qa-note-off");
    assert.equal(off.title,"籾摺り・変更済み");assert.equal(off.targetScope,"offField");assert.deepEqual(off.fieldIds,[]);
    await page.locator('button[data-sheet-close]').click();
-   await page.locator('[data-calendar-action="complete"][data-id="qa-note-fertilizer"]').click();
+   await scheduleAction("qa-note-fertilizer","complete");
    assert.equal(await page.locator("#fertilizerSheet").isVisible(),true);
    assert.equal(await page.locator("#fertilizerRate").inputValue(),"");
    assert.equal(await page.locator("#fertilizerGrowthContext").isVisible(),false);
