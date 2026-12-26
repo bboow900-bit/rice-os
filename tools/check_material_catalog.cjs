@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try {for(const width of [360,390,412,1280]) {
   const context=await browser.newContext({...(width===412?devices["Pixel 7"]:{}),viewport:{width,height:1120},serviceWorkers:"block"});
   try {
@@ -37,7 +37,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
    const last=await row(ids[4]).boundingBox(),nav=await page.locator(".nav-item:visible").first().boundingBox();
    if(width<800)assert.ok(last.y+last.height<=nav.y,"last card remains accessible above navigation");
    await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
-   await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-material-catalog-${width}.png`});
+   await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-material-catalog-${width}.png`)});
    await row(ids[0]).locator("[data-material-open]").click();assert.match(await page.locator("[data-material-supply]").innerText(),/現在庫/);
    await page.locator("#appBackButton").click();await page.locator("#materialsCategoryFilter").selectOption("培土");assert.equal(await page.locator(".ml-catalog-row").count(),1);
    await page.locator("#materialsCategoryFilter").selectOption("all");

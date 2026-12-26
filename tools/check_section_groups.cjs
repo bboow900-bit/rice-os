@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try{for(const width of [360,390,412,1280]){
   const context=await browser.newContext({...(width===412?devices["Pixel 7"]:{}),viewport:{width,height:1000},serviceWorkers:"block"});
   try{
@@ -16,7 +16,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
     return {a,b,fields:S.activeFields().map(r=>r.fieldId)};
    });
    const raw=()=>page.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY)),baseline=await raw();
-   const shot=async name=>{await page.evaluate(()=>scrollTo(0,0));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-section-groups-${name}-${width}.png`});};
+   const shot=async name=>{await page.evaluate(()=>scrollTo(0,0));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-section-groups-${name}-${width}.png`)});};
    for(const name of ["home","fields","calendar","annual","outlook","data"]){
     await page.locator(`.nav-item[data-screen="${name}"]:visible`).click();await shot(name);
    }

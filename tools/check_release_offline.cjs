@@ -1,7 +1,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), http = require("node:http");
-const {chromium,devices} = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const root = path.resolve(__dirname,".."), missing = [];
 const version = fs.readFileSync(path.join(root,"assets/js/core/schema.js"),"utf8").match(/const APP_VERSION = "([^"]+)"/)[1];
 const cacheName = `rice-karte-${version.replace("_ver","-")}`;
@@ -25,7 +25,7 @@ const server = http.createServer((req,res) => {
 });
 (async () => {
   await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
-  const browser = await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+  const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
   try {
     const context = await browser.newContext(process.argv.includes('--android') ? {...devices['Pixel 7'],deviceScaleFactor:1} : {viewport:{width:390,height:844}});
     if(process.argv.includes('--android')) console.log('Android Chrome emulation, not a physical device');

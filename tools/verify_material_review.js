@@ -266,8 +266,8 @@ test("read compatibility never invents links or includes planned, future, wrong-
 });
 console.log(`Material review: ${passed} passed; scoped tabs/editor, read compatibility, isolated fixtures, no render writes/fetches/bindings.`);
 if (process.argv.includes("--browser")) (async () => {
-  const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
-  const browser = await chromium.launch({ headless: true, executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXE });
   const root = path.resolve(__dirname, "..");
   try {
     for (const width of [360, 390, 1280]) {

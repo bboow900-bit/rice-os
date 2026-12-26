@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 
 const root = path.resolve(__dirname, "..");
-const annual = fs.readFileSync(path.join(root, "assets/js/screens/annual.js"), "utf8");
+const annual = fs.readFileSync(path.join(root, "assets/js/screens/annual.js"), "utf8").replace(/\r\n/g, "\n");
 const css = fs.readFileSync(path.join(root, "assets/css/app.css"), "utf8");
 const app = fs.readFileSync(path.join(root, "assets/js/app.js"), "utf8");
 const recordActions = fs.readFileSync(path.join(root, "assets/js/core/record-actions.js"), "utf8");

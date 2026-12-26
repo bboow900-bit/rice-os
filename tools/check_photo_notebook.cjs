@@ -1,9 +1,9 @@
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async () => {
-  const browser = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE, headless: true });
   try {
     for (const width of [360, 390]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });

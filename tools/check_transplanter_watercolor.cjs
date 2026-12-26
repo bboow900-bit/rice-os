@@ -1,8 +1,8 @@
 "use strict";
 const assert=require('node:assert/strict');
-const {chromium,devices}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try {for(const width of [360,390,412,1280]) {
   const context=await browser.newContext({...(width===412?devices['Pixel 7']:{}),deviceScaleFactor:1,viewport:{width,height:1000},serviceWorkers:'block'});
   try {
@@ -17,12 +17,12 @@ const {chromium,devices}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-p
    const raw=()=>page.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY)),baseline=await raw();
    await page.locator('.nav-item[data-screen="data"]:visible').click();await page.locator('[data-jump-screen="transplanter-settings"]').click();
    await page.locator('#tpsYear').selectOption('2026');await page.locator('#tpsMachine').selectOption(f.m);await page.locator('#tpsVariety').selectOption(f.v);
-   await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-transplanter-watercolor-list-${width}.png`});
+   await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-transplanter-watercolor-list-${width}.png`)});
    await page.locator(`[data-tps-open="${f.id}"]:visible`).click();const detail=page.locator('.profile-ledger-detail');
    assert.match(await detail.innerText(),/2026年産/);assert.match(await detail.innerText(),/18cm/);
    assert.equal(await detail.locator('input').count(),0);
-   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-transplanter-watercolor-detail-${width}.png`});
-   if(width===390){await page.setViewportSize({width,height:1450});await page.screenshot({path:'C:/Users/Keisuke/AppData/Local/Temp/rice-transplanter-watercolor-overview-390.png'});await page.setViewportSize({width,height:1000});}
+   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-transplanter-watercolor-detail-${width}.png`)});
+   if(width===390){await page.setViewportSize({width,height:1450});await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), 'rice-transplanter-watercolor-overview-390.png')});await page.setViewportSize({width,height:1000});}
    await detail.locator('.tractor-extra-settings > summary').click();
    const row=label=>detail.locator('.tractor-reference-values > div').filter({has:page.getByText(label,{exact:true})}).locator('dd');
    assert.equal(await row('かき取り量').innerText(),'02');assert.equal(await row('側条施肥の肥料名').innerText(),'00123');assert.match(await row('作業速度').innerText(),/^0/);

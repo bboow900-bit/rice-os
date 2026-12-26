@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http"),os=require("node:os");
-const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const root=path.resolve(__dirname,".."), manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.webmanifest"),"utf8"));
 const mime={".html":"text/html;charset=utf-8",".js":"text/javascript",".css":"text/css",".png":"image/png",".webmanifest":"application/manifest+json"};
 function dimensions(file){const b=fs.readFileSync(path.join(root,file));assert.equal(b.toString("ascii",1,4),"PNG");return[b.readUInt32BE(16),b.readUInt32BE(20)];}
@@ -10,7 +10,7 @@ function dimensions(file){const b=fs.readFileSync(path.join(root,file));assert.e
  const server=http.createServer((req,res)=>{const name=new URL(req.url,"http://localhost").pathname;const file=path.resolve(root,"."+(name==="/"?"/index.html":name));if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}fs.readFile(file,(err,data)=>{res.writeHead(err?404:200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream"});res.end(err?"Not found":data);});});
  await new Promise(r=>server.listen(0,"127.0.0.1",r));let browser;
  try{
-  browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
   const p=await browser.newPage({viewport:{width:390,height:600},serviceWorkers:"block"});await p.route("https://**/*",r=>r.abort());
   await p.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:"networkidle"});
   assert.match(await p.locator('link[rel="icon"]').getAttribute("href"),/rice-sun-v1-32.png$/);

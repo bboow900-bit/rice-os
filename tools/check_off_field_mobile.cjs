@@ -1,12 +1,12 @@
 "use strict";
 // Isolated browser storage; never connects to the user's browser profile.
-const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const path = require("node:path");
 const fs = require("node:fs");
 const os = require("node:os");
 const assert = require("node:assert/strict");
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXE || "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXE });
   try {
     for (const width of process.argv.includes('--android') ? [412,360] : [390,360]) {
     const context = await browser.newContext({...(process.argv.includes('--android') ? devices['Pixel 7'] : {}),deviceScaleFactor:1,viewport: {width,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});

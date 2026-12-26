@@ -1,8 +1,8 @@
 "use strict";
-const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const out=path.resolve(__dirname,"../docs/ui-review/harvest-input-20261212");fs.mkdirSync(out,{recursive:true});
-(async()=>{const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
 try{for(const width of [360,390]){const c=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});const p=await c.newPage();const errors=[];p.on("pageerror",e=>errors.push(e.message));await p.route("https://**/*",r=>r.abort());await p.goto("http://127.0.0.1:4182/index.html",{waitUntil:"networkidle"});
 const f=await p.evaluate(()=>{const S=RiceOS.state,v=S.addVariety("天のつぶ・確認用"),other=S.addVariety("比較品種・確認用"),field=S.addField("収量確認用の圃場");S.updateField(field,{varietyId:v,areaA:50});const milling=S.saveMillingRecord({date:"2026-09-30",season:2026,varietyId:v,fieldIds:[field],packages:[{kg:30,bags:100}],looseKg:0,memo:"籾摺り後に計量"});const ship=S.saveShipment({date:"2026-10-05",season:2026,varietyId:v,kind:"shipment",recipient:"○○商店",riceType:"brown",grade:"1等",packages:[{kg:30,bags:20}],pricePer60Kg:18000,memo:"今年も粒張り良好。納品済み。"});S.saveShipment({date:"2026-10-05",season:2026,varietyId:other,kind:"sale",recipient:"別販売先",riceType:"brown",packages:[{kg:30,bags:20}],pricePer60Kg:30000});S.saveShipmentIssue({date:"2026-10-06",season:2026,varietyId:v,reason:"籾の混入",action:"全量検査",costYen:100000});return{v,field,m:milling.millingId,s:ship.shipmentId};});
 const raw=()=>p.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY));const before=await raw();

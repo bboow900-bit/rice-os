@@ -1,0 +1,15 @@
+{
+  "name": "rice-os",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node tools/verify_regression_contract.js && node tools/verify_annual_record_actions.js && node tools/verify_calendar_display.js && node tools/verify_calendar_filters.js && node tools/verify_fields_group_selection.js && node tools/verify_fields_active_area.js && node tools/verify_update_backup_failures.js",
+    "test:ui": "node tools/cloud-ui.cjs",
+    "test:update": "node tools/check_release_offline.cjs --update"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

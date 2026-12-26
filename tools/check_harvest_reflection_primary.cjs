@@ -1,10 +1,10 @@
 "use strict";
 const assert = require("node:assert/strict");
 const path = require("node:path"), os = require("node:os");
-const { chromium } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const appUrl = process.env.RICE_TEST_URL || "http://127.0.0.1:4182/index.html";
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXE });
   try { for (const width of [360, 390, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", hasTouch: width < 600 });
     try {

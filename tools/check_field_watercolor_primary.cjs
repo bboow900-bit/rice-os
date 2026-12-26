@@ -4,9 +4,9 @@ const legacyCardCss=fs.readFileSync(path.join(__dirname,'../assets/css/app.css')
 assert(!legacyCardCss.includes('.field-hub-card-photo'),'Removed photo-card CSS must not return');
 assert(!legacyCardCss.includes('.field-hub-stage'),'Removed legacy stage CSS must not return');
 assert(!fs.readFileSync(path.join(__dirname,'../assets/css/field-herbicide.css'),'utf8').includes('.field-hub-card-current'),'Obsolete current-stage styles must not return');
-const {chromium}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try{for(const width of process.argv[2] ? [Number(process.argv[2])] : [360,390,1280]){
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
   try{

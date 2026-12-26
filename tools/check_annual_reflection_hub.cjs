@@ -1,7 +1,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), http = require("node:http"), path = require("node:path");
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const root = path.resolve(__dirname, "..");
 const os = require("node:os");
 const server = http.createServer((req, res) => {
@@ -260,7 +260,7 @@ async function checkFieldNotes(page, fieldId, before) {
 
 (async () => {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE, headless: true });
   try {
     for (const width of [360, 390]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", isMobile: true, hasTouch: true });

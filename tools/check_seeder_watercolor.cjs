@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try {for(const width of [360,390,412,1280]) {
   const context=await browser.newContext({...(width===412?devices["Pixel 7"]:{}),viewport:{width,height:960},serviceWorkers:"block"});
   try {
@@ -18,7 +18,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const rect=await art.boundingBox(),heading=await page.locator(".ss-header h1").boundingBox();
     assert.ok(heading.x+heading.width<=rect.x);
-    await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-seeder-watercolor-${name}-${width}.png`});
+    await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-seeder-watercolor-${name}-${width}.png`)});
    };
    await check("list");await page.locator("[data-ss-open]").first().click();await check("detail");
    await page.locator("[data-ss-edit]").click();await check("editor");

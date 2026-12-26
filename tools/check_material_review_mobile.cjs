@@ -1,9 +1,9 @@
 "use strict";
 const assert = require("node:assert/strict"), path = require("node:path"), os = require("node:os");
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 // The preview mode is retained for visual comparison; normal mode tests actual app routes.
 async function runMidpointPreview() {
-  const browser = await chromium.launch({ headless: true, executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXE });
   try { for (const width of [360, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
     const page = await context.newPage(), errors = [], failures = [];
@@ -80,7 +80,7 @@ async function runMidpointPreview() {
 
 async function runActualApp() {
   const findings = [], resultOnly = process.env.MATERIAL_REVIEW_RESULT_ONLY === "1";
-  const browser = await chromium.launch({ headless: true, executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXE });
   try { for (const width of [360, 390, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: width < 600, hasTouch: width < 600, serviceWorkers: "block" });
     const page = await context.newPage(), errors = [], failedAssets = [], dialogs = [];

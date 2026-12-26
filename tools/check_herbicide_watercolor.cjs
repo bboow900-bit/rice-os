@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try {for(const width of [360,390,412,1280]) {
   const context=await browser.newContext({...(width===412?devices["Pixel 7"]:{}),viewport:{width,height:1000},serviceWorkers:"block"});
   try {
@@ -16,7 +16,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
     assert.match(await page.locator(".hm-header > div").evaluate(el=>getComputedStyle(el,"::after").backgroundImage),/recipe-watercolor-atlas/);
     const clipped=await page.locator('#screen-herbicide :is(h1,h2,b,dd,label,button)').evaluateAll(nodes=>nodes.filter(el=>el.getClientRects().length && el.scrollWidth>el.clientWidth+2).map(el=>el.textContent.slice(0,80)));
     assert.deepEqual(clipped,[],`clipped content in ${name}`);
-    await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-herbicide-watercolor-${name}-${width}.png`,fullPage:true});
+    await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-herbicide-watercolor-${name}-${width}.png`),fullPage:true});
    };
    await page.locator("[data-h-new]").click();await shot("new");
    await page.locator('#herbicideProgramForm [name="name"]').fill("今年の除草体系・初期から中後期までの残草対策（表示確認）");

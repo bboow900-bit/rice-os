@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), os = require("node:os");
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const phases = [
   ["2026-04-15","rice-sowing"], ["2026-05-15","rice-transplanter"],
   ["2026-07-15","rice-growing-watercolor"], ["2026-09-15","rice-combine"],
@@ -8,7 +8,7 @@ const phases = [
 ];
 (async () => {
   for (const [,file] of phases) assert.ok(fs.existsSync(path.join(__dirname,"../assets/images/ui-pop",`${file}.png`)),`Asset not ready: ${file}`);
-  const browser = await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+  const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
   try { for (const width of [360,390,1280]) {
     const context = await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:"block"});
     try {

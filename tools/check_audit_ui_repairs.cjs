@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try { for(const width of [360,390]) {
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block"});
   try {
@@ -28,7 +28,7 @@ const {chromium}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-r
    await page.locator('#dataDiagnostics > summary').click();
    const kpis=await page.locator('#dataStatus .kpi').evaluateAll(nodes=>nodes.map(n=>({radius:getComputedStyle(n).borderRadius,shadow:getComputedStyle(n).boxShadow,label:parseFloat(getComputedStyle(n.querySelector('.label')).fontSize)})));
    assert(kpis.length>0);assert(kpis.every(k=>k.radius==='0px'&&k.shadow==='none'&&k.label>=12));
-   await page.locator('#systemSettingsPanel').screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-audit-repaired-diagnostics-${width}.png`});
+   await page.locator('#systemSettingsPanel').screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-audit-repaired-diagnostics-${width}.png`)});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    assert.equal(await raw(),baseline);assert.deepEqual(errors,[]);
    console.log(`PASS audit UI repairs ${width}: 44px controls, flat readable diagnostics, routes and records unchanged`);

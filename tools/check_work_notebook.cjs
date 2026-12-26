@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try {for(const width of [360,390,412,1280]) {
   const context=await browser.newContext({...(width===412?devices["Pixel 7"]:{}),viewport:{width,height:1000},serviceWorkers:"block"});
   try {
@@ -19,7 +19,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
     const layout=await page.evaluate(()=>{const header=document.querySelector('.app-header').getBoundingClientRect(),head=document.querySelector('.fw-notebook-head').getBoundingClientRect(),reset=document.querySelector('.fw-notebook-head > button').getBoundingClientRect();return {headerHeight:header.height,headerBottom:header.bottom,headTop:head.top,resetTop:reset.top};});
     assert.ok(layout.headerHeight>=44 && layout.headTop>=layout.headerBottom-1 && layout.resetTop>=layout.headTop-1,JSON.stringify(layout));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name} overflow`);
-    await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-work-notebook-${name}-${width}.png`,fullPage:true});
+    await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-work-notebook-${name}-${width}.png`),fullPage:true});
    };
    const open=async()=>{await page.locator('.nav-item[data-screen="home"]:visible').click();await page.locator('[data-home-quick-record]').click();await page.locator('[data-sheet-add="work"]').click();await page.locator('#sheetTargetMode').selectOption('group');await page.locator('#sheetGroup').selectOption(f.g);await page.locator('#sheetOpenRecord').click();};
    await open();await page.locator('#fwName').selectOption('追肥');await page.locator('#fwDate').fill('2026-07-20');await page.locator('#fwCropYear').fill('2026');await page.locator('#fwHours').fill('1時間');

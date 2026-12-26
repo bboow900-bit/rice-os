@@ -1,9 +1,9 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { chromium, devices } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const pixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1kAAAAASUVORK5CYII=";
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXE });
   try {
     for (const width of [360, 390, 412, 1280]) {
       const context = await browser.newContext({ ...(width === 412 ? devices["Pixel 7"] : {}), viewport: { width, height: 1000 }, serviceWorkers: "block" });
@@ -33,7 +33,7 @@ const pixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAw
           const ids = await page.locator('#screen-growth [id]').evaluateAll(nodes => nodes.map(n => n.id));
           assert.equal(ids.length, new Set(ids).size, "unique form IDs");
           assert.ok(await page.locator('#appBackButton').isVisible(), "shared back visible");
-          await page.screenshot({ path: `C:/Users/Keisuke/AppData/Local/Temp/rice-growth-notebook-${name}-${width}.png`, fullPage: true });
+          await page.screenshot({ path: require("node:path").join(require("node:os").tmpdir(), `rice-growth-notebook-${name}-${width}.png`), fullPage: true });
         };
         await page.locator('[data-home-quick-record]').click();
         await page.locator('[data-sheet-add="growth"]').click();

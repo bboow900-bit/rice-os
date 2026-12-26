@@ -1,8 +1,8 @@
 "use strict";
 const assert=require('node:assert/strict');
-const {chromium,devices}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try {for(const width of [360,390,412,1280]) {
   const context=await browser.newContext({...(width===412?devices['Pixel 7']:{}),deviceScaleFactor:1,viewport:{width,height:1000},serviceWorkers:'block'});
   try {
@@ -20,14 +20,14 @@ const {chromium,devices}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-p
    const head=page.locator('#tractorSettingsContent > .screen-head');
    assert.equal(await head.evaluate(n=>getComputedStyle(n).flexDirection),'row','Legacy styles must not stack the small illustration under the heading');
    assert((await head.boundingBox()).height<110,'Heading must not create a large empty band');
-   await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-tractor-watercolor-list-${width}.png`});
+   await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-tractor-watercolor-list-${width}.png`)});
    await page.locator(`[data-ts-open="${id}"]:visible`).click();
    const detail=page.locator('.profile-ledger-detail');await detail.waitFor();
    assert.equal(await detail.locator('input').count(),0);
    assert.match(await detail.innerText(),/1,750/);assert.match(await detail.innerText(),/1.8/);
    await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
-   await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-tractor-watercolor-detail-${width}.png`});
-   if(width===390){await page.setViewportSize({width,height:1250});await page.screenshot({path:'C:/Users/Keisuke/AppData/Local/Temp/rice-tractor-watercolor-overview-390.png'});await page.setViewportSize({width,height:1000});}
+   await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-tractor-watercolor-detail-${width}.png`)});
+   if(width===390){await page.setViewportSize({width,height:1250});await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), 'rice-tractor-watercolor-overview-390.png')});await page.setViewportSize({width,height:1000});}
    await detail.locator('.tractor-extra-settings > summary').click();
    assert.match(await detail.innerText(),/ロータリー/);
    const clipped=await detail.locator('h3,h4,dt,dd,p,b,strong,small').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length&&(n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+2)).map(n=>n.textContent));

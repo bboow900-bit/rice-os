@@ -1,8 +1,8 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { chromium, devices } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXE });
   try { for (const width of [360, 390, 412, 1280]) {
     const context = await browser.newContext({ ...(width === 412 ? devices["Pixel 7"] : {}), viewport: { width, height: 1000 }, serviceWorkers: "block" });
     try {
@@ -35,7 +35,7 @@ const { chromium, devices } = require("C:/Users/Keisuke/.cache/codex-runtimes/co
         });
         assert.ok(layout.tabsTop >= layout.headBottom - 1 && layout.activeTop >= layout.tabsBottom - 1, `${label}: tabs remain above content ${JSON.stringify(layout)}`);
         const ids = await page.locator('#screen-irrigation [id]').evaluateAll(ns => ns.map(n => n.id)); assert.equal(ids.length, new Set(ids).size);
-        await page.screenshot({ path: `C:/Users/Keisuke/AppData/Local/Temp/rice-water-notebook-${label}-${width}.png`, fullPage: true });
+        await page.screenshot({ path: require("node:path").join(require("node:os").tmpdir(), `rice-water-notebook-${label}-${width}.png`), fullPage: true });
       };
       const failures = async on => page.evaluate(on => {
         if (on) { window.qaWaterNotebookSet = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v) { if (k === RiceOS.schema.STORE_KEY) throw Error('QA water notebook failure'); return window.qaWaterNotebookSet.call(this, k, v); }; }

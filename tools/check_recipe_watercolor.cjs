@@ -1,8 +1,8 @@
 "use strict";
 const assert=require('node:assert/strict');
-const {chromium,devices}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try {for(const width of process.argv[2] ? [Number(process.argv[2])] : [360,390,412,1280]) {
   const context=await browser.newContext({...(width===412?devices['Pixel 7']:{}),deviceScaleFactor:1,viewport:{width,height:1000},serviceWorkers:'block'});
   try {
@@ -22,12 +22,12 @@ const {chromium,devices}=require('C:/Users/Keisuke/.cache/codex-runtimes/codex-p
    assert.match(await page.locator('.recipe-growth-values').innerText(),/65/);assert.match(await page.locator('.recipe-growth-values').innerText(),/1,000/);
    const icons=await page.locator('.recipe-section > summary .recipe-watercolor').evaluateAll(nodes=>nodes.map(n=>({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
    assert.equal(icons.length,6);assert(icons.every(i=>i.w>=60&&i.h>=50));
-   await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-recipe-detail-${width}.png`});
-   await page.locator('.recipe-detail').screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-recipe-detail-full-${width}.png`});
+   await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-recipe-detail-${width}.png`)});
+   await page.locator('.recipe-detail').screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-recipe-detail-full-${width}.png`)});
    if(width===390) {
     await page.setViewportSize({width,height:1400});
     await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
-    await page.screenshot({path:'C:/Users/Keisuke/AppData/Local/Temp/rice-recipe-overview-390.png'});
+    await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), 'rice-recipe-overview-390.png')});
     await page.setViewportSize({width,height:1000});
    }
    await page.locator('.recipe-section,.recipe-subsection').evaluateAll(nodes=>nodes.forEach(n=>n.open=true));

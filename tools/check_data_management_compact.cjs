@@ -1,8 +1,8 @@
 "use strict";
 const assert = require("node:assert/strict");
-const {chromium,devices} = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async () => {
-  const browser = await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+  const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
   try {
     for (const width of process.argv.includes('--android') ? [360,412] : [360,390,1280]) {
       const context = await browser.newContext({...(process.argv.includes('--android') ? devices['Pixel 7'] : {}),deviceScaleFactor:1,viewport:{width,height:900},serviceWorkers:"block",acceptDownloads:true});
@@ -15,7 +15,7 @@ const {chromium,devices} = require("C:/Users/Keisuke/.cache/codex-runtimes/codex
         const baseline = await page.evaluate(() => localStorage.getItem(RiceOS.schema.STORE_KEY));
         const entry = page.locator('.common-master-card[data-action="open-system-settings"]');
         assert.equal(await entry.count(),1);
-        await entry.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-data-management-entry-${width}.png`});
+        await entry.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-data-management-entry-${width}.png`)});
         await page.locator('[data-action="open-system-settings"]').click();
         const panel = page.locator("#systemSettingsPanel");
         await panel.scrollIntoViewIfNeeded();
@@ -23,7 +23,7 @@ const {chromium,devices} = require("C:/Users/Keisuke/.cache/codex-runtimes/codex
         assert.equal(await panel.locator("details[open]").count(),0);
         assert.equal(await panel.locator("button:visible").count(),3);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-        await panel.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-data-management-${width}.png`});
+        await panel.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-data-management-${width}.png`)});
         await page.locator('[data-action="open-data-import"]').click();
         assert.equal(await page.locator("#importMode").inputValue(), "inspect");
         assert(await page.locator(".file-button").filter({has:page.locator("#importFile")}).isVisible());

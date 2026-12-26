@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -8,9 +9,10 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 def font(size):
     candidates = [
-        "C:/Windows/Fonts/meiryo.ttc",
-        "C:/Windows/Fonts/msgothic.ttc",
-        "C:/Windows/Fonts/arial.ttf",
+        Path(os.environ.get("WINDIR", "/")) / "Fonts" / "meiryo.ttc",
+        Path(os.environ.get("WINDIR", "/")) / "Fonts" / "msgothic.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc",
     ]
     for path in candidates:
         try:

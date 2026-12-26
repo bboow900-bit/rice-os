@@ -1,9 +1,9 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { chromium, devices } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 (async () => {
-  const browser = await chromium.launch({ headless:true, executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const browser = await chromium.launch({ headless:true, executablePath:process.env.CHROME_EXE });
   try {
     for (const width of [360,390,412,1280]) {
       const context = await browser.newContext({ ...(width === 412 ? devices["Pixel 7"] : {}), viewport:{ width, height:1000 }, serviceWorkers:"block" });
@@ -36,7 +36,7 @@ const { chromium, devices } = require("C:/Users/Keisuke/.cache/codex-runtimes/co
         const shot = async name => {
           await page.evaluate(() => scrollTo({ top:0, behavior:"instant" }));
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} horizontal overflow`);
-          await page.screenshot({ path:`C:/Users/Keisuke/AppData/Local/Temp/rice-herbicide-recipe-${name}-${width}.png`, fullPage:true });
+          await page.screenshot({ path:require("node:path").join(require("node:os").tmpdir(), `rice-herbicide-recipe-${name}-${width}.png`), fullPage:true });
         };
         await page.locator('.nav-item[data-screen="data"]:visible').click();
         await page.locator('[data-jump-screen="herbicide"]').click();

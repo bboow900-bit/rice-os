@@ -23,9 +23,9 @@ assert.equal(JSON.stringify(tiedInfo),tiedBefore,"Equal timestamp history render
 const pairInfo = { ...tiedInfo,history: tiedInfo.history.slice(0,2) };
 const pairHtml = vm.runInNewContext(`${closureSource}\nrenderCropYearClosure()`,{ closureOpen: false,reviewYearValue: () => "2026",state: { cropYearClosureFor: () => pairInfo },U: { escapeHTML: String } });
 assert.deepEqual([...pairHtml.matchAll(/data-crop-year-history-entry>([^<]+)</g)].map(match => match[1]),["2026/10/10 · 解除","2026/10/10 · 締め"]);
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async () => {
-  const browser = await chromium.launch({ headless: true,executablePath: process.env.CHROME_EXE || "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const browser = await chromium.launch({ headless: true,executablePath: process.env.CHROME_EXE });
   try {
     for (const width of [360,390]) {
       const context = await browser.newContext({ viewport: { width,height: 844 },isMobile: true,hasTouch: true,serviceWorkers: "block" });

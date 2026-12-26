@@ -1,8 +1,8 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { chromium, devices } = require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async () => {
- const browser = await chromium.launch({headless:true, executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_EXE});
  try { for (const width of [360,390,412,1280]) {
   const context = await browser.newContext({...(width === 412 ? devices["Pixel 7"] : {}), viewport:{width,height:920}, serviceWorkers:"block"});
   try {
@@ -34,7 +34,7 @@ const { chromium, devices } = require("C:/Users/Keisuke/.cache/codex-runtimes/co
     const loaded=await page.evaluate(async image=>{const img=new Image();img.src=image.match(/url\(["']?(.*?)["']?\)/)[1];await img.decode();return img.naturalWidth>0&&img.naturalHeight>0;},result.image);
     assert.equal(loaded,true,"Notebook art decodes");
     assert.equal(result.overlap,false); assert.equal(result.overflow,false);
-    await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-machine-heading-${name}-${width}.png`});
+    await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-machine-heading-${name}-${width}.png`)});
    };
    await check("list");
    await page.locator(`[data-machine-open="${id}"]`).click(); await check("detail");

@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try {for(const width of [360,390,412,1280]) {
   const context=await browser.newContext({...(width===412?devices["Pixel 7"]:{}),viewport:{width,height:960},serviceWorkers:"block"});
   try {
@@ -16,7 +16,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
      return {image:style.backgroundImage,overlap:h.right>r.right-65,overflow:document.documentElement.scrollWidth>innerWidth};
     });
     assert.match(info.image,/management-watercolor-approved/);assert.equal(info.overlap,false);assert.equal(info.overflow,false);
-    await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-material-watercolor-${name}-${width}.png`});
+    await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-material-watercolor-${name}-${width}.png`)});
    };
    await page.locator("[data-material-new]").click();await check("editor");
    await page.locator("#mName").fill("配合肥料（表示確認）");await page.locator("#mUnit").fill("袋");

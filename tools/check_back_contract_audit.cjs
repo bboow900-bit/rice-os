@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try {for(const width of [360,390,412,1280]) {
   const context=await browser.newContext({...(width===412?devices["Pixel 7"]:{}),viewport:{width,height:960},serviceWorkers:"block"});
   try {
@@ -74,7 +74,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
     await nav("home");await page.evaluate(screen=>{RiceOS.app.openInput(screen,"home");if(screen==="results")RiceOS.screens.results.openMillingLedger();},screen);await active(screen);await back();assert.ok(await page.locator("#screen-home.active").count(),`${screen} must return home, got ${await page.locator('.screen.active').getAttribute('id')}`);
    }
    assert.equal(await raw(),baseline);assert.deepEqual(errors,[]);
-   await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-back-contract-audit-${width}.png`});
+   await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-back-contract-audit-${width}.png`)});
    console.log(`PASS back audit ${width}: six tab roots, 14 input returns, fields origins, machine dirty guards, read-only store`);
   }finally{await context.close();}
  }}finally{await browser.close();}

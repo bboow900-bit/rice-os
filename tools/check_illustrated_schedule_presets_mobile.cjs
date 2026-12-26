@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { mkdtemp, readFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 const root = path.resolve(__dirname, "..");
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
@@ -108,7 +108,7 @@ async function verify(browser, url, evidence, width) {
   try {
     const evidence = await mkdtemp(path.join(process.env.SCREENSHOT_DIR || tmpdir(), "rice-preset-qa-"));
     browser = await chromium.launch({
-      headless: true, executablePath: process.env.CHROME_EXE || "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      headless: true, executablePath: process.env.CHROME_EXE,
     });
     const url = "http://rice-os.test/index.html";
     for (const width of [360, 390]) {

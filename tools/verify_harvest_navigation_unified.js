@@ -109,8 +109,8 @@ console.log("PASS unified harvest origin, scope, nested/save/back, field route, 
 // Optional real-browser verification serves the checkout via request interception,
 // without launching a server or touching the user's browser/storage.
 if (process.argv.includes("--browser")) (async () => {
-  const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
-  const browser = await chromium.launch({ headless: true, executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+  const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXE });
   try {
     for (const width of [360, 390]) {
       const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: "block" });

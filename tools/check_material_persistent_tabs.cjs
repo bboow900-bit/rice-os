@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try{for(const width of [360,390,412,1280]){
   const context=await browser.newContext({...(width===412?devices["Pixel 7"]:{}),viewport:{width,height:900},serviceWorkers:"block"});
   try{
@@ -36,7 +36,7 @@ const {chromium,devices}=require("C:/Users/Keisuke/.cache/codex-runtimes/codex-p
    await page.evaluate(()=>scrollTo(0,document.body.scrollHeight));
    const rect=await page.locator("#materialsModeTabs").boundingBox();assert.ok(rect.y>=0 && rect.y<200,`tabs remain visible while scrolling: ${JSON.stringify(await page.locator("#materialsModeTabs").evaluate(el=>({y:el.getBoundingClientRect().y,position:getComputedStyle(el).position,ancestors:[el.parentElement,el.parentElement.parentElement,document.body].map(n=>({name:n.id||n.tagName,overflow:getComputedStyle(n).overflow,height:n.clientHeight})),scroll:scrollY})))}`);
    await tab("pending").click();assert.equal(await raw(),baseline);assert.deepEqual(errors,[]);
-   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`C:/Users/Keisuke/AppData/Local/Temp/rice-material-persistent-tabs-${width}.png`});
+   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-material-persistent-tabs-${width}.png`)});
    console.log(`PASS persistent tabs ${width}: every view, separate filters, dirty reject/confirm, sticky and no writes`);
   }finally{await context.close();}
  }}finally{await browser.close();}

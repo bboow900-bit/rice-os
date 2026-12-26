@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict"), http = require("node:http"), fs = require("node:fs"), path = require("node:path"), os = require("node:os");
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "C:/Users/Keisuke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = path.resolve(__dirname, "..");
 const types = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".png":"image/png", ".jpg":"image/jpeg", ".webmanifest":"application/manifest+json" };
 (async () => {
@@ -13,7 +13,7 @@ const types = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css",
   await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
   let browser;
   try {
-    browser = await chromium.launch({ headless:true, executablePath:process.env.CHROME_EXE || "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+    browser = await chromium.launch({ headless:true, executablePath:process.env.CHROME_EXE });
     for (const width of [360,390]) {
       const context = await browser.newContext({ viewport:{width,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block" });
       try {
