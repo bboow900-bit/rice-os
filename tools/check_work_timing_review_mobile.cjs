@@ -29,7 +29,10 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
    const shot = async name => { assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth),false); const file = path.join(os.tmpdir(),`rice-work-timing-review-${name}-${width}.png`); await page.screenshot({path:file}); console.log(file); };
    const openSource = async () => {
     await page.locator('.nav-item[data-screen="calendar"]:visible').click(); await page.locator("#calendarTargetFilter").selectOption(`field:${f.fieldId}`); await page.evaluate(date => RiceOS.screens.calendar.focusDate(date),f.latest);
-    await page.locator('[data-calendar-action="complete"][data-id="qa-review-source"]').click(); await page.locator("#screen-field-work.active").waitFor(); assert.equal(await page.locator("#fwTimingReview").evaluate(node => node.open),true,"Linked deviation should reveal the optional reason section"); await openTiming();
+    const menu = page.locator('#selectedDateEntries details.calendar-entry-menu:has([data-calendar-action="complete"][data-id="qa-review-source"])');
+    const complete = menu.locator('[data-calendar-action="complete"]');
+    if (!await menu.evaluate(node => node.open)) await menu.locator(":scope > summary").click();
+    await complete.click(); await page.locator("#screen-field-work.active").waitFor(); assert.equal(await page.locator("#fwTimingReview").evaluate(node => node.open),true,"Linked deviation should reveal the optional reason section"); await openTiming();
    };
    const baseline = await raw(); await openSource();
    await page.locator("#fwTimingReview > summary").click(); await page.evaluate(() => RiceOS.screens.fieldWork.render()); assert.equal(await page.locator("#fwTimingReview").evaluate(node => node.open),false,"Rendering must preserve a user-closed optional section"); await openTiming();
@@ -54,7 +57,12 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
    const explicit = await page.evaluate(() => RiceOS.state.data().fieldWorks.find(row => row.memo === "QA explicit duplicate timing")); assert.ok(explicit); assert.ok(!explicit.scheduleSnapshot); assert.equal(explicit.timingReview.plannedDate,f.planned); assert.equal(explicit.timingReview.reason,"intentional");
    await page.evaluate(id => RiceOS.screens.fieldWork.editWork(id),work.workId); await openTiming(); assert.equal(await page.locator("#fwTimingPlannedDate").isEditable(),false); assert.match(await page.locator("#fwTimingSummary").innerText(),/6日後/); assert.match(await page.locator("#fwTimingSummary").innerText(),new RegExp(f.planned)); await page.locator("#fwTimingReview").scrollIntoViewIfNeeded(); await shot("manual-override"); await save(); assert.equal(JSON.stringify((await workFor(work.workId)).scheduleSnapshot),snapshot);
    const beforeDetails = await raw(); await page.locator('.nav-item[data-screen="annual"]:visible').click(); await page.locator("#annualYear").selectOption(String(f.year)); await page.locator(`[data-annual-open-field="${f.fieldId}"]`).click(); await page.locator('[data-annual-record-focus="all"]').first().click(); await page.locator(`[data-annual-record-open-kind="fieldWork"][data-annual-record-open-id="${work.workId}"]`).click(); await page.locator(".annual-record-detail").waitFor();
-   assert.match(await page.locator(".annual-record-detail").innerText(),new RegExp(f.planned)); assert.match(await page.locator(".annual-record-detail").innerText(),new RegExp(f.latest)); assert.match(await page.locator(".annual-record-detail").innerText(),/Actual machine problem/);
+   const detail = await page.locator(".annual-record-detail").innerText();
+   // Annual details display local dates with weekdays. The input summary above uses ISO.
+   const annualDate = iso => iso.split("-").map(Number).join("/");
+   assert.ok(detail.includes("予定日（保存した記録）\n" + annualDate(f.planned) + "("));
+   assert.ok(detail.includes("変更後の予定日\n" + annualDate(f.latest) + "("));
+   assert.match(detail,/Actual machine problem/);
    await page.locator("[data-annual-record-detail-back]").click(); assert.equal(await raw(),beforeDetails);
    await page.evaluate(f => { const S = RiceOS.state; const row = {scheduleId:"qa-deleted-before-save",date:f.planned,cropYear:f.year,fieldIds:[f.fieldId],title:"草刈り予定"}; if (!S.saveSchedule(row)) throw Error("Deleted-source fixture failed"); RiceOS.app.openInput("field-work","annual"); RiceOS.screens.fieldWork.prefillSchedule(S.data().schedules.find(item => item.scheduleId === row.scheduleId)); S.deleteSchedule(row.scheduleId); },f);
    await openTiming(); assert.match(await page.locator("#fwTimingSummary").innerText(),new RegExp(f.planned)); await page.locator("#fwTimingReason").selectOption("surface"); await fillMemo("QA source deleted before actual save"); await save();

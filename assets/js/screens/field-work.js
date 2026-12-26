@@ -138,10 +138,11 @@
     let host = U.$("fwTimingReview");
     if (!host) {
       host = document.createElement("details"); host.id = "fwTimingReview"; host.className = "work-timing-review ts-work-settings";
-      const basic = form.querySelector("details.form-section"); if (basic) basic.after(host); else form.appendChild(host);
+      const options = U.$("fwOptions");
+      if (options) options.appendChild(host); else form.appendChild(host);
     }
     host.open = timingReviewOpen;
-    host.innerHTML = `<summary>予定日と実施時期の振り返り（任意）</summary><p id="fwTimingSummary"></p><label>予定日（元の予定がない場合のみ手入力）<input id="fwTimingPlannedDate" type="date" value="${U.attr(timingScheduleSnapshot?.date || timingReviewDraft.plannedDate)}"${timingScheduleSnapshot ? " readonly" : ""}></label><label>時期が変わった事情<select id="fwTimingReason"><option value="">未選択</option>${Object.entries(TIMING_REASONS).map(([value,label]) => `<option value="${value}"${timingReviewDraft.reason === value ? " selected" : ""}>${U.escapeHTML(label)}</option>`).join("")}</select></label><label>振り返りメモ<textarea id="fwTimingMemo">${U.escapeHTML(timingReviewDraft.memo)}</textarea></label>`;
+    host.innerHTML = `<summary>実施時期</summary><h3>予定日と実施時期の振り返り（任意）</h3><p id="fwTimingSummary"></p><label>予定日（元の予定がない場合のみ手入力）<input id="fwTimingPlannedDate" type="date" value="${U.attr(timingScheduleSnapshot?.date || timingReviewDraft.plannedDate)}"${timingScheduleSnapshot ? " readonly" : ""}></label><label>時期が変わった事情<select id="fwTimingReason"><option value="">未選択</option>${Object.entries(TIMING_REASONS).map(([value,label]) => `<option value="${value}"${timingReviewDraft.reason === value ? " selected" : ""}>${U.escapeHTML(label)}</option>`).join("")}</select></label><label>振り返りメモ<textarea id="fwTimingMemo">${U.escapeHTML(timingReviewDraft.memo)}</textarea></label>`;
     updateTimingSummary();
   }
 
@@ -169,6 +170,13 @@
     const profiles = varieties.length === 1 ? state.transplanterProfilesFor({cropYear:year,varietyId:varieties[0]}).filter(row => !row.machineId || state.machine(row.machineId)?.category === "田植機" && state.machine(row.machineId)?.status !== "使用停止") : [];
     const options = profiles.filter(row => row.profileId !== transplanterDraft?.profileId).map(row => `<option value="${U.attr(row.profileId)}">${U.escapeHTML(row.name)} / ${U.escapeHTML(row.machineId ? state.machine(row.machineId)?.name || "保存済み機械" : "機械未指定")}</option>`);
     if (transplanterDraft) options.unshift(`<option selected value="${U.attr(transplanterDraft.profileId)}">${U.escapeHTML(transplanterDraft.profileName)}（実績用の保存値）</option>`);
+    // Keep available machine profiles and existing snapshots visible before saving.
+    const memo = U.$("fwPhotoSection");
+    if (profiles.length || transplanterDraft) {
+      if (host.parentElement !== form) U.$("fwOptions").before(host);
+    } else if (memo && host.parentElement !== memo) {
+      memo.querySelector("summary").after(host);
+    }
     const mismatch = transplanterDraft && Number(transplanterDraft.cropYear) !== year;
     host.innerHTML = `<h3>田植え機の実施設定</h3><label>対象年産・品種の設定（任意）<select id="fwTransplanterProfile"><option value=""${transplanterDraft ? "" : " selected"}>設定を使わない</option>${options.join("")}</select></label>${varieties.length !== 1 ? '<p>同じ品種の対象圃場を選ぶと設定を選択できます。</p>' : ""}${transplanterDraft ? `<p>${U.escapeHTML(transplanterDraft.cropYear)}年産 / ${U.escapeHTML(transplanterDraft.varietyName)} / ${U.escapeHTML([transplanterDraft.machineMaker,transplanterDraft.machineName,transplanterDraft.machineModel].filter(Boolean).join(" / ") || "機械未指定")}</p>${module.settingsFields(transplanterDraft.settings,"fwTransplanter")}<label>実施時の意図・条件<textarea id="fwTransplanterIntent">${U.escapeHTML(transplanterDraft.intent || "")}</textarea></label><label>設定メモ<textarea id="fwTransplanterMemo">${U.escapeHTML(transplanterDraft.memo || "")}</textarea></label>` : ""}<p id="fwTransplanterError" class="ts-error" role="alert">${mismatch ? "設定の年産と作業の対象年度が異なります。対象年度の設定を選んでください。" : ""}</p>`;
   }
@@ -281,7 +289,18 @@
     return U.$("fwTargetScope").value === "offField" ? "offField" : "field";
   }
 
+  function syncQuickWork() {
+    const quick = U.$("fwQuick");
+    if (!quick) return;
+    quick.hidden = targetScope() !== "field";
+    const name = U.$("fwName").value;
+    for (const button of U.$$("[data-fw-quick]")) {
+      button.setAttribute("aria-pressed", String(!quick.hidden && button.dataset.fwQuick === name));
+    }
+  }
+
   function renderCustomWorkName() {
+    syncQuickWork();
     const active = targetScope() === "offField" && U.$("fwName").value === "その他";
     U.$("fwCustomNameLabel").hidden = !active;
     U.$("fwCustomName").disabled = !active;
@@ -330,6 +349,7 @@
   };
 
   function renderHarvestReview() {
+    syncQuickWork();
     const host = U.$("fwHarvestReview");
     if (!host) return;
     const active = targetScope() === "field" && isHarvestWork(U.$("fwName").value);
@@ -1413,6 +1433,18 @@
       }
     });
 
+    // Use the native controls as the only source of values and change events.
+    function choose(input, value) {
+      if (input.value === value) return;
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    U.$("fwQuick")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-fw-quick]");
+      if (button && targetScope() === "field") choose(U.$("fwName"), button.dataset.fwQuick);
+    });
+    U.$("fwToday")?.addEventListener("click", () => choose(U.$("fwDate"), U.today()));
     U.$("fwName").addEventListener("change", () => {
       renderCustomWorkName();
       applyWorkPreset(U.$("fwName").value);

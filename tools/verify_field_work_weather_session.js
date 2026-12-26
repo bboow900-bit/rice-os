@@ -8,6 +8,8 @@ function fixture() {
   const nodes = new Map(), timers = new Map();
   let timerId = 0, selected = ["a"], writes = 0, notices = 0;
   const node = id => {
+    // The ditch-machine group is mounted only for 溝切り, never for these fixtures.
+    if (id === "fwDitchMachines") return null;
     if (!nodes.has(id)) nodes.set(id,{ value: "", textContent: "", dataset: {}, options: [], handlers: {},
       addEventListener(type,fn,capture) { (this.handlers[type] ||= []).push({ fn,capture }); },
       classList: { add() {}, remove() {}, toggle() {}, contains: () => false },

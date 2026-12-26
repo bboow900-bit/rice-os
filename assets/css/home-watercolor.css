@@ -1,5 +1,5 @@
 /* Home watercolor presentation; load after the base and shared stylesheets. */
-body[data-season-theme="neutral"]:has(#screen-home.active) {
+body[data-season-theme]:has(#screen-home.active) {
   --season-page: #fffefa;
 }
 body[data-season-theme="neutral"] #screen-home {
@@ -32,7 +32,7 @@ body:has(#screen-home.active) .app-header #saveStatus:not([data-save-state="erro
 #screen-home .home-pop-header.home-dashboard-header {
   position: relative;
   grid-template-columns: 1fr;
-  min-height: 132px;
+  min-height: 108px;
   margin: 0;
   isolation: isolate;
   overflow: visible;
@@ -52,7 +52,7 @@ body:has(#screen-home.active) .app-header #saveStatus:not([data-save-state="erro
   right: 0;
   width: 52%;
   max-width: 250px;
-  height: 125px;
+  height: 106px;
   object-fit: contain;
   object-position: right center;
   mask-image: linear-gradient(to right,transparent,#000 26%);
@@ -63,19 +63,34 @@ body:has(#screen-home.active) .app-header #saveStatus:not([data-save-state="erro
   left: auto;
   right: 0;
   max-width: 480px;
-  height: 139px;
+  height: 108px;
   object-fit: cover;
   object-position: center;
-  mask-image: linear-gradient(to right,transparent 4%,#0002 25%,#000 72%,#000 94%,transparent);
+  mask-image: linear-gradient(to right,transparent 18%,#0002 38%,#000 72%,#000 94%,transparent);
 }
 #screen-home .home-decision-hero [data-home-quick-record] {
+  --season-accent: #10693f;
   position: relative;
   min-height: 45px;
   padding: 8px;
   font: 700 17px/1.4 var(--home-watercolor-gothic);
   box-shadow: 0 3px 7px #245a3720;
 }
-#screen-home .home-summary-heading { padding: 0; border: 0; margin: 12px 0 6px; }
+#screen-home .home-today-plans { display: block; border: 0; padding: 0; margin: 5px 0 0; }
+#screen-home .home-today-plans header { display: flex; align-items: center; justify-content: space-between; }
+#screen-home .home-today-plans h3 { color: #113e30; font: 700 19px/1.35 var(--home-watercolor-serif); }
+#screen-home .home-today-plans h3 span { vertical-align: middle; background: #edf5e4; margin-left: 4px; padding: 2px 9px; border-radius: 8px; font: 700 14px/1.4 var(--home-watercolor-gothic); }
+#screen-home .home-today-plans button { min-height: 44px; border: none; border-radius: 0; background: transparent; color: #103f2b; box-shadow: none; padding: 4px 6px; font: 700 13px/1.4 var(--home-watercolor-gothic); }
+#screen-home .home-today-plans button:active { background: #edf5e4; }
+#screen-home .home-today-plans i { font: normal 22px/1 sans-serif; vertical-align: middle; }
+#screen-home .home-today-plans .home-plan-list { display: grid; grid-template-columns: minmax(0,1fr); padding: 0 6px; border: 1px solid #bdd3be; border-radius: 9px; }
+#screen-home .home-plan-list button + button { border-top: 1px solid #d5e5d8; }
+#screen-home .home-plan-list [data-home-plan] { display: grid; grid-template-columns: 40px minmax(0,1fr) minmax(0,1.6fr) auto; gap: 10px; align-items: center; text-align: left; overflow-wrap: anywhere; }
+#screen-home .home-plan-list svg { width: 40px; }
+#screen-home .home-plan-list b { font-size: 17px; }
+#screen-home .home-plan-list small { color: #46564e; font-size: 14px; font-weight: 500; }
+#screen-home .home-summary-heading { padding: 0; border: 0; margin: 10px 0 6px; }
+#screen-home .home-summary-heading::after { content: ""; display: block; width: 108px; height: 4px; border-top: 3px solid #589956; border-radius: 50%; transform: rotate(-2deg); }
 #screen-home .home-decision-summary { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin: 0 0 12px; }
 #screen-home .home-decision-summary > button {
   display: flex;
@@ -84,17 +99,26 @@ body:has(#screen-home.active) .app-header #saveStatus:not([data-save-state="erro
   gap: 4px;
   min-height: 44px;
   padding: 5px 9px;
-  border: 1px solid var(--season-line,#cbd9c5);
+  border: 1px solid var(--edge);
   border-radius: 8px;
-  background: white;
 }
 #screen-home .home-decision-summary > button > span { font: 600 13px/1.4 var(--home-watercolor-gothic); }
-#screen-home .home-decision-summary > button > b { margin-left: auto; font: 700 21px/1.2 Georgia,serif; color: inherit; white-space: nowrap; }
+#screen-home .home-decision-summary > button > b { margin-left: auto; font: 700 25px/1.2 Georgia,serif; color: inherit; white-space: nowrap; }
 #screen-home .home-decision-summary > button > b small { display: inline; font: 600 12px/1.4 var(--home-watercolor-gothic); margin-left: 2px; color: inherit; }
-#screen-home .home-decision-summary > button > i { font: normal 18px/1 sans-serif; color: inherit; }
-#screen-home .home-decision-summary > button:disabled { color: #617164; background: white; opacity: 1; }
-#screen-home .home-decision-summary > button:disabled i { display: none; }
-#screen-home [data-home-summary-action="candidate"]:enabled { color: #935007; background: #fff6df; border-color: #efddb2; }
+#screen-home .home-decision-summary > button[data-home-summary-action] { color: #183e31; background: var(--tint); border-color: var(--edge); }
+#screen-home .home-decision-summary > button[data-home-summary-action]:disabled { opacity: 1; color: #58675e; }
+#screen-home .home-decision-summary svg { width: 22px; flex: none; stroke: var(--ink); stroke-width: 1.8; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+#screen-home .home-decision-summary button:disabled svg { opacity: .65; }
+#screen-home [data-home-summary-action="candidate"] { --ink: #d98a09; --tint: #fff9e7; --edge: #efddb2; }
+#screen-home [data-home-summary-action="overdue"] { --ink: #dc5365; --tint: #fff1f1; --edge: #f1d4d5; }
+#screen-home [data-home-summary-action="today"] { --ink: #49943b; --tint: #f3faee; --edge: #d4e6c8; }
+#screen-home [data-home-summary-action="water"] { --ink: #3ca8da; --tint: #edf8ff; --edge: #cde5f5; }
+#screen-home .home-decision-summary :is([data-home-summary-action="water"],[data-home-summary-action="candidate"]) svg { fill: var(--ink); }
+#screen-home .home-decision-card:not(.expanded) .home-decision-card-head { min-height: 44px; padding: 5px 0; }
+#screen-home .home-decision-card:not(.expanded) .home-decision-card-head > div { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; }
+#screen-home .home-decision-card:not(.expanded) .home-decision-card-head > img.stage { left: 0; top: 100%; width: 44px; height: 66px; mask-image: none; object-fit: contain; opacity: 1; }
+#screen-home .home-decision-card:not(.expanded) .home-stage-summary > :is(.home-stage-observed,.home-stage-outlook,.home-stage-heat) { padding-left: 49px; }
+
 #screen-home .home-decision-section-head { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; margin: 10px 0 8px; }
 #screen-home .home-decision-section-head > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
 #screen-home .home-harvest-count { font: 500 12px/1.5 var(--home-watercolor-gothic); padding: 0; margin: 0; background: transparent; white-space: nowrap; }
@@ -159,6 +183,8 @@ body:has(#screen-home.active) .app-header #saveStatus:not([data-save-state="erro
 #screen-home .home-stage-observed b { font: 700 16px/1.4 var(--home-watercolor-gothic); white-space: normal; overflow: visible; }
 #screen-home .home-stage-observed em,
 #screen-home .home-stage-outlook em { font: normal 12px/1.5 var(--home-watercolor-gothic); padding: 0; color: #526b5c; }
+#screen-home .home-stage-summary em { display: inline-block; padding: 0 4px; border-radius: 4px; background: #e4f3e6; color: #275433; }
+#screen-home .home-stage-outlook em { background: #fff3c7; color: #72520d; }
 #screen-home .home-event-age { margin-left: auto; white-space: nowrap; font: 500 13px/1.2 var(--home-watercolor-gothic); }
 #screen-home :is(.home-event-age,.home-water-quick-copy) strong { font: 700 21px/1 Georgia,serif; margin: 0 3px; }
 #screen-home .home-stage-outlook b { font: 600 14px/1.5 var(--home-watercolor-gothic); white-space: normal; }
@@ -192,10 +218,27 @@ body:has(#screen-home.active) .app-header #saveStatus:not([data-save-state="erro
 #screen-home .home-water-quick-open { width: 44px; min-width: 44px; height: 44px; background: transparent; border: 0; box-shadow: none; }
 @media (max-width: 380px) {
   #screen-home .farm-calendar-home { --fact-width: 77px; }
-  #screen-home .home-decision-summary > button { padding-inline: 5px; gap: 2px; }
+  #screen-home .home-decision-summary > button { padding-inline: 5px; gap: 4px; }
   #screen-home .home-decision-summary > button > span { font-size: 12px; }
   #screen-home .home-decision-section-head select { font-size: 11px; }
   #screen-home .home-stage-observed em { font-size: 11px; }
+}
+/* Keep the first water action in view on shorter phones with two plans. */
+@media (max-width: 480px) and (max-height: 860px) {
+  #screen-home .home-pop-header.home-dashboard-header { min-height: 90px; }
+  #screen-home .home-pop-header > div { padding-block: 13px 8px; }
+  #screen-home .home-pop-header .home-pop-illustration { height: 90px; }
+  #screen-home .home-today-plans { margin-top: 0; }
+  #screen-home .home-summary-heading { margin: 7px 0 3px; }
+  #screen-home .home-decision-summary { margin-bottom: 0; }
+  #screen-home .home-decision-section-head { margin: 7px 0 5px; }
+  #screen-home .home-decision-card:not(.expanded) .home-decision-card-toggle { padding-inline: 8px; }
+  #screen-home .home-decision-card:not(.expanded) .home-decision-card-head > img.stage { width: 36px; height: 56px; }
+  #screen-home .home-decision-card:not(.expanded) .home-stage-summary > :is(.home-stage-observed,.home-stage-outlook,.home-stage-heat) { padding: 2px 0 2px 40px; gap: 5px; }
+  #screen-home .home-decision-card:not(.expanded) .home-stage-heat > div { gap: 5px; }
+  #screen-home .home-observation { gap: 3px; }
+  #screen-home .home-event-age { font-size: 12px; }
+  #screen-home .home-event-age strong { margin: 0 1px; font-size: 18px; }
 }
 #screen-home .home-water-movement-details { grid-column: 1 / -1; min-width: 0; border-top: 1px solid #d2e1e5; }
 #screen-home .home-water-movement-details > summary {

@@ -134,12 +134,13 @@ function installListHandler(file, hostId) {
   const script = `(function () { const U = RiceOS.utils; const state = RiceOS.state;
     let workFormSession = 0, sourceScheduleId = '', headingSaveApproved = false, pendingScheduleId = '', cropYearPinned = false, cropYearLegacyEdit = false, cropYearDirty = false, entryKind = 'observation', entryDirty = false, photoSession = 0;
     function noop() {}
-    const setTargetScope = noop, setWorker = noop, loadHerbicideWork = noop,
+    const setTargetScope = noop, setWorker = noop, loadHerbicideWork = noop, syncDitchMachines = noop,
       loadHarvestReview = noop, renderMaterialPicker = noop, setSelectedFieldIds = noop,
       clearBulkFields = noop, closeHeadingConfirm = noop, renderChoiceControls = noop,
       renderPanicleEntryState = noop, renderPanicleTargets = noop, renderPaniclePanel = noop,
       renderTargetPanel = noop, syncEntryView = noop, invalidateWorkWeather = noop;
     ${code.includes("function setCropYear(") ? extractFunction(code, "setCropYear") : ""}
+    ${hostId === "fieldWorkList" ? extractFunction(code, "setDirectValue") : ""}
     ${extractFunction(code, "resetForm")}
     ${code.slice(start, stop + "\n    });".length)}
   })();`;

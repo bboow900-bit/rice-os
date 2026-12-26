@@ -1218,20 +1218,31 @@
     }).length;
   }
 
+  const planIcons = new Map([["田植え", "plant"], ["草刈り", "mow"], ["追肥", "feed"], ["稲刈り", "harvest"]]);
+
   function renderTodayPlans(dateText) {
     const plans = (state.data().schedules || []).filter((schedule) => String(schedule.date || "") === dateText && !scheduleDone(schedule));
     if (!plans.length) return "";
     return `
       <section class="home-today-plans" aria-label="今日の予定">
-        <div><h3>今日の予定</h3><small>未実施の予定</small></div>
-        ${plans.slice(0, 2).map((schedule) => {
-          const fieldIds = (schedule.fieldIds || []).filter(Boolean);
-          const field = state.field(fieldIds[0] || "");
-          const title = schedule.title || schedule.scheduleType || "予定";
-          const target = fieldIds.length > 1 ? `対象圃場 ${fieldIds.length}圃場` : (field ? field.name : "対象圃場を確認");
-          return `<span><b>${U.escapeHTML(title)}</b><small>${U.escapeHTML(target)}</small></span>`;
-        }).join("")}
-        ${plans.length > 2 ? `<small class="home-today-plans-more">ほか${U.escapeHTML(String(plans.length - 2))}件</small>` : ""}
+        <header>
+          <h3>今日の予定 <span>${plans.length}件</span></h3>
+          <button type="button" data-home-plans-calendar>カレンダー <i aria-hidden="true">›</i></button>
+        </header>
+        <div class="home-plan-list">
+          ${plans.slice(0, 2).map((schedule) => {
+            const fieldIds = (schedule.fieldIds || []).filter(Boolean);
+            const field = state.field(fieldIds[0] || "");
+            const title = schedule.title || schedule.scheduleType || "予定";
+            const target = schedule.targetScope === "offField" ? "圃場外" : fieldIds.length > 1 ? `対象圃場 ${fieldIds.length}圃場` : (field ? field.name : "対象圃場を確認");
+            const icon = planIcons.get(title);
+            return `<button type="button" data-home-plan="${U.attr(schedule.scheduleId || "")}">
+              <svg aria-hidden="true" viewBox="0 0 48 36">${icon ? `<use href="#work-icon-${icon}"/>` : '<path d="M11 7h26v25H11zM11 15h26M17 3v8M31 3v8M17 23l5 4 9-9" fill="none" stroke="#578447" stroke-width="2.5"/>'}</svg>
+              <b>${U.escapeHTML(title)}</b><small>${U.escapeHTML(target)}</small><i aria-hidden="true">›</i>
+            </button>`;
+          }).join("")}
+          ${plans.length > 2 ? `<button type="button" data-home-plans-calendar>ほか${U.escapeHTML(String(plans.length - 2))}件を表示 ›</button>` : ""}
+        </div>
       </section>
     `;
   }
@@ -1283,6 +1294,7 @@
   }
 
   function renderDecisionDashboard() {
+    const waterCount = activeWaterCount(U.today());
     const todayEntries = actualEntriesForDate(U.today());
     const candidates = candidatesForDate(U.today());
     const overdue = overdueSchedules();
@@ -1295,15 +1307,15 @@
       <section class="home-decision-hero">
         <button type="button" class="primary" data-home-quick-record><span class="home-pop-add-symbol" aria-hidden="true">+</span><span>記録を追加</span></button>
       </section>
+      ${renderTodayPlans(U.today())}
       <h3 class="home-summary-heading">今日の状況</h3>
       <section class="home-decision-summary" aria-label="今日の状況">
-        <button type="button" data-home-summary-action="candidate" ${candidates.length ? "" : "disabled"}><span>確認候補</span><b>${candidates.length}<small>件</small></b><i aria-hidden="true">›</i></button>
-        <button type="button" data-home-summary-action="overdue" ${overdue.length ? "" : "disabled"}><span>期限超過</span><b>${overdue.length}<small>件</small></b><i aria-hidden="true">›</i></button>
-        <button type="button" data-home-summary-action="today"><span>今日の記録</span><b>${todayEntries.length}<small>件</small></b><i aria-hidden="true">›</i></button>
-        <button type="button" data-home-summary-action="water" ${activeWaterCount(U.today()) ? "" : "disabled"}><span>進行中の水管理</span><b>${activeWaterCount(U.today())}<small>圃場</small></b><i aria-hidden="true">›</i></button>
+        <button type="button" data-home-summary-action="candidate" ${candidates.length ? "" : "disabled"}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 22V3m0 1c5-5 9 5 16 0v10c-7 5-11-5-16 0"/></svg><span>確認候補</span><b>${candidates.length}<small>件</small></b></button>
+        <button type="button" data-home-summary-action="overdue" ${overdue.length ? "" : "disabled"}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l5 2"/></svg><span>期限超過</span><b>${overdue.length}<small>件</small></b></button>
+        <button type="button" data-home-summary-action="today"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h15v18H5zM3 7h4M3 12h4M3 17h4M10 9h6M10 14h6"/></svg><span>今日の記録</span><b>${todayEntries.length}<small>件</small></b></button>
+        <button type="button" data-home-summary-action="water" ${waterCount ? "" : "disabled"}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2Q4 12 5 16a7.2 7.2 0 0 0 14 0Q20 12 12 2Z"/></svg><span>水管理中</span><b>${waterCount}<small>圃場</small></b></button>
       </section>
       ${homeCandidatesExpanded ? renderCandidateCard() : ""}
-      ${renderTodayPlans(U.today())}
       <section class="home-decision-section">
         ${renderHarvestGroupedFields(rows, U.today(), groupOptions)}
       </section>
@@ -2325,6 +2337,14 @@
         // Start from the shared target picker. A visual home filter must not
         // silently turn a single record into a group record.
         openDate(U.today(), "");
+        return;
+      }
+      const planButton = event.target.closest("[data-home-plan], [data-home-plans-calendar]");
+      if (planButton) {
+        const id = planButton.dataset.homePlan;
+        const plan = id && state.data().schedules.find((row) => row.scheduleId === id);
+        RiceOS.app.show("calendar", { scrollTop: 0 });
+        RiceOS.screens.calendar.focusPlans(plan?.date || U.today(), id);
         return;
       }
       const summaryAction = event.target.closest("[data-home-summary-action]");

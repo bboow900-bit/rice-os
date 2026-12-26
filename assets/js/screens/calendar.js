@@ -217,6 +217,21 @@
     render();
   }
 
+  function focusPlans(date, scheduleId) {
+    // Home lists pending plans across all fields, independent of calendar filters.
+    targetFilter = "all";
+    focusDate(date);
+    const entries = U.$("selectedDateEntries");
+    const action = scheduleId && Array.from(entries.querySelectorAll('[data-kind="schedule"][data-calendar-action]'))
+      .find((button) => button.dataset.id === scheduleId);
+    const menu = action && action.closest("details.calendar-entry-menu");
+    if (menu) {
+      menu.open = true;
+      menu.querySelector("summary").focus({ preventScroll: true });
+    }
+    (menu || entries).scrollIntoView({ block: "center", behavior: "instant" });
+  }
+
   function bind() {
     const target = U.$("calendarTargetFilter");
     if (target) target.addEventListener("change", () => {
@@ -322,5 +337,5 @@
   }
 
   RiceOS.screens = RiceOS.screens || {};
-  RiceOS.screens.calendar = { render, bind, focusDate };
+  RiceOS.screens.calendar = { render, bind, focusDate, focusPlans };
 })();

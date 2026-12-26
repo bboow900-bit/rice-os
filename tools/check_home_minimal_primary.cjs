@@ -20,7 +20,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
      {movementId:'home-min-flood',phase:'flood',startDate:'2026-07-28',endDate:'2026-07-30'},
      {movementId:'home-min-drain',phase:'drain',startDate:'2026-07-31'}
     ]}];
-    d.schedules=[{scheduleId:'home-min-plan',date:'2026-08-03',title:'追肥',fieldIds:[ids[0]],status:'予定'}];
+    d.schedules=[
+     {scheduleId:'home-min-done',date:'2026-08-03',title:'見回り',fieldIds:[ids[0]],status:'手動完了'},
+     {scheduleId:'home-min-future',date:'2026-08-04',title:'防除',fieldIds:[ids[0]],status:'予定'},
+     {scheduleId:'home-min-mow',date:'2026-08-03',title:'草刈り',fieldIds:[ids[1]],status:'予定'},
+     {scheduleId:'home-min-plan',date:'2026-08-03',title:'追肥',fieldIds:[ids[0]],status:'予定'}
+    ];
     RiceOS.weather.ensureLocation=async()=>({latitude:37.5,longitude:140.5});
     RiceOS.weather.fetchDailyRange=async(start,end)=>{const rows=[];for(let date=start;date<=end;date=new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10))rows.push({date,tempMean:28,source:'archive'});return{rows};};
     S.replace(d,'Isolated home design preview');return{ids,g};
@@ -31,6 +36,38 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
    await page.locator('#screen-home img').evaluateAll(nodes=>Promise.all(nodes.map(img=>{img.loading='eager';return img.decode();})));
    await page.locator('#toast').waitFor({state:'hidden',timeout:10000});
    const saved=await page.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY));
+   const plans=page.locator('.home-today-plans');
+   const planRows=plans.locator('button[data-home-plan]');
+   assert.equal(await planRows.count(),2,'Only pending plans for today appear');
+   assert.match(await plans.innerText(),/今日の予定\s*2\s*件/);
+   const planBox=await plans.boundingBox(),summaryBox=await page.locator('.home-summary-heading').boundingBox();
+   assert(planBox.y+planBox.height<=summaryBox.y+1,'Plans precede the status panel');
+   if(width===360||width===390){
+    const original=page.viewportSize(),height=width===360?800:844;
+    await page.setViewportSize({width,height});
+    try{
+     await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:'instant'});});
+     assert.equal(await plans.locator('button[data-home-plan]:visible').count(),2);
+     const action=await page.locator('.home-decision-card').first().locator('.home-water-quick-action').boundingBox();
+     const nav=await page.locator('.side-nav:visible').boundingBox();
+     assert.equal(await page.evaluate(()=>window.scrollY),0);
+     assert(action&&nav&&action.y>=0&&action.y+action.height<=nav.y&&nav.y<height,
+      `First water shortcut must clear bottom navigation at ${width}x${height}: ${JSON.stringify({action,nav})}`);
+    }finally{await page.setViewportSize(original);}
+   }
+   for(const [id,title,field] of [['home-min-mow','草刈り','亀石 右下'],['home-min-plan','追肥','開パ 下']]){
+    const plan=plans.locator(`button[data-home-plan="${id}"]`);
+    const text=await plan.innerText();
+    assert(text.includes(title)&&text.includes(field),text);
+    assert((await plan.boundingBox()).height>=44,'Plan is a touch target');
+    await plan.click();
+    await page.locator('#screen-calendar.active').waitFor();
+    const selected=page.locator('#selectedDateEntries details.calendar-entry-menu[open]');
+    assert.equal(await selected.count(),1,'Exactly the chosen plan opens');
+    assert(await selected.locator(`[data-calendar-action="complete"][data-id="${id}"]`).isVisible());
+    await page.locator('.nav-item[data-screen="home"]:visible').click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem(RiceOS.schema.STORE_KEY)),saved,'Opening a plan never completes it');
+   }
    if(width<900)assert.equal(await page.locator('.nav-item:visible').count(),6);
    for(const screen of ['home','fields','calendar','annual','outlook','data'])assert.equal(await page.locator('.nav-item[data-screen="'+screen+'"]:visible').count(),1);
    const cards=page.locator('.home-decision-card');assert.equal(await cards.count(),2);
@@ -174,6 +211,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
    }
    await first.screenshot({path:path.join(os.tmpdir(),'rice-home-minimal-harvested-'+width+'.png')});
    await page.evaluate(()=>{const d=RiceOS.utils.clone(RiceOS.state.data());d.fieldWorks=[];d.growthLogs=[];d.irrigations=[];d.schedules=[];RiceOS.state.replace(d,'Isolated empty fixture');RiceOS.screens.home.render();});
+   assert.equal(await planRows.count(),0,'No stale plans after clearing records');
+   assert.equal(await page.locator('[data-home-summary-action="water"]').isDisabled(),true);
    assert.match(await first.locator('.home-stage-observed').innerText(),/現場記録なし/);
    assert.equal((await typeStyle('.home-stage-heat-text b')).size,14,'Non-numeric heat status is not a large number');
    await page.locator('#toast').waitFor({state:'hidden',timeout:10000});
