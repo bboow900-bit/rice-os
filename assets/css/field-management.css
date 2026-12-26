@@ -367,7 +367,7 @@
 
   .field-group-card {
     display: grid !important;
-    grid-template-columns: 56px minmax(0, 1fr) 66px !important;
+    grid-template-columns: minmax(0, 1fr) 66px !important;
     gap: 8px !important;
     align-items: center !important;
     padding: 9px 10px !important;
@@ -380,27 +380,6 @@
 
   .field-group-card.open {
     background: linear-gradient(105deg, #ffffff 0%, #f0fff0 58%, #fff8d7 100%) !important;
-  }
-
-  .field-group-rice {
-    display: grid !important;
-    place-items: center !important;
-    width: 54px !important;
-    height: 54px !important;
-    border-radius: 8px !important;
-    background: linear-gradient(180deg, #fff9dc 0%, #e8f8df 100%) !important;
-    box-shadow:
-      inset 0 0 0 1px rgba(177, 211, 152, 0.72),
-      0 3px 8px rgba(72, 91, 58, 0.1) !important;
-    overflow: hidden !important;
-  }
-
-  .field-group-rice-img {
-    display: block !important;
-    width: 54px !important;
-    height: 54px !important;
-    object-fit: cover !important;
-    filter: saturate(1.05) drop-shadow(0 1px 1px rgba(45, 58, 38, 0.12)) !important;
   }
 
   .field-group-card h4 {
@@ -535,7 +514,7 @@
 
   .field-master-picker button {
     display: grid !important;
-    grid-template-columns: 42px minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: auto auto !important;
     column-gap: 7px !important;
     align-items: center !important;
@@ -554,22 +533,6 @@
     box-shadow:
       inset 0 0 0 1px rgba(47, 173, 70, 0.18),
       0 4px 10px rgba(47, 173, 70, 0.12) !important;
-  }
-
-  .field-master-picker-rice {
-    grid-row: 1 / span 2 !important;
-    display: grid !important;
-    place-items: center !important;
-    width: 42px !important;
-    height: 42px !important;
-    border-radius: 999px !important;
-    background: #f3f8e8 !important;
-    overflow: hidden !important;
-  }
-
-  .field-master-picker-rice .field-group-rice-img {
-    width: 42px !important;
-    height: 42px !important;
   }
 
   .field-master-picker b {

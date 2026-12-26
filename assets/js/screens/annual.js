@@ -708,11 +708,10 @@
     return { label: active ? activeLabel : management && management.label || activeLabel, detail };
   }
 
-  function renderYearFlowStatusOverview(stage, stageImage, growth, water) {
+  function renderYearFlowStatusOverview(stage, growth, water) {
     return `
       <section class="annual-status-overview annual-year-flow-status" aria-label="一年の流れの生育と水管理">
         <button type="button" class="annual-status-summary growth stage-${U.attr(stage && stage.current && stage.current.key || "waiting")}" data-annual-tab="growth">
-          <span class="annual-status-summary-image">${annualPickerRiceImage(stageImage)}</span>
           <div><small>生育記録</small><b>${U.escapeHTML(stage && stage.current && stage.current.label || "記録待ち")}</b><p>${U.escapeHTML(growth.detail)}</p></div>
         </button>
         <button type="button" class="annual-status-summary water" data-annual-tab="water">
@@ -750,25 +749,10 @@
     return 8;
   }
 
-  function riceStageAsset(stageNumber) {
-    const num = Math.max(1, Math.min(8, Number(stageNumber) || 1));
-    return `assets/images/rice-stages/rice-paddy-tile-${String(num).padStart(2, "0")}.png`;
-  }
-
-  function riceStageImage(stageNumber, className) {
-    const num = Math.max(1, Math.min(8, Number(stageNumber) || 1));
-    return `<img class="${U.attr(className || "annual-rice-img")}" src="${U.attr(riceStageAsset(num))}" alt="" loading="lazy" data-rice-stage="${U.attr(String(num))}">`;
-  }
-
   function annualPickerRiceAsset(stageNumber) {
     const num = Math.max(1, Math.min(8, Number(stageNumber) || 1));
     const art = ["seedling", "seedling", "tillering", "tillering", "booting", "heading", "ripening", "mature"][num - 1];
     return `assets/images/rice-stages/review-${art}.png`;
-  }
-
-  function annualPickerRiceImage(stageNumber) {
-    const num = Math.max(1, Math.min(8, Number(stageNumber) || 1));
-    return `<img class="annual-rice-img annual-picker-rice-img" src="${U.attr(annualPickerRiceAsset(num))}" alt="" loading="lazy" data-rice-stage="${U.attr(String(num))}">`;
   }
 
   function filteredFields() {
@@ -814,17 +798,14 @@
   function renderFieldPickerCard({ field, comparison }) {
     const harvest = pickerHarvestStatus(field);
     const stage = annualStageForField(field);
-    const riceStage = riceStageNumberForField(field);
     const harvestLabel = { complete: "収穫済み", partial: "一部刈り取り", legacy: "完了区分未確認" }[harvest.status] || "刈り取り未記録";
+    const riceStage = riceStageNumberForField(field);
     const tone = harvest.status === "complete" || riceStage >= 7 ? "gold"
       : !stage?.current ? "neutral" : riceStage >= 5 ? "jade" : "green";
-    const scene = comparison && !comparison.hasCurrent ? "waiting"
-      : harvest.status === "complete" ? "harvest" : !stage?.current ? "waiting"
-      : riceStage >= 8 ? "mature" : riceStage >= 7 ? "ripening" : "growing";
     const status = comparison
       ? `data-paired="${comparison.paired}"`
       : `data-harvest-status="${U.attr(harvest.status)}"`;
-    const checked = comparison ? comparison.paired : scene === "harvest";
+    const checked = comparison ? comparison.paired : harvest.status === "complete";
     return `<article class="annual-field-card" data-tone="${tone}">
       ${comparison
         ? `<button type="button" class="annual-field-card-open" data-annual-hub-compare-field="${U.attr(field.fieldId)}">`
@@ -834,7 +815,6 @@
           <span class="annual-field-area">${U.escapeHTML(field.areaA ? `${field.areaA}a` : "面積未設定")}</span>
           <span>${comparison ? comparison.dates : U.escapeHTML(stage?.current ? [stage.current.label, stage.certainty].filter(Boolean).join(" / ") : "ステージ記録待ち")}</span>
         </span>
-        <span class="annual-field-card-art" data-scene="${scene}" aria-hidden="true">${scene === "growing" ? annualPickerRiceImage(riceStage) : ""}</span>
         ${fieldPickerIcons.next}
         <em class="annual-field-card-harvest" ${status}><i aria-hidden="true">${checked ? fieldPickerIcons.check : ""}</i>${comparison ? comparison.label : harvestLabel}</em>
       </button>
@@ -1090,7 +1070,7 @@ function closureMetric(label, value, unit = "") {
   function renderAnnualTabHeader(view) {
     const year = yearValue();
     const [title, image] = {
-      fields: ["圃場の一年", "annual-story/field-year-scenes.webp"],
+      fields: ["圃場の一年", "annual-story/ideas-notebook.webp"],
       work: ["使用資材", "material-review/materials-paddy-watercolor.png"],
       compare: ["年の比較", "annual-story/year-comparison-watercolor.png"]
     }[view];
@@ -1389,7 +1369,6 @@ function renderNextSeasonIdeas() {
     const planting = state.plantingDateForField
       ? state.plantingDateForField(field.fieldId, detailYear)
       : firstDate(fieldYearRows(field.fieldId, detailYear), (row) => row.kind === "fieldWork" && /^田植え$/.test(String(row.title || "")));
-    const riceStage = riceStageNumberForField(field);
     const panicleLog = latestPanicleLogForYear(field.fieldId, yearValue());
     const growthSummary = state.growthSummaryFor ? state.growthSummaryFor(field.fieldId, yearValue()) : null;
     const headingDate = growthSummary && growthSummary.headingDate || "";
@@ -1399,7 +1378,6 @@ function renderNextSeasonIdeas() {
         <section class="annual-field-detail-card annual-karte-card">
           <div class="section-title compact annual-card-title">
             <h3>圃場カルテ</h3>
-            <span class="annual-card-rice stage-${U.attr(String(riceStage).padStart(2, "0"))}" aria-hidden="true">${annualPickerRiceImage(riceStage)}</span>
           </div>
           <div class="form-grid dense annual-edit-grid">
             <label>品種<select data-annual-field-edit="varietyId">${state.varieties().map((v) => `<option value="${U.attr(v.varietyId)}" ${v.varietyId === field.varietyId ? "selected" : ""}>${U.escapeHTML(v.name)}</option>`).join("")}</select></label>

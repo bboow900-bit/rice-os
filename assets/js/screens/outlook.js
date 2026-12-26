@@ -98,24 +98,6 @@
     return { label, date, harvestActual, afterHeading };
   }
 
-  function outlookArt(outlook, detail = false) {
-    const current = outlook.cultivation && outlook.stage?.fieldStage ? outlook.stage.fieldStage.current : outlook.stage?.current;
-    const stage = outlook.heading?.kind === "actual"
-      ? Number(outlook.stage?.outlookStage?.current?.image || 6)
-      : Number(current?.image || 0);
-    const completed = outlook.harvest?.kind === "actual" && outlook.harvest.label === "収穫完了";
-    if (!stage && !completed) return detail ? '<img src="assets/img/tab-outlook.webp" alt="">' : "";
-    const asset = completed || stage >= 8 ? "mature" : stage === 7 ? "ripening"
-      : stage === 6 ? "heading" : stage >= 5 ? "booting" : stage >= 3 ? "tillering" : "seedling";
-    const scenes = {
-      seedling: "annual-story/watercolor-heading-paddy.png",
-      heading: "annual-story/log/heading.webp",
-      ripening: "annual-story/log/paddy.webp"
-    };
-    const src = "assets/images/" + (scenes[asset] || `rice-stages/review-${asset}.png`);
-    return `<img class="outlook-preview-art" src="${src}" alt="" decoding="async">`;
-  }
-
   function heatProgress(projection) {
     const history = projection?.historical;
     const target = projection?.thresholds?.minimum;
@@ -147,7 +129,6 @@
       <div class="outlook-identity">
         <div><h3>${U.escapeHTML(field.name)}</h3> ${U.escapeHTML(varietyName(field))}</div>
         ${stageLine(outlook, next, false)}
-        ${outlookArt(outlook)}
       </div>
       ${milestoneContent(outlook, next)}
       <div class="outlook-evidence-link">見通しの根拠${next.harvestActual ? "" : `<small>信頼度：${U.escapeHTML(outlook.confidence.label)}</small>`}<i aria-hidden="true">›</i></div>
@@ -260,7 +241,7 @@
         <div class="screen-head outlook-detail-head outlook-watercolor-head">
           <div><p class="eyebrow">見通し　${U.escapeHTML(outlook.snapshot?.season || U.today().slice(0, 4))}年産</p>
             <h2>${U.escapeHTML(outlook.field.name)}</h2>${U.escapeHTML(varietyName(outlook.field))}</div>
-          ${outlookArt(outlook, true)}
+          <img src="assets/img/tab-outlook.webp" alt="" decoding="async">
         </div>
         <div class="outlook-next-hero">${stageLine(outlook, next, true)}${milestoneContent(outlook, next)}</div>
         <section class="outlook-detail-section outlook-evidence"><h3>見通しの根拠</h3>

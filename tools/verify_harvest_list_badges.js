@@ -10,12 +10,13 @@ let year = "2025", status = "none";
 const calls = [];
 const data = { fieldId: "a", name: "A", status: "master-unchanged", areaA: 10 };
 const before = JSON.stringify(data);
-const c = vm.createContext({ herbicideYear: null, RiceOS: {}, U: { number: (value,fallback=0) => Number.isFinite(Number(value)) ? Number(value) : fallback, today: () => "2026-10-04", dateYear: d => d.slice(0,4), escapeHTML: String, attr: String, fd: String },
+const c = vm.createContext({ expandedFieldId: "", herbicideYear: null, RiceOS: {}, U: { number: (value,fallback=0) => Number.isFinite(Number(value)) ? Number(value) : fallback, today: () => "2026-10-04", dateYear: d => d.slice(0,4), escapeHTML: String, attr: String, fd: String },
   state: { variety: () => ({ name: "V" }), harvestStatusForField: (...args) => { calls.push(args); return { status, date: "2025-09-03" }; } },
   yearValue: () => year, stageAsOfDateForField: () => year === "all" ? "2026-10-04" : "2025-12-31",
   groupName: () => "group", fieldStage: () => ({ number: 1, label: "stage" }), groupRiceImage: () => "image", fieldStatusText: () => "master-unchanged",
   annualStageForField: () => null, riceStageNumberForField: () => 1, annualPickerRiceImage: () => "image", varietyName: () => "V" });
-vm.runInContext(extract(fields,"currentSeasonYear","currentYearCache") + extract(fields,"renderFieldListCard","renderActiveAreaSummary")
+vm.runInContext(extract(fields,"currentSeasonYear","currentYearCache") + extract(fields,"renderFieldConditions","renderActiveAreaSummary")
+  + extract(fields,"fieldSearchText","renderFieldGroups")
   + extract(annual,"pickerHarvestStatus","renderFieldPickerCard") + extract(annual,"renderFieldPickerCard","renderTop")
   + extract(annual,"fieldStatus","fieldStats"),c);
 for (const value of ["none","complete","partial","legacy"]) {

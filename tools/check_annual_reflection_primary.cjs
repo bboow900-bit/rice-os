@@ -1,6 +1,23 @@
 "use strict";
 const assert=require("node:assert/strict"),path=require("node:path"),os=require("node:os");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
+async function checkPicker(panel) {
+ const cards=panel.locator('.annual-field-card');
+ assert.equal(await cards.locator('img,.annual-field-card-art').count(),0,'Field selection cards omit stage artwork');
+ const boxes=await cards.evaluateAll(nodes=>nodes.map(el=>{
+  const {left,right,top,bottom,width}=el.getBoundingClientRect();
+  return {left,right,top,bottom,width};
+ }));
+ assert(boxes.length>=2&&boxes[0].width>0&&boxes[0].right<=boxes[1].left,'Two distinct field columns');
+ boxes.forEach((box,i)=>{
+  assert(Math.abs(box.left-boxes[i%2].left)<1&&Math.abs(box.width-boxes[0].width)<1,'Equal field columns');
+  if(i%2)assert(Math.abs(box.top-boxes[i-1].top)<1,'Field pairs align');
+  if(i>=2)assert(box.top>=boxes[i-2].bottom,'Field rows do not overlap');
+ });
+ const clipped=await cards.locator('button,.annual-field-card-copy,strong,.annual-field-card-harvest').evaluateAll(nodes=>
+  nodes.filter(el=>el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+2).map(el=>el.textContent));
+ assert.deepEqual(clipped,[],'Field names, dates and status fit in compact cards');
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try{for(const width of [360,390,1280]){
@@ -55,11 +72,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
    assert.equal(await card.getAttribute('data-tone'),'gold');
    const harvestLabel=card.locator('.annual-field-card-harvest[data-harvest-status="complete"]');
    assert.equal(await harvestLabel.innerText(),'収穫済み');
-   assert((await harvestLabel.boundingBox()).y>=(await card.locator('.annual-field-card-art').boundingBox()).y+(await card.locator('.annual-field-card-art').boundingBox()).height);
+   const copy=await card.locator('.annual-field-card-copy').boundingBox();
+   assert((await harvestLabel.boundingBox()).y>=copy.y+copy.height-1,'Harvest status sits below the field information');
    assert.doesNotMatch(await card.innerText(),/最終更新|作業.*件|天のつぶ/);
-   assert((await card.locator('.annual-field-card-art').boundingBox()).width>=88);
+   assert.equal(await card.locator('.annual-field-card-copy strong').innerText(),'開パ 下（振り返りUI確認）');
    await shot('fields');
    const fieldsPanel=page.locator('[data-annual-hub-panel="fields"]');
+   await checkPicker(fieldsPanel);
    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
    await shot('overview');
    const harvestEntry=page.locator('.annual-v2-top > [data-annual-harvest-ledger]');
@@ -121,6 +140,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
    await page.locator('[data-annual-hub-view="compare"]').click();await shot('compare-picker');
    await page.locator('[data-annual-hub-panel="compare"] #annualYear').selectOption('2026');
    await checkHeader(page.locator('[data-annual-hub-panel="compare"]'),'compare');
+   await checkPicker(page.locator('[data-annual-hub-panel="compare"]'));
    assert.deepEqual(headerMetrics[2],headerMetrics[1],'Compare and materials headers must share geometry and typography');
    assert.deepEqual(headerMetrics[0],headerMetrics[1],'The same title, picker and tabs stay in place on all three views');
    assert.equal(await page.locator('[data-annual-hub-panel="compare"] #annualYear').inputValue(),'2026');
@@ -158,6 +178,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
    assert.equal(await fieldsPanel.locator('#annualYear').inputValue(),'2026');
    await page.locator(`[data-annual-hub-open-field="${id}"]`).click();
    await page.locator('.annual-story').waitFor();await shot('field-overview');
+   assert.equal(await page.locator('#screen-annual .annual-status-summary.growth img,#screen-annual [data-rice-stage]').count(),0,'Stage details retain the text without growth-linked art');
    await page.locator('.harvest-recap').scrollIntoViewIfNeeded();await shot('harvest-recap');
    assert.equal(await page.locator('.annual-compare-launch').count(),0);
    await page.locator('[data-annual-open-compare]').click();

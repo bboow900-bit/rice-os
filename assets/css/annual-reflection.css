@@ -375,7 +375,12 @@
 #screen-annual .annual-story-surface > .harvest-recap > details.harvest-recap-reference { background: #fff; border: 1px solid #a6c3a0; padding: 8px 12px; }
 /* Field index: the summary stays readable even when a long name wraps. */
 #screen-annual :is(.annual-field-picker,.annual-hub-compare) { --field-picker-ink: #123e2c; }
-#screen-annual .annual-field-picker .annual-field-pick-grid { gap: 10px !important; }
+#screen-annual :is(.annual-field-picker,.annual-hub-compare) .annual-field-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 8px !important;
+}
+#screen-annual .annual-field-pick-grid > .empty { grid-column: 1 / -1; }
 #screen-annual .annual-field-card {
   --field-fill: #f3f6f3;
   min-width: 0;
@@ -390,71 +395,48 @@
 #screen-annual .annual-field-card:has([data-harvest-status="complete"]) { --field-fill: #fff1b7; }
 #screen-annual .annual-field-card-open {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18px;
-  align-items: center;
+  grid-template-columns: minmax(0,1fr) 14px;
+  grid-template-rows: 1fr auto;
+  align-items: start;
   width: 100%;
-  margin: 0;
-  padding: 0 10px 7px;
-  border: 1px solid #cedfce;
-  border-radius: 12px;
-  background: linear-gradient(115deg,var(--field-fill),white 21%,#fff 78%,var(--field-fill));
-  box-shadow: 0 3px 8px #174e3010;
+  height: 100%;
+  padding: 9px 8px 7px;
+  border: 1px solid #c7dcca;
+  border-radius: 10px;
+  background: white;
+  box-shadow: none;
   text-align: left;
   color: var(--field-picker-ink);
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 #screen-annual .annual-field-card-open:active { border-color: #549871; }
-#screen-annual .annual-field-card-open > svg { grid-area: 1 / 2; width: 18px; height: 18px; stroke-width: 2.6; }
+#screen-annual .annual-field-card-open > svg { grid-area: 1 / 2; margin-top: 4px; width: 14px; height: 16px; }
 #screen-annual .annual-field-card-copy {
-  grid-area: 1 / 1;
-  z-index: 1;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 3px 12px;
+  gap: 5px;
   min-width: 0;
-  width: 64%;
-  padding: 12px 0 12px 8px;
-  overflow-wrap: anywhere;
-  font-size: 14px;
+  padding-bottom: 8px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.45;
 }
-#screen-annual .annual-field-card-copy strong { font-size: 22px; font-weight: 700; }
-#screen-annual .annual-field-area { font-size: 16px; font-variant-numeric: tabular-nums; }
-#screen-annual .annual-field-card-copy > :last-child { flex-basis: 100%; }
-#screen-annual .annual-field-card-art {
-  grid-area: 1 / 1;
-  justify-self: end;
-  align-self: end;
-  width: 60%;
-  height: 83px;
-  opacity: .93;
-  background: url("../images/annual-story/field-year-scenes.webp") no-repeat;
-  background-size: 204% 230%;
-  mix-blend-mode: multiply;
-  mask-image: linear-gradient(90deg, transparent, #0003 18%, black 53%, black 89%, transparent);
-}
-#screen-annual .annual-field-card-art[data-scene="harvest"] { background-position: 99% 5%; }
-#screen-annual .annual-field-card-art[data-scene="mature"] { background-position: 1% 93%; }
-#screen-annual .annual-field-card-art[data-scene="ripening"] { background-position: 99% 93%; }
-#screen-annual .annual-field-card-art:is([data-scene="growing"],[data-scene="waiting"]) {
-  background-size: 356% 208%;
-  background-position: 0 2%;
-}
-#screen-annual .annual-field-card-art[data-scene="waiting"] { opacity: .45; }
-#screen-annual .annual-field-card-art img { display: block; margin-left: auto; width: 58%; height: 100%; object-fit: contain; object-position: center bottom; }
+#screen-annual .annual-field-card-copy strong { font-size: 17px; font-weight: 700; }
+#screen-annual .annual-field-area { margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; }
+#screen-annual .annual-field-card-copy > :last-child { flex-basis: 100%; color: #395845; }
 #screen-annual .annual-field-card-harvest {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 2px 8px;
-  border-radius: 12px;
-  background: linear-gradient(100deg, #e8f4dd, #f2f8ea 50%, #e7f3de);
+  gap: 4px;
+  padding: 5px 2px;
+  border-radius: 5px;
+  background: var(--field-fill);
   color: #234b30;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.55;
   font-weight: 700;
   font-style: normal;
@@ -535,6 +517,12 @@ body:has(#screen-annual.annual-fields-active.active) #saveStatus:is([data-save-s
   mask-composite: intersect;
 }
 #screen-annual .annual-fields-landscape img { display: block; max-width: none; width: 202%; height: 206%; }
+#screen-annual [data-annual-art="fields"] .annual-fields-landscape img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right center;
+}
 #screen-annual .annual-fields-art-head h2 { margin: 0; font: 700 15px/1.5 var(--reflection-heading-font); }
 #screen-annual [data-annual-art]:not([data-annual-art="fields"]) .annual-fields-landscape {
   width: min(97%, 450px);
@@ -656,7 +644,7 @@ body:has(#screen-annual.annual-fields-active.active) #saveStatus:is([data-save-s
 
 
 /* Keep the subject readable while softening the paper edge and foreground. */
-#screen-annual :is(.annual-field-card-art img,.annual-compare-experience-head img,.annual-harvest-entry > img,.annual-card-rice img,.annual-status-summary-image img,.mr-entry-art,.mr-result-art,.mr-material-entry img) {
+#screen-annual :is(.annual-compare-experience-head img,.annual-harvest-entry > img,.annual-card-rice img,.annual-status-summary-image img,.mr-entry-art,.mr-result-art,.mr-material-entry img) {
   mix-blend-mode: multiply;
   mask-image: radial-gradient(ellipse farthest-side at 52% 45%, #000 57%, rgba(0,0,0,.9) 77%, transparent 100%), linear-gradient(to bottom, #000 76%, transparent);
   mask-composite: intersect;
@@ -674,16 +662,7 @@ body:has(#screen-annual.annual-fields-active.active) #saveStatus:is([data-save-s
 #screen-annual .annual-story-surface > .annual-flow-compare-link p { margin: 0; color: #586c53; font-size: 14px; font-weight: 400; line-height: 1.8; }
 #screen-annual .annual-story-surface > .annual-flow-compare-link .primary { width: 100%; min-height: 44px; padding: 10px 16px; border: 1px solid #126b40; border-radius: 6px; background: #126b40; color: #fff; font-size: 15px; line-height: 1.6; white-space: normal; box-shadow: none; }
 
-/* Comparison uses the same field artwork and touch targets as the yearly picker. */
-#screen-annual .annual-hub-compare .annual-field-card-open {
-  font-family: var(--reflection-control-font);
-  background: linear-gradient(120deg, #eff8e9, white 24%, white 86%, #f4f8e9);
-  padding-bottom: 8px;
-}
-#screen-annual .annual-hub-compare .annual-field-card-art {
-  height: 91px;
-  mask-image: linear-gradient(90deg, transparent 9%, #0002 30%, black 62%, black 89%, transparent);
-}
+#screen-annual .annual-hub-compare .annual-field-card-open { font-family: var(--reflection-control-font); }
 #screen-annual .annual-hub-compare .annual-field-area { font-size: 15px; }
 #screen-annual .annual-hub-compare .annual-field-card-copy > :last-child {
   margin-top: 2px;

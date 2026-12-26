@@ -257,20 +257,6 @@
     return 8;
   }
 
-  function riceStageNumberForGroup(group) {
-    return Math.max(1, ...group.fields.map(riceStageNumberForField));
-  }
-
-  function groupRiceAsset(stageNumber) {
-    const num = Math.max(1, Math.min(8, Number(stageNumber) || 1));
-    return `assets/images/rice-stages/rice-card-clump-${String(num).padStart(2, "0")}.png`;
-  }
-
-  function groupRiceImage(stageNumber) {
-    const num = Math.max(1, Math.min(8, Number(stageNumber) || 1));
-    return `<img class="field-group-rice-img" src="${U.attr(groupRiceAsset(num))}" alt="" loading="lazy" data-rice-stage="${U.attr(String(num))}">`;
-  }
-
   function renderMasterSummary() {
     const fields = state.activeFields();
     const area = fields.reduce((sum, field) => sum + U.number(field.areaA, 0), 0);
@@ -322,11 +308,9 @@
         </div>
         <div class="field-group-list">
           ${groups.map((group) => {
-            const riceStage = riceStageNumberForGroup(group);
             const isOpen = activeBulkGroup === group.fieldGroupId;
             return `
             <article class="field-group-card ${isOpen ? "open" : ""}" data-field-group-card="${U.attr(group.fieldGroupId)}">
-              <span class="field-group-rice stage-${U.attr(String(riceStage).padStart(2, "0"))}" aria-hidden="true">${groupRiceImage(riceStage)}</span>
               <div class="field-group-main">
                 <h4>${U.escapeHTML(group.unassigned ? "グループ未設定" : `${group.name}グループ`)}</h4>
                 <p>${U.escapeHTML(String(group.fields.length))}圃場 / ${U.escapeHTML(String(Math.round(group.area * 10) / 10))}a</p>
@@ -386,10 +370,8 @@
           ${state.fields().map((field) => {
             const variety = state.variety(field.varietyId);
             const isSelected = selected && selected.fieldId === field.fieldId;
-            const stage = riceStageNumberForField(field);
             return `
               <button type="button" class="${isSelected ? "active" : ""}" data-field-pick="${U.attr(field.fieldId)}">
-                <span class="field-master-picker-rice">${groupRiceImage(stage)}</span>
                 <b>${U.escapeHTML(field.name)}</b>
                 <small>${U.escapeHTML(variety && variety.name || "品種未設定")} / ${U.escapeHTML(String(field.areaA || 0))}a</small>
               </button>
@@ -905,7 +887,6 @@
 
   function renderFieldListCard(field) {
     const variety = state.variety(field.varietyId);
-    const stage = fieldStage(field);
     const harvest = state.harvestStatusForField(field.fieldId, currentSeasonYear(), U.today());
     const harvestLabel = harvest.status === "complete" ? `収穫済み・${Number(harvest.date.slice(5, 7))}/${Number(harvest.date.slice(8, 10))}`
       : harvest.status === "partial" ? "稲刈り一部実施" : harvest.status === "legacy" ? "完了区分未確認" : "";
@@ -915,16 +896,13 @@
     const herbicideLabel = assignment ? assignment.name : "未設定";
     const esc = U.escapeHTML;
     const area = U.number(field.areaA, 0) > 0 ? `<strong>${esc(String(field.areaA))}</strong> a` : "面積未設定";
-    const art = stage.number === 6 ? "watercolor-heading-paddy.png"
-      : stage.number >= 7 ? "log/paddy.webp" : "log/intermittent.webp";
     const id = U.attr(field.fieldId);
     const open = expandedFieldId === field.fieldId;
     return `
       <article class="field-wc field-master-card" data-field-search-text="${U.attr(fieldSearchText(field))}">
         <button type="button" class="field-master-open" data-field-open="${id}" aria-label="${U.attr(`${field.name}の圃場詳細を開く`)}">
-          <img src="assets/images/annual-story/${art}" alt="" loading="lazy">
           <b class="field-hub-card-name">${esc(field.name)}</b>
-          <span class="field-hub-card-meta">${esc(variety && variety.name || "品種未設定")}　/　${area}</span>
+          <span class="field-hub-card-meta"><span>${esc(variety && variety.name || "品種未設定")}</span><span>${area}</span></span>
           ${field.status && field.status !== "使用中" ? `<em class="field-hub-card-use-status">${esc(field.status)}</em>` : ""}
         </button>
         <button type="button" class="field-master-edit" data-field-edit="${id}" aria-label="${U.attr(`${field.name}の圃場設定を編集`)}"><span>編集</span></button>
@@ -1014,7 +992,7 @@
       <section class="field-hub-detail">
         <div class="field-hub-detail-head"><button type="button" class="field-hub-back" data-field-view="list" aria-label="圃場一覧へ戻る">‹</button><div><span>圃場情報</span><h3>${U.escapeHTML(field.name)}</h3><small>${U.escapeHTML(variety && variety.name || "品種未設定")} / ${U.escapeHTML(String(field.areaA || 0))}a</small></div><button type="button" class="secondary" data-field-view="settings">編集</button></div>
         <section class="field-hub-now stage-${U.attr(String(stage.number).padStart(2, "0"))}">
-          ${photo && photo.photoData ? `<img src="${U.attr(photo.photoData)}" alt="">` : `<span>${groupRiceImage(stage.number)}</span>`}
+          ${photo && photo.photoData ? `<img src="${U.attr(photo.photoData)}" alt="">` : ""}
           <div><small>${stage.harvestDate ? "現在の状態" : "現在の生育ステージ"} / ${U.escapeHTML(stage.certainty)}</small><b>${U.escapeHTML(stage.label)}</b><p>${U.escapeHTML(stageDetail)}</p></div>
         </section>
         ${renderCriticalWaterWindow(field)}

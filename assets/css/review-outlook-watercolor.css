@@ -167,10 +167,9 @@ body[data-season-theme]:has(#screen-outlook.active) { --season-page: white; }
   border-radius: 8px;
   box-shadow: none;
 }
-#screen-outlook .outlook-list { display: grid; gap: 10px; padding-bottom: 0; margin-bottom: 12px; }
+#screen-outlook .outlook-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding-bottom: 0; margin-bottom: 12px; }
 #screen-outlook .outlook-actions { padding-bottom: 80px; }
-#screen-outlook :is(.outlook-preview, .outlook-next-hero),
-#screen-outlook .outlook-preview:has(.outlook-preview-art) {
+#screen-outlook :is(.outlook-preview, .outlook-next-hero) {
   display: grid;
   grid-template-columns: minmax(0,1fr);
   justify-items: stretch;
@@ -182,22 +181,26 @@ body[data-season-theme]:has(#screen-outlook.active) { --season-page: white; }
   color: var(--outlook-ink);
   font: 700 14px/1.5 var(--outlook-wc-gothic);
 }
-#screen-outlook .outlook-identity {
-  position: relative;
-  display: grid;
-  align-content: center;
-  gap: 5px;
-  min-height: 82px;
+#screen-outlook .outlook-list > .empty-state { grid-column: 1 / -1; }
+#screen-outlook .outlook-list .outlook-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 9px 8px 0;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
 }
-#screen-outlook .outlook-identity:has(img) { padding-right: 45%; }
-#screen-outlook .outlook-identity .outlook-preview-art {
-  inset: 0 0 auto auto;
-  width: 44%;
-  height: 100%;
-  max-height: 100px;
-  object-fit: contain;
-  mask-image: radial-gradient(ellipse 65% 66%, #000 52%, transparent 100%);
-}
+#screen-outlook .outlook-identity { display: grid; gap: 5px; margin-bottom: 6px; font-size: 13px; }
+#screen-outlook .outlook-identity h3 { display: block; padding: 0; font-size: 17px; }
+#screen-outlook .outlook-identity .outlook-stage-line span { font-size: 13px; padding: 2px 4px; }
+#screen-outlook .outlook-preview .outlook-reading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px; font-size: 12px; padding: 3px 0; border: 0; }
+#screen-outlook .outlook-preview .outlook-reading b { font-size: 18px; margin: 0; }
+#screen-outlook .outlook-preview .outlook-window { display: block; margin-top: auto; padding: 4px; text-align: center; font-size: 12px; }
+#screen-outlook .outlook-preview .outlook-window strong.outlook-preview-date:not(.is-missing) { font-size: clamp(16px,4.8vw,22px); }
+#screen-outlook .outlook-preview .outlook-evidence-link { display: grid; grid-template-columns: 1fr auto; gap: 0; font-size: 13px; margin: 0; padding: 5px 0; }
+#screen-outlook .outlook-evidence-link small { grid-column: 1; }
+#screen-outlook .outlook-evidence-link i { grid-area: 1 / 2 / 3 / 3; }
 #screen-outlook :is(.outlook-stage-line,.outlook-evidence-link) {
   display: flex;
   flex-wrap: wrap;

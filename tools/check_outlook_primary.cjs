@@ -7,11 +7,28 @@ async function checkArt(locator) {
   const art = await locator.evaluate(async image => {
     await image.decode();
     const css = getComputedStyle(image);
-    return { fit:css.objectFit, mask:css.maskImage, visible:image.clientWidth > 0 && image.clientHeight > 0 };
+    return { fit:css.objectFit, visible:image.clientWidth > 0 && image.clientHeight > 0 };
   });
   assert.equal(art.visible,true,'Watercolor has a visible image box');
   assert.equal(art.fit,'contain','Watercolors must not crop');
-  return art;
+}
+
+async function checkCards(page) {
+  const cards = page.locator('[data-outlook-field]');
+  assert.equal(await cards.locator('img').count(),0,'No stage art in the outlook list');
+  const [a,b] = await cards.evaluateAll(nodes => nodes.map(node => {
+    const { left, right, top, width } = node.getBoundingClientRect();
+    return { left, right, top, width };
+  }));
+  assert(a && b && a.width > 0 && a.right <= b.left && Math.abs(a.top-b.top) < 1 &&
+    Math.abs(a.width-b.width) < 1,'Two equal outlook columns');
+}
+
+async function checkDetailHeader(detail) {
+  const header = detail.locator('.outlook-watercolor-head > img');
+  await checkArt(header);
+  assert.equal(await header.getAttribute('src'),'assets/img/tab-outlook.webp','Fixed outlook heading across growth stages');
+  assert.equal(await detail.locator('.outlook-preview-art,[data-rice-stage]').count(),0);
 }
 
 async function checkSingleLine(heading) {
@@ -70,20 +87,19 @@ async function checkLayout(page, state) {
       assert.doesNotMatch(await second.innerText(), /出穂確認済み/);
       await checkSingleLine(page.locator('.outlook-head h2'));
       await checkArt(page.locator('.outlook-head > img'));
-      const art = await checkArt(card.locator('.outlook-preview-art'));
-      assert.notEqual(art.mask,"none");
+      await checkCards(page);
       await checkLayout(page,'list');
       await card.scrollIntoViewIfNeeded();
       await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
       await page.screenshot({ path:path.join(os.tmpdir(),`rice-outlook-list-${width}.png`) });
       assert.match(await page.locator('.outlook-head h2').evaluate(el=>getComputedStyle(el).fontFamily),/Mincho|Serif|serif/);
-      const clipping=await card.locator('b,small,span').evaluateAll(nodes=>nodes.filter(el=>el.getClientRects().length&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+2)).map(el=>el.textContent));
+      const clipping=await page.locator('[data-outlook-field] :is(b,small,span,strong)').evaluateAll(nodes=>nodes.filter(el=>el.getClientRects().length&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+2)).map(el=>el.textContent));
       assert.deepEqual(clipping,[],'Outlook card text must fit');
       await card.click();
       const detail = page.locator(".outlook-detail");
       await detail.waitFor();
       await checkSingleLine(detail.locator("h2"));
-      await checkArt(detail.locator(".outlook-watercolor-head > img"));
+      await checkDetailHeader(detail);
       assert.match(await detail.innerText(), /見通しの根拠/);
       const sources = detail.locator('.outlook-source');
       assert.ok(await sources.count(),'Evidence rows are present');
@@ -132,9 +148,11 @@ async function checkLayout(page, state) {
       assert.equal(await card.locator('.outlook-preview-date.is-missing').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)),14,'Missing-data wording must not use the large date font');
       await page.screenshot({path:path.join(os.tmpdir(),`rice-outlook-missing-${width}.png`)});
       await page.evaluate(fieldId=>RiceOS.state.updateField(fieldId,{name:'開パ下・用水路沿いの長い名前の圃場'}),id.id);
+      await checkCards(page);
       assert.equal(await card.locator('h3').evaluate(el=>el.scrollWidth>el.clientWidth+1),false,'Long outlook field names must wrap');
       await checkLayout(page,'missing records and long field name');
       await card.click();
+      await checkDetailHeader(detail);
       assert.equal(await page.locator('.outlook-detail-head h2').evaluate(el=>el.scrollWidth>el.clientWidth+1),false,'Long outlook detail names must wrap');
       await checkLayout(page,'long field name detail');
       assert.deepEqual(errors,[]);

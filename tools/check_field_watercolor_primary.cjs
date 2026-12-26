@@ -5,6 +5,31 @@ assert(!legacyCardCss.includes('.field-hub-card-photo'),'Removed photo-card CSS 
 assert(!legacyCardCss.includes('.field-hub-stage'),'Removed legacy stage CSS must not return');
 assert(!fs.readFileSync(path.join(__dirname,'../assets/css/field-herbicide.css'),'utf8').includes('.field-hub-card-current'),'Obsolete current-stage styles must not return');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
+
+async function checkFieldGrid(cards) {
+ assert.equal(await cards.locator('img').count(),0,'No stage art in field cards');
+ const groups=await cards.evaluateAll(nodes=>{
+  const grids=new Map();
+  for(const node of nodes){
+   const grid=node.closest('.ui-group-grid');
+   if(!grids.has(grid))grids.set(grid,{width:grid.clientWidth,gap:parseFloat(getComputedStyle(grid).columnGap),boxes:[]});
+   const {left,top,bottom,width}=node.getBoundingClientRect();
+   grids.get(grid).boxes.push({left,top,bottom,width});
+  }
+  return [...grids.values()];
+ });
+ assert(groups.some(group=>group.boxes.length>=2),'Fixture must show at least one pair of fields');
+ for(const {width,gap,boxes} of groups){
+  const columnWidth=(width-gap)/2;
+  boxes.forEach((box,i)=>{
+   const x=boxes[0].left+(i%2)*(columnWidth+gap);
+   assert(Math.abs(box.left-x)<1&&Math.abs(box.width-columnWidth)<1,'Equal width field columns within each group');
+   if(i%2)assert(Math.abs(box.top-boxes[i-1].top)<1,'Field pairs align');
+   if(i>=2)assert(box.top>=boxes[i-2].bottom,'Consecutive rows must not overlap');
+  });
+ }
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXE});
  try{for(const width of process.argv[2] ? [Number(process.argv[2])] : [360,390,1280]){
@@ -37,10 +62,16 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
    await card(ids[0]).waitFor();
    assert((await page.locator('.field-wc').count())>=4);
    const first=card(ids[0]),article=first.locator('..');
+   const cards=page.locator('.field-master-card:visible');
+   await checkFieldGrid(cards);
+   const fullWidth=await article.evaluate(node=>node.closest('.ui-group-grid').clientWidth);
+   assert.equal(await card(ids[1]).locator('.field-hub-card-name').innerText(),'亀石 右下（長い圃場名でも文字を省略しない）');
    assert.equal(await page.locator('.field-wc-row,.field-wc-facts,.field-wc-number').count(),0,'Live progress facts belong on home, not the fixed-information list');
    assert((await article.boundingBox()).height<=300,'Management card must remain compact');
    const toggle=article.locator('[data-field-toggle]');
    await toggle.click();
+   assert(Math.abs((await article.boundingBox()).width-fullWidth)<1,'Expanded field spans both columns');
+   assert((await card(ids[1]).locator('..').boundingBox()).width<=fullWidth/2+1,'Other fields stay compact');
    const conditions=article.locator('.field-conditions');
    assert.deepEqual(await conditions.locator('dt').allTextContents(),['地区','土質','水持ち','排水性']);
    assert.deepEqual(await conditions.locator('dd').allTextContents(),['開パ','粘土質','良い','未設定']);
@@ -48,6 +79,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
    assert.equal(labelBoxes.length,4);
    await toggle.click();
    assert.equal(await conditions.isVisible(),false);
+   await checkFieldGrid(cards);
    assert(labelBoxes.every(r=>JSON.stringify(r)===JSON.stringify(labelBoxes[0])),'Fact labels must have identical size and alignment');
    assert.match(await first.innerText(),/開パ|粘土質|水持ち 良い|確認用グループ/);
    assert.match(await card(ids[3]).innerText(),/休耕/);
@@ -61,7 +93,6 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
    assert.equal(await page.locator('[data-field-active-area]').getAttribute('data-area-a'),area);
    await page.locator('[data-field-search]').fill('');
    for(const c of await page.locator('.field-wc').all()){
-    await c.locator('img').evaluate(img=>{img.loading='eager';return img.decode();});
     const clipping=await c.locator('.field-hub-card-name,.field-master-row,.field-master-edit').evaluateAll(nodes=>nodes.filter(el=>el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+2).map(el=>{const s=getComputedStyle(el);return{text:el.textContent,w:el.clientWidth,sw:el.scrollWidth,h:el.clientHeight,sh:el.scrollHeight,font:s.font,whiteSpace:s.whiteSpace,wordBreak:s.wordBreak,overflowWrap:s.overflowWrap,lineBreak:s.lineBreak,letterSpacing:s.letterSpacing};}));
     if(clipping.length)await c.screenshot({path:path.join(os.tmpdir(),'rice-field-management-clipping-'+width+'.png')});
     assert.equal(clipping.length,0,JSON.stringify(clipping));
@@ -71,6 +102,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
    await page.screenshot({path:path.join(os.tmpdir(),'rice-field-management-'+width+'.png')});
    await first.click();await page.locator('.field-hub-detail').waitFor();
+   assert.equal(await page.locator('.field-hub-detail [data-rice-stage],.field-hub-now img').count(),0,'No stage image in the photo-free detail fixture');
    await page.locator('.field-hub-detail img').evaluateAll(nodes=>Promise.all(nodes.map(img=>img.decode())));
    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
    await page.screenshot({path:path.join(os.tmpdir(),'rice-field-detail-unified-'+width+'.png')});
