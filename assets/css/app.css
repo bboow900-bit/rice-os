@@ -11902,91 +11902,6 @@ label {
   background: linear-gradient(135deg, #42b844, #249036);
 }
 
-.notice-list {
-  display: grid;
-  gap: 10px;
-}
-
-.notice-card {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  padding: 13px;
-  border: 1px solid #d9dccf;
-  border-radius: 8px;
-  background: #fffefa;
-  box-shadow: 0 5px 14px rgba(58, 47, 24, 0.08);
-}
-
-.notice-card.warn,
-.notice-card.urgent {
-  border-color: #edc85e;
-  background: #fff8df;
-}
-
-.notice-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #43a947;
-  color: #fff;
-  font-size: 20px;
-  font-weight: 1000;
-}
-
-.notice-card.warn .notice-icon,
-.notice-card.urgent .notice-icon {
-  background: #f0b72f;
-  color: #342500;
-}
-
-.notice-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.notice-head b {
-  font-size: 16px;
-  font-weight: 1000;
-}
-
-.notice-head span {
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #eef7e7;
-  color: #287036;
-  font-size: 11px;
-  font-weight: 1000;
-}
-
-.notice-card p,
-.notice-card small,
-.notice-empty span {
-  margin: 4px 0 0;
-  color: #394237;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.notice-empty {
-  display: grid;
-  gap: 4px;
-  padding: 18px;
-  border: 1px solid #d9dccf;
-  border-radius: 8px;
-  background: #fffefa;
-}
-
-.notice-empty b {
-  font-size: 16px;
-  font-weight: 1000;
-}
-
 @media (max-width: 900px) {
   body {
     background:
@@ -15486,7 +15401,7 @@ button.hp-trend-row:hover, button.hp-trend-row:focus-visible { background: #edf5
 #screen-machines .machine-head > button[data-machine-exit],
 #screen-machines .machine-head > button[data-machine-back],
 #screen-machines .machine-head > button[data-machine-detail-back],
-#screen-notices .screen-head > button[data-action="enable-notifications"] {
+#screen-notices .notice-settings > button[data-action="enable-notifications"] {
   min-width: 44px;
   min-height: 44px;
 }

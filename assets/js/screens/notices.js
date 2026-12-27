@@ -4,38 +4,46 @@
   const RiceOS = window.RiceOS = window.RiceOS || {};
   const U = RiceOS.utils;
 
-  function toneClass(priority) {
-    if (priority === "urgent") return "urgent";
-    if (priority === "warn") return "warn";
-    if (priority === "watch") return "watch";
-    return "ok";
+  function renderNotice(item, today) {
+    const days = U.daysBetween(item.date, today);
+    const date = U.fd(item.date).split("(")[0];
+    const label = date && item.date.slice(0, 4) === today.slice(0, 4) ? date.slice(5) : date;
+    const status = days === "" ? "日付を確認" : days > 0 ? `${days}日超過` : "今日";
+    return `
+      <article class="notice-card">
+        <b>${U.escapeHTML(item.title || "予定")}</b>
+        <span>${U.escapeHTML(item.fieldName || "全圃場")}</span>
+        <strong>${label}<small>${status}</small></strong>
+      </article>`;
   }
 
-  function renderNotice(item) {
-    const tone = toneClass(item.priority);
-    const label = RiceOS.alerts && RiceOS.alerts.priorityLabel ? RiceOS.alerts.priorityLabel(item.priority) : "確認";
+  function renderGroup(items, today, overdue) {
+    if (!items.length) return "";
     return `
-      <article class="notice-card ${U.attr(tone)}">
-        <span class="notice-icon">${tone === "urgent" ? "!" : tone === "warn" ? "!" : "✓"}</span>
-        <div>
-          <div class="notice-head">
-            <b>${U.escapeHTML(item.title || "確認")}</b>
-            <span>${U.escapeHTML(label)}</span>
-          </div>
-          <p>${U.escapeHTML(item.fieldName || "全体")} / ${U.escapeHTML(item.message || "")}</p>
-          ${item.date ? `<small>目安日 ${U.escapeHTML(U.fd(item.date))}</small>` : ""}
-        </div>
-      </article>
-    `;
+      <section class="notice-group${overdue ? " overdue" : ""}">
+        <h3>${overdue ? "期限超過" : "今日の予定"}<span>${items.length}件</span></h3>
+        ${items.map(item => renderNotice(item, today)).join("")}
+      </section>`;
   }
 
   function render() {
     const list = U.$("noticeList");
     if (!list) return;
-    const items = RiceOS.alerts && RiceOS.alerts.scheduledAlerts ? RiceOS.alerts.scheduledAlerts() : [];
+    const today = U.today();
+    const [, month, day] = today.split("-");
+    const date = U.$("noticeToday");
+    date.dateTime = today;
+    date.textContent = `${Number(month)}月${Number(day)}日（${U.weekday(today)}）`;
+    const items = RiceOS.alerts.scheduledAlerts(today);
+    const overdue = items.filter(item => item.date < today);
+    const due = items.filter(item => item.date === today);
     list.innerHTML = items.length
-      ? items.map(renderNotice).join("")
-      : '<div class="notice-empty"><b>今日のお知らせはありません</b><span>予定登録した作業だけを、当日と期限超過時に表示します。</span></div>';
+      ? renderGroup(overdue, today, true) + renderGroup(due, today, false)
+      : `<div class="notice-empty">
+          <span aria-hidden="true">✓</span>
+          <b>今日の予定と期限超過はありません</b>
+          登録した作業は、予定日になると<br>ここに表示されます。
+        </div>`;
   }
 
   RiceOS.screens = RiceOS.screens || {};

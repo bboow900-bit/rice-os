@@ -21,7 +21,7 @@ const {chromium,devices} = require(process.env.PLAYWRIGHT_MODULE || "playwright"
         await panel.scrollIntoViewIfNeeded();
         await page.waitForTimeout(500);
         assert.equal(await panel.locator("details[open]").count(),0);
-        assert.equal(await panel.locator("button:visible").count(),3);
+        assert.equal(await panel.locator("button:visible").count(),2);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await panel.screenshot({path:require("node:path").join(require("node:os").tmpdir(), `rice-data-management-${width}.png`)});
         await page.locator('[data-action="open-data-import"]').click();
@@ -31,7 +31,9 @@ const {chromium,devices} = require(process.env.PLAYWRIGHT_MODULE || "playwright"
         assert.equal(await page.locator('[data-action="open-data-import"]').getAttribute("aria-expanded"),"true");
         await page.locator("#dataImportOptions > summary").click();
         await page.waitForFunction(() => document.querySelector('[data-action="open-data-import"]').getAttribute('aria-expanded') === 'false');
-        await panel.locator("summary").filter({hasText:"その他の操作"}).click();
+        for (const label of ["以前の状態に戻す","CSV出力・旧版取り込み","通知・永続保存・アプリ更新"]) {
+          await panel.locator("summary").filter({hasText:label}).click();
+        }
         for (const action of ["export-csv","import-legacy","restore-backup","undo-last-save","request-persistent-storage","enable-notifications","force-update"]) {
           assert(await panel.locator(`[data-action="${action}"]`).isVisible(),action);
         }

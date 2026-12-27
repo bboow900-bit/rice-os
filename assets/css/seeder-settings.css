@@ -8,9 +8,8 @@
 #screen-seeder-settings h3 { margin: 0 0 12px; font-size: 14px; }
 #screen-seeder-settings .ss-header { min-height: 64px; padding-bottom: 12px; border-bottom: 1px solid #cbd8c5; }
 #screen-seeder-settings h2 { font-family: var(--ss-serif); font-size: 22px; }
-#screen-seeder-settings h3 { border-left: 3px solid #cba841; padding-left: 9px; font: 700 18px/1.5 var(--ss-serif); }
+#screen-seeder-settings h3:not(.machine-count) { border-left: 3px solid #cba841; padding-left: 9px; font: 700 18px/1.5 var(--ss-serif); }
 #screen-seeder-settings .ss-detail-title { padding-bottom: 14px; border-bottom: 1px solid #cbd8c5; }
-#screen-seeder-settings .ss-list .ss-row-quantity { color: #805e18; font-family: var(--ss-serif); font-size: 19px; }
 #screen-seeder-settings .ss-detail dl > div { align-items: baseline; }
 #screen-seeder-settings .ss-detail dl dd { font-size: 17px; color: #294b36; }
 #screen-seeder-settings .ss-detail dl > div:has(dt) dd { font-family: var(--ss-serif); }
@@ -22,15 +21,6 @@
 #screen-seeder-settings input, #screen-seeder-settings select, #screen-seeder-settings textarea { box-sizing: border-box; min-width: 0; max-width: 100%; width: 100%; min-height: 44px; padding: 9px 10px; border: 1px solid #cddfd3; border-radius: 6px; background: #fff; color: #233e2e; font: inherit; font-size: 16px; }
 #screen-seeder-settings textarea { min-height: 90px; resize: vertical; }
 #screen-seeder-settings .ss-year-filter { display: grid; grid-template-columns: auto minmax(0, 190px); align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-#screen-seeder-settings .ss-list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 90px; padding: 14px 0; border: 0; border-bottom: 1px solid #dce8df; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
-#screen-seeder-settings .ss-list-row > span:first-child { min-width: 0; }
-#screen-seeder-settings .ss-list-row b { display: block; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-#screen-seeder-settings .ss-list-row small { color: #627469; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
-#screen-seeder-settings .ss-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-#screen-seeder-settings .ss-tags > span { padding: 3px 6px; border-radius: 4px; background: #e8f4eb; color: #306a43; font-size: 11px; }
-#screen-seeder-settings .ss-tags > span + span { background: #edf5fa; color: #376b83; }
-#screen-seeder-settings .ss-row-quantity { display: flex; align-items: center; gap: 8px; flex: 0 1 120px; color: #365f43; font-size: 13px; line-height: 1.5; text-align: right; overflow-wrap: anywhere; }
-#screen-seeder-settings .ss-row-quantity i { font-size: 25px; font-style: normal; }
 #screen-seeder-settings .stack-form { display: grid; gap: 18px; }
 #screen-seeder-settings .ss-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 #screen-seeder-settings .ss-input-section { margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid #dce8df; border-radius: 0; background: transparent; }

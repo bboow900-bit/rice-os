@@ -8,6 +8,7 @@ const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
   try {
    const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.route('https://**/*',r=>r.abort());await page.goto('http://127.0.0.1:4182/index.html',{waitUntil:'networkidle'});
+   await page.waitForLoadState("load"); // app.js finishes startup repairs before fixtures are saved.
    const id=await page.evaluate(()=>{
     const S=RiceOS.state,m=S.saveMachine({name:'トラクター',maker:'メーカー',model:'型式',category:'トラクター'});
     const id=S.saveTractorProfile({machineId:m,workType:'autumnTillage',name:'秋起こし・標準設定',conditions:'乾き気味の田んぼ / わらをすき込むとき',memo:'作業の仕上がりを見ながら使い分ける設定。\n回転数だけでなく作業深さも記録する。',settings:{engineRpm:1750,ptoGear:'2',mainGear:'低速2',speedKmh:1.8,depthCm:12,depthDial:'3',attachmentModel:'ロータリー',passes:1,levelControl:'自動',rearCover:'標準'}});

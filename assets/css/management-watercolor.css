@@ -1,35 +1,87 @@
 /* Management only; raw source coordinates are supplied by each button. */
+body:has(#screen-data.active > #systemSettingsPanel:not(.hidden)) > .app-header {
+  position: fixed;
+  top: 0;
+  z-index: 60;
+}
+#systemSettingsPanel :is(button, summary, input, select) { scroll-margin-top: 68px; }
+#screen-data:has(> #systemSettingsPanel:not(.hidden)) > :not(#systemSettingsPanel) { display: none !important; }
 #screen-data #systemSettingsPanel {
-  padding: 16px;
-  border: 1px solid #c5d2bb;
-  border-radius: 8px;
-  background: #fefefd;
+  padding: 58px 0 24px;
+  border: 0;
+  gap: 0;
+  grid-template-columns: minmax(0,1fr);
+  background: #fffefa;
   box-shadow: none;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  color: #174a32;
+  font: 15px/1.55 var(--management-gothic);
 }
-#screen-data .system-settings-head h3 {
-  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
-  font-size: 18px;
-  line-height: 1.5;
+#systemSettingsPanel .system-settings-head {
+  display: block;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--management-rule);
+  margin-bottom: 15px;
+  background: linear-gradient(90deg,#fffefa 40%,transparent 70%),url("../images/annual-story/ideas-notebook.webp") right center / min(50%, 195px) auto no-repeat;
 }
-#screen-data .data-primary-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 16px;
+#screen-data #systemSettingsPanel .system-settings-head span,
+#screen-data #systemSettingsPanel h3,
+#screen-data #systemSettingsPanel h4 {
+  margin: 5px 0 0;
+  color: #214b31;
+  font: 700 15px/1.3 var(--management-mincho);
 }
-#screen-data .data-primary-actions button {
-  min-width: 0;
-  min-height: 64px;
-  padding: 10px 6px;
-  border: 1px solid #c5d2bb;
-  border-radius: 8px;
-  background: #f2f7ef;
-  box-shadow: none;
-  color: #294b36;
+#screen-data #systemSettingsPanel h3 { font-size: 27px; }
+#screen-data #systemSettingsPanel h4 {
+  margin: 21px 0 4px;
+  padding-bottom: 10px;
+  font-size: 19px;
+  border-bottom: 1px solid #bbd1bc;
+}
+#systemSettingsPanel .data-backup-box {
+  border: 1px solid #c6dfc8;
+  background: #eff7ed;
+  padding: 14px;
+  border-radius: 11px;
+}
+#systemSettingsPanel .data-backup-box > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+#systemSettingsPanel .data-backup-box small { color: #46644b; font-size: 13px; }
+#systemSettingsPanel p { color: #3a5944; font-size: 14px; margin: 0; }
+#systemSettingsPanel .data-backup-box p { margin: 9px 0 12px; }
+#dataExportMessage:empty, #dataFileName:empty { display: none; }
+#dataFileName, #dataImportReport { overflow-wrap: anywhere; }
+#dataImportReport { margin: 0 0 12px; padding: 0; background: transparent; border: 0; }
+#dataImportReport .data-import-counts { grid-template-columns: minmax(0,1fr); gap: 0; }
+#dataImportReport .data-import-counts span {
+  background: transparent;
+  border-bottom: 1px solid var(--management-rule);
+  border-radius: 0;
+  padding: 9px 0;
   font-size: 14px;
-  line-height: 1.5;
-  white-space: normal;
+  flex-wrap: wrap;
 }
+#dataImportReport :is(ul, p) { margin: 10px 0; font-size: 14px; }
+#screen-data #systemSettingsPanel button,
+#screen-data #systemSettingsPanel .file-button,
+#screen-data #systemSettingsPanel select {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #8bb49b;
+  background: #fff;
+  color: #126339;
+  font-size: 15px;
+  border-radius: 7px;
+  box-shadow: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#screen-data #systemSettingsPanel .file-button { position: relative; justify-content: center; font-weight: bold; }
+#systemSettingsPanel .file-button input { display: block; position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+#systemSettingsPanel .file-button:focus-within { outline: 2px solid #126339; }
+#screen-data #systemSettingsPanel button.primary { background: #106c41; color: white; border: none; font-weight: bold; }
+#systemSettingsPanel [data-action="close-system-settings"] { margin-top: 40px; }
 #screen-data .data-settings-fold {
   margin: 0;
   padding: 0;
@@ -40,13 +92,20 @@
   box-shadow: none;
 }
 #screen-data .data-settings-fold > summary {
-  min-height: 48px;
-  padding: 12px 0;
-  color: #294b36;
-  font-size: 14px;
-  line-height: 1.7;
+  min-height: 53px;
+  padding: 0 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #14482e;
+  font: 700 15px/1.5 var(--management-gothic);
   cursor: pointer;
+  list-style: none;
 }
+#screen-data .data-settings-fold > summary::-webkit-details-marker { display: none; }
+#screen-data .data-settings-fold > summary::after { content: "⌄"; font: 18px sans-serif; transform: translateY(-3px); }
+#screen-data .data-settings-fold[open] > summary::after { transform: rotate(180deg); }
+#screen-data #dataRecoveryOptions > summary, #systemSettingsPanel p.data-caution { color: #905513; }
 #screen-data #systemSettingsPanel .data-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -56,31 +115,7 @@
 #screen-data #systemSettingsPanel .data-actions > * {
   min-width: 0;
 }
-#screen-data #systemSettingsPanel .data-actions button,
-#screen-data #systemSettingsPanel .file-button,
-#screen-data #systemSettingsPanel select {
-  min-height: 44px;
-  font-size: 14px;
-}
-#screen-data #systemSettingsPanel button,
-#screen-data #systemSettingsPanel .file-button,
-#screen-data #systemSettingsPanel select,
-#screen-data #systemSettingsPanel textarea,
-#screen-data #dataBackupCenter button {
-  border-radius: 6px;
-  box-shadow: none;
-}
-#screen-data #systemSettingsPanel button {
-  min-height: 44px;
-  font-size: 14px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-#screen-data #systemSettingsPanel .data-primary-actions button {
-  min-height: 64px;
-  border-radius: 8px;
-}
-#screen-data #systemSettingsPanel .system-settings-head span,
+#screen-data #systemSettingsPanel textarea, #screen-data #dataBackupCenter button { border-radius: 6px; box-shadow: none; }
 #screen-data #systemSettingsPanel .data-storage-status small,
 #screen-data #systemSettingsPanel .data-import-report small {
   font-size: 12px;
@@ -147,12 +182,6 @@
   width: 100%;
   min-width: 0;
   margin: 8px 0 0;
-}
-#screen-data #systemSettingsPanel .system-settings-note {
-  margin: 10px 0;
-  font-size: 12px;
-  line-height: 1.7;
-  color: #607263;
 }
 #screen-data {
   --master-art-scale: .50;

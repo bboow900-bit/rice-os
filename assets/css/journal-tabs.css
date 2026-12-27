@@ -50,38 +50,6 @@ body[data-season-theme]:has([data-journal].active) .app-header #saveStatus:not([
 #masterTotals :is(dt,dd) { margin:0; padding:7px; border-top:1px solid var(--journal-line); }
 #masterTotals dd { text-align:right; font-weight:700; }
 #screen-data .settings-menu { margin: 0; }
-#screen-data .system-settings-head {
-  background: url("../img/tab-management.webp") right 44px center / auto 68px no-repeat;
-  min-height: 72px;
-}
-#screen-recipes:not(:has(.recipe-detail)) > .screen-head {
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  gap:10px;
-}
-:is(#screen-notices,#screen-recipes).active > .screen-head > div:first-child {
-  box-sizing: border-box;
-  display: grid;
-  align-content: center;
-  align-self: stretch;
-  padding: 0 3px;
-  flex: 0 0 auto;
-  width: 100%;
-  text-align: left;
-  min-height: 96px;
-  border-bottom: 1px solid var(--journal-line);
-  background: linear-gradient(90deg,#fffefa 34%,transparent 72%), url("../img/tab-outlook.webp") right center / auto 94px no-repeat;
-}
-#screen-recipes .recipe-ledger-list .recipe-open {
-  border: 1px solid var(--journal-line);
-  border-radius: 8px;
-  background: #fffefa;
-  padding: 11px 14px;
-  color: var(--journal-ink);
-}
-#screen-recipes .recipe-ledger-list .recipe-open b { font: 700 18px/1.5 var(--journal-type); }
-#screen-recipes .recipe-ledger-list .recipe-open small { font: 500 13px/1.5 var(--journal-type); }
-#screen-recipes:has([data-recipe-save]) [data-action="add-variety"] { display:none; }
 #screen-recipes .recipe-ledger-actions {
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,2fr);
@@ -105,17 +73,102 @@ body[data-season-theme]:has([data-journal].active) .app-header #saveStatus:not([
   font:700 16px/1.5 var(--journal-title);
 }
 #screen-recipes .recipe-card .form-grid { padding:10px; }
-#screen-notices > .screen-head > div:first-child {
-  background-image: linear-gradient(90deg,#fffefa 25%,transparent 70%),url("../img/tab-calendar.webp");
+#screen-notices.active { padding-bottom: 18px; }
+#screen-notices .notice-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 124px;
+  border-bottom: 1px solid #cbd8c5;
+  font: 700 15px/1.6 var(--journal-title);
 }
-#screen-notices > .screen-head { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
-#screen-notices [data-action="enable-notifications"] { position: static; transform:none; min-height:44px; width:100%; }
-:is(#screen-recipes,#screen-notices) > .screen-head h2 {
-  font:700 26px/1.4 var(--journal-title);
-  text-align:left;
-  color:var(--journal-ink);
+#screen-notices .notice-heading h2 {
+  margin: 0;
+  font: 700 29px/1.55 var(--journal-title);
+  letter-spacing: .04em;
 }
-:is(#screen-recipes,#screen-notices) > .screen-head .eyebrow { display:none; }
+#screen-notices .notice-heading::after {
+  content: "";
+  width: 145px;
+  height: 108px;
+  background: url("../images/management/management-watercolor-approved.png") no-repeat -364px -1072px / 710px 1420px;
+  mask-image: radial-gradient(ellipse,#000 57%,transparent 94%);
+}
+#screen-notices .notice-group h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 21px 0 10px;
+  font: 700 20px/1.4 var(--journal-title);
+}
+#screen-notices .notice-group h3 span { font: 500 14px var(--journal-type); }
+#screen-notices #noticeList .notice-group.overdue h3 { color: #9c451f; }
+.notice-card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 9px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #cddfcd;
+  border-radius: 9px;
+  font: 14px/1.5 var(--journal-type);
+  color: #42604d;
+  overflow-wrap: anywhere;
+}
+.notice-card b { font-size: 17px; color: #143e2a; }
+.notice-card strong {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  text-align: center;
+  background: #edf6ee;
+  color: #1c6343;
+  min-width: 75px;
+  padding: 6px 4px;
+  border-radius: 7px;
+  font: 700 17px/1.4 var(--journal-title);
+}
+.notice-card small { display: block; font: 600 12px/1.5 var(--journal-type); }
+.notice-group.overdue .notice-card { border-color: #e2c6ac; }
+.notice-group.overdue .notice-card strong { background: #fff3e6; color: #974420; }
+.notice-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #ceddcc;
+  margin-top: 24px;
+  padding-top: 17px;
+  gap: 10px;
+  font: 700 15px/1.5 var(--journal-type);
+}
+.notice-settings small { display: block; color: #516a59; font: 13px/1.6 var(--journal-type); margin-top: 3px; }
+#screen-notices .notice-settings button {
+  flex: none;
+  min-height: 45px;
+  width: auto;
+  border-radius: 7px;
+  border: 1px solid #97b69e;
+  padding: 5px 13px;
+  box-shadow: none;
+  background: #fff;
+  color: #145230;
+  font: 700 14px var(--journal-type);
+}
+.notice-empty { text-align: center; padding: 36px 0 14px; font: 14px/1.8 var(--journal-type); color: #52695a; }
+.notice-empty b { display: block; margin: 14px auto 8px; font: 700 18px/1.6 var(--journal-title); color: #184c34; }
+.notice-empty span {
+  display: grid;
+  place-items: center;
+  background: #ebf4e9;
+  color: #247245;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  margin: auto;
+  font: 26px var(--journal-type);
+}
+
 [data-journal]:not(#screen-calendar,#screen-outlook).active {
   color:var(--journal-ink);
   font-family:var(--journal-type);

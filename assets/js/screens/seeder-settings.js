@@ -64,7 +64,14 @@
   function list(rows) {
     const years = Array.from(new Set([defaultYear(), ...rows.map(row => String(row.cropYear))])).sort((a, b) => Number(b) - Number(a));
     const filtered = rows.filter(row => yearFilter === "all" || String(row.cropYear) === yearFilter).sort((a, b) => Number(b.cropYear) - Number(a.cropYear) || a.name.localeCompare(b.name, "ja"));
-    return `<div class="ss-presets"><button type="button" class="secondary" data-ss-new="conventional">慣行で作成</button><button type="button" class="secondary" data-ss-new="dense">密苗で作成</button><button type="button" class="secondary" data-ss-new="mat">マットで作成</button></div><label class="ss-year-filter">作付年度<select data-ss-year-filter>${option("all", "すべての年度", yearFilter)}${years.map(year => option(year, `${year}年度`, yearFilter)).join("")}</select></label><p class="ss-error" role="alert">${esc(error)}</p><div class="ss-list">${filtered.map(row => `<button type="button" class="ss-list-row" data-ss-open="${attr(row.profileId)}"><span><small>${esc(row.cropYear)}年度 / ${esc(row.model || "型式未登録")}</small><b>${esc(row.name)}</b><span class="ss-tags"><span>${esc(label(S.methods, row.method))}</span><span>${esc(label(S.media, row.medium))}</span></span></span><span class="ss-row-quantity">${esc(valueText(row.germinatedSeedGPerTray, "g/箱"))}<i aria-hidden="true">›</i></span></button>`).join("") || '<p class="empty">この年度の播種機設定はありません。</p>'}</div>`;
+    return `<div class="ss-method-label">播種方法を選んで作成</div><div class="ss-presets"><button type="button" class="secondary" data-ss-new="conventional">慣行で作成</button><button type="button" class="secondary" data-ss-new="dense">密苗で作成</button><button type="button" class="secondary" data-ss-new="mat">マットで作成</button></div><label class="ss-year-filter">作付年度<select data-ss-year-filter>${option("all", "すべての年度", yearFilter)}${years.map(year => option(year, `${year}年度`, yearFilter)).join("")}</select></label><p class="ss-error" role="alert">${esc(error)}</p><div class="ss-list">
+      <h3 class="machine-count">保存した設定<small>${filtered.length}件</small></h3>
+      ${filtered.map(row => `
+        <button type="button" class="machine-row ss-list-row" data-ss-open="${attr(row.profileId)}">
+          <span><b>${esc(row.name)}</b>${esc(row.cropYear)}年度　${esc(label(S.methods, row.method))}・${esc(label(S.media, row.medium))}${row.model ? `<br>${esc(row.model)}` : ""}</span>
+          <span class="machine-value">催芽籾<strong>${esc(valueText(row.germinatedSeedGPerTray, "g/箱"))}</strong></span>
+          <span aria-hidden="true">›</span>
+        </button>`).join("") || '<p class="empty">この年度の播種機設定はありません。</p>'}</div>`;
   }
   function render(force = false) {
     const root = U.$("seederSettingsRoot"); if (!root) return;
@@ -72,7 +79,7 @@
     try {
       const rows = profiles(), selected = rows.find(row => row.profileId === selectedId);
       if (view === "detail" && !selected) view = "list";
-      root.innerHTML = `<header class="ss-header"><div><h1>播種機設定</h1><span class="ss-header-art" aria-hidden="true"></span></div></header>${view === "editor" ? editor() : view === "detail" ? detail(selected) : list(rows)}`;
+      root.innerHTML = `<header class="ss-header machine-heading"><div><div><span>農業機械</span><h1>播種機設定</h1></div><span class="ss-header-art" aria-hidden="true"></span></div></header>${view === "editor" ? editor() : view === "detail" ? detail(selected) : list(rows)}`;
     } catch (failure) { root.innerHTML = `<header class="ss-header"><h1>播種機設定</h1></header><p class="ss-error" role="alert">${esc(failure.message)}</p>`; }
   }
   function cancel() { draft = null; move(editorOrigin === "detail" && profiles().some(row => row.profileId === selectedId) ? "detail" : "list"); }

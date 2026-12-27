@@ -85,6 +85,7 @@
       return returnFromInput();
     }
     if (!initialScreens.has(screenId)) screenId = "home";
+    if (activeScreen === "data" && screenId !== "data") RiceOS.screens.data?.resetNavigation?.();
     activeScreen = screenId;
     U.$$(".screen").forEach((section) => {
       section.classList.toggle("active", section.id === `screen-${screenId}`);
@@ -92,7 +93,7 @@
     const harvestChild = ["results", "shipments"].includes(screenId)
       && (inputOriginScreen === "harvest-ledger" || inputOriginParents.some(parent => parent.screen === "harvest-ledger"));
     const routePrimary = ["home", "fields", "calendar", "annual", "outlook", "data"].includes(opts.navOrigin) ? opts.navOrigin : "";
-    const navScreen = routePrimary || (["harvest-ledger", "results", "shipments", "harvest-performance", "irrigation", "growth", "field-work", "other-work", "materials", "herbicide", "photos"].includes(screenId) && originPrimary)
+    const navScreen = routePrimary || (["recipes", "notices", "harvest-ledger", "results", "shipments", "harvest-performance", "irrigation", "growth", "field-work", "other-work", "materials", "herbicide", "photos"].includes(screenId) && originPrimary)
       || (harvestChild || ["machines", "tractor-settings", "transplanter-settings", "seeder-settings", "herbicide", "harvest-ledger", "photos"].includes(screenId) ? "data" : ["shipments", "harvest-performance"].includes(screenId) ? "annual" : screenId);
     U.$$(".nav-item").forEach((button) => {
       button.classList.toggle("active", button.dataset.screen === navScreen);

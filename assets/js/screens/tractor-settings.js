@@ -19,7 +19,6 @@
   function profiles() { return state.tractorProfilesFor({}); }
   function tractors() { return state.machines({includeRetired:true}).filter(row => row.category === "トラクター"); }
   function title(row) { return row ? [row.maker,row.name,row.model].filter(Boolean).join(" / ") : "保存済みトラクター"; }
-  function summary(row) { return fields(row.workType).filter(field => row.settings[field.key] !== "" && row.settings[field.key] != null).map(field => `${field.label}：${row.settings[field.key]}${field.unit}`).join(" / ") || "設定値は未登録"; }
   function settingValue(row, field) {
     const value = String(row.settings[field.key]);
     return `${field.type === "number" && /^\d+(?:\.\d+)?$/.test(value) ? `<strong>${esc(value.replace(/^\d+/, digits => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",")))}</strong>` : `<b>${esc(value)}</b>`}${field.unit ? `<small>${esc(field.unit)}</small>` : ""}`;
@@ -30,11 +29,13 @@
     return rows.length ? `<dl class="tractor-reference-values">${rows.map(field => `<div><dt>${esc(field.label)}</dt><dd>${settingValue(row, field)}</dd></div>`).join("")}</dl>` : '<p class="tractor-unset">設定値は未登録</p>';
   }
   function settingsPreview(row) {
-    const preferred = ["engineRpm", "ptoGear", "speedKmh", "depthCm", "ridgeHeightCm"];
-    const registered = registeredFields(row);
-    const primary = preferred.map(key => registered.find(field => field.key === key)).filter(Boolean);
-    const rows = [...primary,...registered.filter(field => !primary.includes(field))].slice(0,3);
-    return rows.length ? `<dl class="tractor-profile-preview">${rows.map(field => `<div><dt>${esc(field.label)}</dt><dd>${settingValue(row,field)}</dd></div>`).join("")}</dl>` : '<p class="tractor-unset">設定値は未登録</p>';
+    const registered = registeredFields(row).filter(field => String(row.settings[field.key]).trim());
+    const preferred = ["depthCm", "ridgeHeightCm", "engineRpm", "ptoGear", "speedKmh"];
+    const field = preferred.map(key => registered.find(item => item.key === key)).find(Boolean) || registered[0];
+    if (!field) return '<span class="tractor-unset">設定値は未登録</span>';
+    const label = field.key === "depthCm" && row.workType === "autumnTillage" ? "耕深" : field.label;
+    const value = [String(row.settings[field.key]), field.unit].filter(Boolean).join(" ");
+    return `<span class="machine-value tractor-profile-preview">${esc(label)}<strong>${esc(value)}</strong></span>`;
   }
   function readDraft() {
     const form = U.$("tractorProfileForm"); if (!form || !draft) return;
@@ -47,11 +48,18 @@
     const rows = profiles().filter(row => row.machineId === machineId && row.workType === workType);
     const machineOptions = machines.map(row => `<option value="${U.attr(row.machineId)}"${machineId === row.machineId ? " selected" : ""}>${esc(title(row))}${row.status === "使用停止" ? "（使用停止）" : ""}</option>`);
     if (machineId && !machines.some(row => row.machineId === machineId)) machineOptions.push(`<option selected value="${U.attr(machineId)}">保存済みの機械（削除済み）</option>`);
-    root.innerHTML = `<div class="screen-head"><h2>トラクター設定</h2></div><div class="ts-toolbar"><label>トラクター<select id="tsMachine">${machineOptions.join("") || '<option value="">未登録</option>'}</select></label><label>作業種別<select id="tsWorkType">${S.TRACTOR_WORK_TYPES.map(row => `<option value="${row.value}"${row.value === workType ? " selected" : ""}>${esc(row.label)}</option>`).join("")}</select></label><button type="button" class="secondary" data-ts-add-machine>トラクターを登録</button><button type="button" class="primary" data-ts-new${state.machine(machineId)?.category === "トラクター" && state.machine(machineId)?.status !== "使用停止" ? "" : " disabled"}>設定を追加</button></div>
+    root.innerHTML = `<div class="screen-head machine-heading"><div><span>農業機械</span><h2>トラクター設定</h2></div></div><div class="ts-toolbar"><label>トラクター<select id="tsMachine">${machineOptions.join("") || '<option value="">未登録</option>'}</select></label><label>作業種別<select id="tsWorkType">${S.TRACTOR_WORK_TYPES.map(row => `<option value="${row.value}"${row.value === workType ? " selected" : ""}>${esc(row.label)}</option>`).join("")}</select></label><button type="button" class="secondary" data-ts-add-machine>トラクターを登録</button><button type="button" class="primary" data-ts-new${state.machine(machineId)?.category === "トラクター" && state.machine(machineId)?.status !== "使用停止" ? "" : " disabled"}>＋ 設定を追加</button></div>
       ${addMachineOpen ? `<form id="tsMachineForm" class="ts-form"><h3>機械台帳に登録</h3><div class="ts-fields"><label>機械名<input name="name" required value="${U.attr(machineDraft.name)}"></label><label>メーカー<input name="maker" value="${U.attr(machineDraft.maker)}"></label><label>型式<input name="model" value="${U.attr(machineDraft.model)}"></label></div><div class="ts-actions"><button type="button" class="secondary" data-ts-machine-cancel>取消</button><button type="submit" class="primary">登録</button></div></form>` : ""}
       <p id="tsError" class="ts-error" role="alert">${esc(error)}</p>
       ${draft ? `<form id="tractorProfileForm" class="ts-form" data-profile-id="${U.attr(draft.profileId || "")}"><h3>${draft.profileId ? "設定を編集" : "設定を登録"}</h3><p>${esc(title(state.machine(draft.machineId)))} / ${esc(S.TRACTOR_WORK_TYPES.find(row => row.value === draft.workType)?.label || draft.workType)}</p><label>設定名<input name="name" value="${U.attr(draft.name)}" required></label>${settingsFields(draft.workType,draft.settings,"ts")}<label>条件・使い分け<input name="conditions" value="${U.attr(draft.conditions || "")}"></label><label>メモ<textarea name="memo">${esc(draft.memo)}</textarea></label><div class="ts-actions"><button type="button" class="secondary" data-ts-cancel>編集を取消</button><button type="submit" class="primary">設定を保存</button></div></form>` : ""}
-      <section id="tsProfiles" aria-label="保存した設定">${rows.map(row => `<article class="ts-profile" data-ts-profile="${U.attr(row.profileId)}"><h3>${esc(row.name)}</h3>${row.conditions ? `<p>${esc(row.conditions)}</p>` : ""}<details><summary>設定を確認</summary><p>${esc(summary(row))}</p>${row.memo ? `<p>${esc(row.memo)}</p>` : ""}</details><div class="ts-actions"><button type="button" class="secondary" data-ts-edit="${U.attr(row.profileId)}">編集</button><button type="button" class="secondary" data-ts-copy="${U.attr(row.profileId)}">複製</button><button type="button" class="danger" data-ts-delete="${U.attr(row.profileId)}">削除</button></div></article>`).join("") || '<p class="empty">このトラクター・作業種別の設定はまだありません。</p>'}</section>`;
+      <section id="tsProfiles" aria-label="保存した設定">
+        <h3 class="machine-count">保存した設定<small>${rows.length}件</small></h3>
+        ${rows.map(row => `
+          <button type="button" class="machine-row" data-ts-profile="${U.attr(row.profileId)}" data-ts-open="${U.attr(row.profileId)}">
+            <span><b>${esc(row.name)}</b>${esc(row.conditions)}</span>
+            ${settingsPreview(row)}
+            <span aria-hidden="true">›</span>
+          </button>`).join("") || '<p class="empty">このトラクター・作業種別の設定はまだありません。</p>'}</section>`;
   }
   function render() {
     renderContent();
@@ -64,13 +72,21 @@
     if (toolbar) toolbar.hidden=Boolean(draft || addMachineOpen || row);
     if (!draft && !addMachineOpen && row) {
       root.insertAdjacentHTML("beforeend",`<section class="profile-ledger-detail"><div class="ts-actions"><button type="button" class="secondary" data-ts-list>一覧へ</button><button type="button" class="primary" data-ts-edit="${U.attr(row.profileId)}">編集</button><button type="button" class="secondary" data-ts-copy="${U.attr(row.profileId)}">複製</button><button type="button" class="danger" data-ts-delete="${U.attr(row.profileId)}">削除</button></div><header class="tractor-profile-heading"><small>${esc(S.TRACTOR_WORK_TYPES.find(type=>type.value===row.workType)?.label || row.workType)}</small><h3>${esc(row.name)}</h3><p>${esc(title(state.machine(row.machineId)))}</p></header><section class="tractor-reference-section"><h4>基本の設定</h4>${settingRows(row,false)}</section><details class="tractor-extra-settings"><summary>詳細設定・作業機</summary>${settingRows(row,true)}</details>${row.conditions ? `<section class="tractor-reference-section"><h4>条件・使い分け</h4><p>${esc(row.conditions)}</p></section>` : ""}<section class="tractor-reference-section"><h4>メモ</h4><p>${esc(row.memo || "メモはまだありません。")}</p></section></section>`);
-    } else if (!draft && !addMachineOpen && list) {
-      list.querySelectorAll("[data-ts-profile]").forEach(article=>{article.querySelector("details")?.remove();const profile=profiles().find(item=>item.profileId===article.dataset.tsProfile);if(profile)article.querySelector("h3").insertAdjacentHTML("afterend",settingsPreview(profile));article.insertAdjacentHTML("beforeend",`<button type="button" class="secondary" data-ts-open="${U.attr(article.dataset.tsProfile)}">詳細を見る ›</button>`);});
     }
     if (R.app && R.app.syncBackButton) R.app.syncBackButton();
   }
+  function closeMachineForm() {
+    addMachineOpen = false;
+    machineDraft = {name:"",maker:"",model:""};
+    error = "";
+    render();
+  }
   function handleBack() {
-    if (addMachineOpen) {if (Object.values(machineDraft).some(Boolean) && !confirm("機械登録の入力を取り消しますか？")) return true;addMachineOpen=false;render();return true;}
+    if (addMachineOpen) {
+      if (Object.values(machineDraft).some(Boolean) && !confirm("機械登録の入力を取り消しますか？")) return true;
+      closeMachineForm();
+      return true;
+    }
     if (draft) {readDraft();if (!confirm("入力中の設定を取り消して戻りますか？")) return true;draft=null;error="";render();return true;}
     if (detailId) {detailId="";render();return true;}
     return false;
@@ -90,7 +106,7 @@
       if (button.hasAttribute("data-ts-open")) {detailId=button.dataset.tsOpen;render();return;}
       if (button.hasAttribute("data-ts-list")) {detailId="";render();return;}
       if (button.hasAttribute("data-ts-add-machine")) { readDraft(); addMachineOpen = true; render(); }
-      if (button.hasAttribute("data-ts-machine-cancel")) { addMachineOpen = false; machineDraft = {name:"",maker:"",model:""}; error = ""; render(); }
+      if (button.hasAttribute("data-ts-machine-cancel")) { closeMachineForm(); }
       if (button.hasAttribute("data-ts-cancel")) { draft = null; error = ""; render(); }
       if (button.hasAttribute("data-ts-new")) {
         if (draft && !confirm("入力中の設定を取り消して新規入力へ切り替えますか？")) return;
@@ -115,7 +131,7 @@
       if (event.target.id === "tsMachineForm") {
         const id = state.saveMachine({...machineDraft,category:"トラクター"});
         if (!id) { error = "トラクターを登録できませんでした。入力は保持しています。"; render(); return; }
-        machineId = id; addMachineOpen = false; machineDraft = {name:"",maker:"",model:""}; error = ""; render(); return;
+        machineId = id; closeMachineForm(); return;
       }
       if (event.target.id !== "tractorProfileForm") return;
       readDraft();

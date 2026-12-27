@@ -8,6 +8,7 @@ const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
   try {
    const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());
    await page.route('https://**/*',r=>r.abort());await page.goto('http://127.0.0.1:4182/index.html',{waitUntil:'networkidle'});
+   await page.waitForLoadState("load"); // app.js finishes startup repairs before fixtures are saved.
    const f=await page.evaluate(()=>{
     const S=RiceOS.state,v=S.addVariety('天のつぶ（表示確認）'),m=S.saveMachine({name:'田植え機',maker:'メーカー',model:'型式',category:'田植機'});
     const value={cropYear:2026,machineId:m,varietyId:v,name:'標準植え・今年の設定',intent:'苗の状態を見ながら、株間とかき取り量を比べるための設定。',memo:'昨年との違いを、作業時の設定と一緒に残す。',settings:{rowSpacing:'30cm',plantSpacing:'18cm',plantsPerHill:'3〜4本',plantsPerTsubo:'60株',seedlingBoxesPer10a:'18箱',seedlingScrapeAmount:'02',transplanterSetting:'植え付けの様子を確認しながら設定。',depthCm:2.8,speedKmh:0,fertilizerName:'00123',fertilizerRateKg10a:30}};

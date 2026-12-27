@@ -53,7 +53,7 @@ const server = http.createServer((req,res) => {
       page.on("dialog",dialog=>dialog.accept());
       await page.locator('.nav-item[data-screen="data"]:visible').click();
       await page.locator('.common-master-card[data-action="open-system-settings"]').click();
-      await page.locator('#systemSettingsPanel .data-settings-fold > summary').filter({hasText:"その他の操作"}).click();
+      await page.locator('#systemSettingsPanel .data-settings-fold > summary').filter({hasText:"通知・永続保存・アプリ更新"}).click();
       await page.locator('[data-action="force-update"]').click();
       await page.waitForFunction(expected=>window.RiceOS?.schema?.APP_VERSION===expected,version);
       await page.evaluate(()=>navigator.serviceWorker.ready);

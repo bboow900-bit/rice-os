@@ -7,6 +7,7 @@
   const state = RiceOS.state;
   const APP_VERSION_LABEL = `Ver2.0 / ${RiceOS.schema.APP_VERSION || ""}`;
   let sharingBackup = false;
+  let importSequence = 0;
   let backupMessage = "";
 
   function downloadBackup() {
@@ -29,6 +30,8 @@
     const host = U.$("dataBackupCenter");
     if (!host) return;
     const date = info.lastJsonExportAt ? String(info.lastJsonExportAt).slice(0, 10) : "";
+    U.$("dataExportDate").textContent = date ? "前回のJSON出力　" + date.replaceAll("-", "/") : "JSON出力は未実施";
+    U.$("dataExportMessage").textContent = backupMessage;
     const age = date ? U.daysBetween(date, U.today()) : null;
     const reminder = age === null ? "端末外へのバックアップを残しましょう" : Number.isFinite(age) && age >= 7 ? "前回のJSON出力から7日以上経過" : "JSONの保存先も確認しましょう";
     const summary = U.$("managementBackupSummary");
@@ -218,16 +221,41 @@
     el.innerHTML = `<b>ブラウザ保存</b><span>${status.supported ? (status.persisted ? "永続保存: 取得済み" : "永続保存: 未取得またはブラウザ判断") : "永続保存API: 非対応"}</span><small>使用 ${U.escapeHTML(usage)} / 上限 ${U.escapeHTML(quota)}${U.escapeHTML(capacity)}</small>${status.percent !== "" && status.percent >= 80 ? "<strong>容量が少なくなっています。JSON保存を行ってください。</strong>" : ""}`;
   }
 
+  function showImportMode() {
+    const mode = U.$("importMode").value;
+    const hint = U.$("dataModeHint");
+    hint.classList.toggle("data-caution", mode !== "inspect");
+    hint.textContent = mode === "replace" ? "現在の記録をすべて置き換えます。先にJSONで保存してください。"
+      : mode === "merge" ? "現在の記録を残し、同じIDのない記録を追加します。"
+      : "検査のみでは、現在の記録は変わりません。";
+    document.querySelector('[data-action="import-json"]').textContent =
+      mode === "replace" ? "完全置換の確認へ" : mode === "merge" ? "追加・統合の確認へ" : "内容を検査";
+  }
+
+  function resetImportMode() {
+    importSequence++;
+    U.$("importMode").value = "inspect";
+    U.$("dataFileName").textContent = U.$("importFile").files[0]?.name || "";
+    showImportMode();
+  }
+
   async function importJson() {
     const file = U.$("importFile").files && U.$("importFile").files[0];
     if (!file) {
       alert("JSONファイルを選んでください。");
       return;
     }
+    const mode = U.$("importMode").value;
+    if (!["inspect", "merge", "replace"].includes(mode)) return;
+    // A delayed file read must not prompt after navigation or a newer selection.
+    const sequence = ++importSequence;
+    const isCurrent = () => sequence === importSequence && canHandleBack()
+      && U.$("dataImportOptions").open && RiceOS.app.currentScreen() === "data"
+      && file === U.$("importFile").files[0] && mode === U.$("importMode").value;
     try {
       const text = await U.readFileText(file);
+      if (!isCurrent()) return;
       const inspection = storage.inspectJsonText(text, state.data());
-      const mode = U.$("importMode") && U.$("importMode").value || "inspect";
       importReport(inspection, "inspect");
       if (!inspection.ok || mode === "inspect") return;
       if (mode === "merge") {
@@ -245,7 +273,9 @@
         importReport(inspection, "replace");
       }
       U.$("importFile").value = "";
+      resetImportMode();
     } catch (error) {
+      if (!isCurrent()) return;
       alert(`読み込み失敗: ${error.message}`);
     }
   }
@@ -271,6 +301,28 @@
     const ok = confirm(`直前バックアップを復旧しますか？\nレシピ ${backup.varieties.length}件 / 圃場 ${backup.fields.length}件`);
     if (!ok) return;
     state.replace(backup, "直前バックアップを復旧しました");
+  }
+
+  function canHandleBack() {
+    return U.$("systemSettingsPanel").getAttribute("aria-hidden") === "false";
+  }
+
+  function resetNavigation() {
+    if (!canHandleBack()) return;
+    const panel = U.$("systemSettingsPanel");
+    panel.classList.add("hidden");
+    panel.setAttribute("aria-hidden", "true");
+    U.$("dataImportOptions").open = false;
+    U.$("dataRecoveryOptions").open = false;
+    resetImportMode();
+  }
+
+  function handleBack() {
+    if (!canHandleBack()) return false;
+    resetNavigation();
+    document.querySelector('[data-action="open-system-settings"]').focus();
+    RiceOS.app.syncBackButton();
+    return true;
   }
 
   function bind() {
@@ -300,23 +352,26 @@
         if (!systemSettingsPanel) return;
         systemSettingsPanel.classList.remove("hidden");
         systemSettingsPanel.setAttribute("aria-hidden", "false");
-        systemSettingsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+        systemSettingsPanel.querySelector(".system-settings-head").focus({ preventScroll: true });
+        RiceOS.app.syncBackButton();
+        window.scrollTo({ top: 0, behavior: "instant" });
       });
     });
-    U.$$('[data-action="close-system-settings"]').forEach((button) => {
-      button.addEventListener("click", () => {
-        if (!systemSettingsPanel) return;
-        systemSettingsPanel.classList.add("hidden");
-        systemSettingsPanel.setAttribute("aria-hidden", "true");
-      });
-    });
+    document.querySelector('[data-action="close-system-settings"]').addEventListener("click", handleBack);
     document.querySelector('[data-action="export-json"]').addEventListener("click", downloadBackup);
     const importOptions = U.$("dataImportOptions");
     const importTrigger = document.querySelector('[data-action="open-data-import"]');
-    importTrigger.addEventListener("click", () => {
-      importOptions.open = !importOptions.open;
+    resetImportMode();
+    U.$("importMode").addEventListener("change", () => {
+      importSequence++;
+      showImportMode();
+    });
+    U.$("importFile").addEventListener("change", () => {
+      resetImportMode();
+      U.$("dataImportReport").classList.add("hidden");
     });
     importOptions.addEventListener("toggle", () => {
+      if (!importOptions.open) resetImportMode();
       importTrigger.setAttribute("aria-expanded", String(importOptions.open));
     });
     document.querySelector('[data-action="export-csv"]').addEventListener("click", () => {
@@ -343,5 +398,5 @@
   }
 
   RiceOS.screens = RiceOS.screens || {};
-  RiceOS.screens.data = { render, bind };
+  RiceOS.screens.data = { render, bind, canHandleBack, handleBack, resetNavigation };
 })();

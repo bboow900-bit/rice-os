@@ -36,25 +36,10 @@ body:has(:is(#screen-tractor-settings,#screen-transplanter-settings).active) .ap
 :is(#screen-tractor-settings,#screen-transplanter-settings) .ts-toolbar label { font-size: 13px; line-height: 1.7; color: var(--tractor-muted); }
 :is(#screen-tractor-settings,#screen-transplanter-settings) .ts-toolbar label:first-child { grid-column: 1 / -1; }
 :is(#screen-tractor-settings,#screen-transplanter-settings) .ts-toolbar label:nth-child(2) { grid-column: 1 / -1; }
-:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-profile {
-  padding: 14px 12px;
-  border: 1px solid var(--tractor-rule);
-  border-left: 3px solid #b7c698;
-  border-radius: 8px;
-  background: #fffefb;
-  box-shadow: none;
-}
-:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-profile h3 { font: 700 19px/1.5 var(--tractor-serif); }
-:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-profile > p { font-size: 13px; color: var(--tractor-muted); }
-:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-preview { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 10px 0; }
-:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-preview > div { min-width: 0; padding: 6px 0; border-bottom: 1px solid var(--tractor-rule); }
-:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-preview dt { font-size: 12px; color: var(--tractor-muted); line-height: 1.6; overflow-wrap: anywhere; }
-:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-profile-preview dd { margin: 4px 0 0; }
-:is(#screen-tractor-settings,#screen-transplanter-settings) :is(.tractor-profile-preview,.tractor-reference-values) dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px; min-width: 0; overflow-wrap: anywhere; }
-:is(#screen-tractor-settings,#screen-transplanter-settings) :is(.tractor-profile-preview,.tractor-reference-values) strong { font: 700 25px/1.35 Georgia,"Yu Mincho",serif; color: #805e18; overflow-wrap: anywhere; }
-:is(#screen-tractor-settings,#screen-transplanter-settings) :is(.tractor-profile-preview,.tractor-reference-values) b { font-size: 16px; overflow-wrap: anywhere; }
-:is(#screen-tractor-settings,#screen-transplanter-settings) :is(.tractor-profile-preview,.tractor-reference-values) small { font-size: 12px; color: var(--tractor-muted); }
-:is(#screen-tractor-settings,#screen-transplanter-settings) .ts-profile > [data-ts-open] { width: 100%; margin-top: 10px; border: 1px solid var(--tractor-rule); background: #f0f4e9; color: var(--tractor-ink); }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-values dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px; min-width: 0; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-values strong { font: 700 25px/1.35 Georgia,"Yu Mincho",serif; color: #805e18; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-values b { font-size: 16px; overflow-wrap: anywhere; }
+:is(#screen-tractor-settings,#screen-transplanter-settings) .tractor-reference-values small { font-size: 12px; color: var(--tractor-muted); }
 :is(#screen-tractor-settings,#screen-transplanter-settings) .ts-actions { gap: 8px; }
 :is(#screen-tractor-settings,#screen-transplanter-settings) .ts-actions button { padding: 8px; }
 :is(#screen-tractor-settings,#screen-transplanter-settings) .profile-ledger-detail { min-width: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
@@ -90,12 +75,101 @@ body:has(:is(#screen-tractor-settings,#screen-transplanter-settings).active) .ap
 }
 #screen-transplanter-settings .screen-head::after { background-position: -165.6px -198px; }
 #screen-transplanter-settings .ts-toolbar > label:nth-child(n) { grid-column: 1 / -1; }
-#screen-transplanter-settings .ts-profile > [data-tps-open] { width: 100%; margin-top: 10px; border: 1px solid var(--tractor-rule); background: #f0f4e9; color: var(--tractor-ink); }
 #screen-transplanter-settings .ts-details > p { margin: 10px 0; font-size: 13px; line-height: 1.7; }
 #screen-transplanter-settings .tractor-profile-heading p + p { margin-top: 4px; }
 #screen-transplanter-settings .tractor-reference-values b.planting-setting-value { font: 700 23px/1.5 var(--tractor-serif); color: #805e18; }
-#screen-transplanter-settings .tractor-profile-preview b.planting-setting-value { font: 700 20px/1.5 var(--tractor-serif); color: #805e18; }
 @media (min-width:800px) {
   #screen-transplanter-settings .ts-toolbar { grid-template-columns: repeat(3,minmax(0,1fr)); }
   #screen-transplanter-settings .ts-toolbar > label:nth-child(n) { grid-column: auto; }
 }
+
+/* Shared machinery settings headers, controls and saved profiles. */
+:is(#screen-tractor-settings,#screen-transplanter-settings,#screen-seeder-settings).active {
+  background: #fffefb;
+  --machine-heading: 700 27px/1.6 "Yu Mincho","Noto Serif JP",serif;
+}
+.screen.active .screen-head.machine-heading > div { padding: 0; text-align: left; }
+:is(#screen-tractor-settings,#screen-transplanter-settings,#screen-seeder-settings).active[data-journal] .machine-heading:is(.screen-head,.ss-header) {
+  min-height: 108px;
+  margin: 0 0 18px;
+  padding: 0;
+  color: #2c563e;
+  font: 700 15px serif;
+  border-bottom: 1px solid #ceddcb;
+}
+:is(#screen-tractor-settings,#screen-transplanter-settings,#screen-seeder-settings).screen.active[data-journal] .machine-heading:is(.screen-head,.ss-header) :is(h1,h2) {
+  margin: 0;
+  color: #103f2c;
+  font: var(--machine-heading);
+}
+#screen-tractor-settings .machine-heading::after,
+#screen-transplanter-settings .machine-heading::after,
+#screen-seeder-settings .machine-heading .ss-header-art {
+  flex: 0 0 114px;
+  width: 114px;
+  height: 89px;
+  background-size: 559px 1118px;
+  background-position: -14px -346.5px;
+  mask-image: radial-gradient(ellipse,#000 56%,transparent 98%);
+}
+#screen-transplanter-settings .machine-heading::after { background-position: -290px -346.5px; }
+#screen-seeder-settings .machine-heading .ss-header-art { background-position: -14px -450px; }
+:is(#screen-tractor-settings,#screen-transplanter-settings,#screen-seeder-settings).active :is(.ts-toolbar,.ss-presets) button {
+  box-shadow: none;
+  background: #fff;
+  border: 1px solid #a7bda9;
+  color: #145230;
+  border-radius: 7px;
+  min-height: 47px;
+  font-size: 14px;
+  padding: 3px;
+}
+:is(#screen-tractor-settings,#screen-transplanter-settings).active .ts-toolbar button.primary { background: #12683e; color: white; border: 0; }
+:is(#screen-tractor-settings,#screen-transplanter-settings).active .ts-toolbar button:disabled { background: #edf1eb; color: #627466; opacity: 1; }
+:is(#screen-tractor-settings,#screen-transplanter-settings,#screen-seeder-settings).active :is(.ts-toolbar label,.ss-year-filter,.ss-method-label) { font: 700 14px/1.6 sans-serif; color: #345643; }
+.screen.active :is(.ts-toolbar,.ss-year-filter) select {
+  border-radius: 7px;
+  min-height: 47px;
+  background-color: #fff;
+  border: 1px solid #bcd0bc;
+}
+#screen-seeder-settings .ss-year-filter {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  margin: 16px 0;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #cbd8c5;
+}
+#screen-seeder-settings .ss-presets { margin-top: 6px; }
+.screen.active[data-journal] :is(#tsProfiles,#tpsProfiles,.ss-list) .machine-count {
+  font: 700 19px serif;
+  color: #133e2b;
+  margin: 20px 0 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.machine-count small { font: 500 14px sans-serif; }
+.screen.active :is(#tsProfiles,#tpsProfiles,.ss-list) .machine-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) fit-content(42%) auto;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  min-height: 76px;
+  border: 1px solid #ccddcb;
+  background: white;
+  padding: 12px;
+  border-radius: 9px;
+  box-shadow: none;
+  gap: 13px;
+  margin: 0 0 9px;
+  font: 13px/1.7 sans-serif;
+  color: #4f6957;
+}
+.machine-row span { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.machine-row span:nth-child(2) { text-align: right; }
+.screen.active button.machine-row :is(b,strong) { display: block; font: 700 17px/1.65 sans-serif; color: #153e29; }
+.screen.active button.machine-row strong { font-family: serif; }
+.machine-row span:last-child { font-size: 22px; }
