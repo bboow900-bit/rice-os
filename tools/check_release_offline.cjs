@@ -36,6 +36,7 @@ const server = http.createServer((req,res) => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(async name => (await caches.keys()).includes(name),previousPhase ? previousCacheName : cacheName);
     await page.reload({waitUntil:"networkidle"});
+    await page.waitForFunction(()=>!!window.RiceOS?.app && document.readyState==="complete");
     assert.equal(await page.evaluate(() => RiceOS.schema.APP_VERSION),previousPhase ? previousVersion : version);
     if(updateCheck) await page.evaluate(()=>{
       const S=RiceOS.state,date=RiceOS.utils.today(),field=S.fields()[0],variety=S.varieties()[0];
@@ -55,7 +56,10 @@ const server = http.createServer((req,res) => {
       await page.locator('.common-master-card[data-action="open-system-settings"]').click();
       await page.locator('#systemSettingsPanel .data-settings-fold > summary').filter({hasText:"通知・永続保存・アプリ更新"}).click();
       await page.locator('[data-action="force-update"]').click();
-      await page.waitForFunction(expected=>window.RiceOS?.schema?.APP_VERSION===expected,version);
+      // schema.js is parsed before state.js and app.js. A controlling worker
+      // can already be ready while the updated page is still loading.
+      await page.waitForFunction(expected=>window.RiceOS?.schema?.APP_VERSION===expected
+        && !!window.RiceOS?.app && !!window.RiceOS?.state && document.readyState==="complete",version);
       await page.evaluate(()=>navigator.serviceWorker.ready);
       assert.equal(await snapshot(),baseline,"Update must preserve the registered records");
       assert.equal(await page.evaluate(()=>localStorage.getItem(RiceOS.schema.BACKUP_KEY)),before,"Update button must first preserve the exact previous payload");
@@ -80,6 +84,7 @@ const server = http.createServer((req,res) => {
     for(const asset of ["/assets/css/harvest-input-watercolor.css","/assets/css/maintenance-input-watercolor.css","/assets/images/harvest-input/harvest-notebook.png","/assets/images/maintenance-input/maintenance-notebook.png"]) assert(cachePaths.includes(asset),asset);
     await context.setOffline(true);
     await page.reload({waitUntil:"networkidle"});
+    await page.waitForFunction(()=>!!window.RiceOS?.app && document.readyState==="complete");
     for(const screen of ["home","fields","calendar","annual","outlook","data"]) {
       await page.locator(`.nav-item[data-screen="${screen}"]:visible`).click();
       await page.locator(`#screen-${screen}.active`).waitFor();

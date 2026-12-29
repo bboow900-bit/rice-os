@@ -4120,6 +4120,7 @@
 
   function deleteMachine(machineId) {
     if (!machine(machineId)) return null;
+    if (machine(machineId).serviceKey) { lastError = new Error("整備データがあります。使用停止をご利用ください。"); return null; }
     if (Object.entries(data()).some(([key, value]) => key !== "machines" && hasMasterReference(value, "machineId", machineId))) { lastError = new Error("記録・設定で参照されている機械は削除できません。使用停止をご利用ください。"); return null; }
     return mutate(d => { d.machines = d.machines.filter(row => row.machineId !== machineId); }, "機械を削除しました");
   }
@@ -4154,6 +4155,9 @@
       else if (existing.meterBaseline !== undefined) {
         merged.meterBaseline = existing.meterBaseline;
         merged.meterOrigin = existing.meterOrigin;
+      }
+      if (manual && RiceOS.workMeter) {
+        merged.meterReading = merged.meterHours === "" ? null : RiceOS.workMeter.reading(Number(merged.meterHours), U.today(), d.fieldWorks, machineId);
       }
       const normalized = S.normalizeMachine({ ...merged, machineId, name, createdAt: existing && existing.createdAt || input.createdAt || U.now(), updatedAt: U.now() }, index >= 0 ? index : (d.machines || []).length);
       d.machines = d.machines || [];

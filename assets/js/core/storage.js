@@ -201,8 +201,18 @@
     }
   }
 
+  // Keep the synchronous storage API fail-closed. UI callers preload the
+  // immutable revisions before requesting a restore or a portable export.
+  function serviceData(machines) {
+    if (!(machines || []).some(m => m.serviceKey)) return {};
+    if (!RiceOS.serviceBooks) throw Error("整備台帳を読み込めないため処理を中断しました。");
+    return RiceOS.serviceBooks.exportData(machines);
+  }
+
   function replaceData(data) {
-    return saveData(S.normalize(data));
+    const normalized = S.normalize(data);
+    serviceData(normalized.machines);
+    return saveData(normalized);
   }
 
   function importJsonText(text) {
@@ -316,6 +326,12 @@
         ...(normalized.irrigations || []).map((row) => row.fieldId).filter((id) => id && !fieldIds.has(id))
       ];
       if (broken.length) warnings.push(`参照先のない圃場IDが${new Set(broken).size}件あります。`);
+    }
+    if (normalized && RiceOS.serviceBooks && !errors.length) {
+      try {
+        const count = RiceOS.serviceBooks.inspect({parsed,normalized});
+        if (count) warnings.push("整備台帳 " + count + "台分（写真・在庫を含む）");
+      } catch (error) { errors.push(error.message); }
     }
     const incoming = normalized ? countSummary(normalized) : {};
     const current = countSummary(currentData || loadData());
@@ -572,7 +588,10 @@
   function exportYearClosureBackup(backupId) {
     const row = readYearClosureBackups().find(item => item.backupId === backupId);
     if (!row) throw new Error("年度締め前のバックアップが見つかりません。");
-    U.download(`rice_karte_before_close_${row.year}_${String(row.capturedAt).replace(/[^0-9]/g, "")}.json`, row.raw, "application/json;charset=utf-8");
+    const snapshot = JSON.parse(row.raw);
+    const service = serviceData(snapshot.machines);
+    const payload = service.serviceBooks ? JSON.stringify({ ...snapshot, ...service }) : row.raw;
+    U.download(`rice_karte_before_close_${row.year}_${String(row.capturedAt).replace(/[^0-9]/g, "")}.json`, payload, "application/json;charset=utf-8");
     return { backupId: row.backupId, year: row.year };
   }
 
@@ -588,6 +607,7 @@
     const exportedAt = U.now();
     const payload = {
       ...normalized,
+      ...serviceData(normalized.machines),
       schemaVersion: S.SCHEMA_VERSION,
       appVersion: S.APP_VERSION,
       exportedAt,

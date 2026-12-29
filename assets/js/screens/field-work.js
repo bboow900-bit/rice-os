@@ -23,6 +23,7 @@
   let cropYearLegacyEdit = false;
   let cropYearDirty = false;
   let tractorDraft = null;
+  let workTractorId = "";
   let tractorTouched = false;
   let tractorHadSnapshot = false;
   let transplanterDraft = null;
@@ -186,11 +187,20 @@
     return transplanterTouched || transplanterHadSnapshot ? {transplanterProfileId:"",transplanterSettingsSnapshot:null} : {};
   }
 
+  function canUseTractor(name) {
+    return !!name && !/予定|計画|確認候補/.test(name) && !state.isTransplantingWorkName(name) && !SEED_PROCESSES[name];
+  }
+
   function loadTractorSettings(work) {
     if (typeof loadTransplanterSettings === "function") loadTransplanterSettings(work);
     tractorDraft = work && work.tractorSettingsSnapshot ? U.clone(work.tractorSettingsSnapshot) : null;
     tractorHadSnapshot = Boolean(tractorDraft || work && work.tractorProfileId);
     tractorTouched = false;
+    const machine = work?.machineId && state.machine(work.machineId);
+    const historical = work && U.$("editFieldWorkId").value === work.workId;
+    workTractorId = !tractorDraft && machine?.category === "トラクター"
+      && (historical || machine.status !== "使用停止") && canUseTractor(work.workName)
+      ? machine.machineId : "";
     renderTractorSettings();
   }
 
@@ -207,19 +217,49 @@
       if (basic) basic.after(host); else form.appendChild(host);
     }
     const type = targetScope() === "field" ? state.tractorWorkTypeForName(U.$("fwName").value) : "";
+    const optional = !type && targetScope()==="field" && canUseTractor(U.$("fwName").value);
+    if (!type && !optional && workTractorId) { workTractorId = ""; tractorTouched = true; }
     if (tractorDraft && tractorDraft.workType !== type) { tractorDraft = null; tractorTouched = true; }
     host.hidden = !type; host.classList.toggle("hidden",!type);
-    if (!type) { host.innerHTML = ""; return; }
+    const inline = U.$("fwMeterPicker");
+    if (inline) inline.remove();
+    if (!type) host.innerHTML = "";
+    if (!type && !optional) return;
     const profiles = state.tractorProfilesFor({workType:type}).filter(row => { const machine = state.machine(row.machineId); return machine && machine.category === "トラクター" && machine.status !== "使用停止"; });
     const options = profiles.filter(row => row.profileId !== tractorDraft?.profileId).map(row => `<option value="${U.attr(row.profileId)}">${U.escapeHTML(row.name)} / ${U.escapeHTML(state.machine(row.machineId)?.name || "")}</option>`);
     if (tractorDraft) options.unshift(`<option value="${U.attr(tractorDraft.profileId)}" selected>${U.escapeHTML(tractorDraft.profileName)} / ${U.escapeHTML(tractorDraft.machineName)}（実績用の保存値）</option>`);
-    host.innerHTML = `<h3>トラクターの実施設定</h3><label>設定（任意）<select id="fwTractorProfile"><option value=""${tractorDraft ? "" : " selected"}>設定を使わない</option>${options.join("")}</select></label>${tractorDraft ? `<p>${U.escapeHTML([tractorDraft.machineMaker,tractorDraft.machineName,tractorDraft.machineModel].filter(Boolean).join(" / "))}</p>${module.settingsFields(type,tractorDraft.settings,"fwTractor")}<label>実施時の条件<input id="fwTractorConditions" value="${U.attr(tractorDraft.conditions || "")}"></label><label>設定メモ<textarea id="fwTractorMemo">${U.escapeHTML(tractorDraft.memo || "")}</textarea></label>` : ""}<p id="fwTractorError" class="ts-error" role="alert"></p>`;
+    const selectedId = tractorDraft?.machineId || workTractorId;
+    const machines = state.machines({ includeRetired: true }).filter(machine =>
+      machine.category === "トラクター" && (machine.status !== "使用停止" || machine.machineId === selectedId));
+    const picker = machines.length ? `<label>使用トラクター（任意）
+      <select id="fwWorkMachineId"${tractorDraft ? " disabled" : ""}>
+        <option value="">連携しない</option>
+        ${machines.map(machine => `<option value="${U.attr(machine.machineId)}"${machine.machineId === selectedId ? " selected" : ""}>${U.escapeHTML([machine.name, machine.model, machine.status === "使用停止" ? "使用停止" : ""].filter(Boolean).join(" / "))}</option>`).join("")}
+      </select>
+      <small>実測アワー登録後の作業時間を加算します。設定を選ぶと機械も連動します。</small>
+    </label>` : "";
+    if (optional) {
+      // Keep the simple work form compact. Other jobs can link a tractor alongside the machine memo.
+      const link = picker.replace("設定を選ぶと機械も連動します。","");
+      if (selectedId && workInputMode === "simple") {
+        host.hidden = false;
+        host.classList.remove("hidden");
+        host.innerHTML = link;
+      } else if (link) {
+        U.$("fwWorkDetails").querySelector(".form-grid").insertAdjacentHTML("beforeend",
+          '<div class="wide" id="fwMeterPicker">'+link+'</div>');
+      }
+      return;
+    }
+    host.innerHTML = `<h3>トラクターの実施設定</h3>${picker}<label>設定（任意）<select id="fwTractorProfile"><option value=""${tractorDraft ? "" : " selected"}>設定を使わない</option>${options.join("")}</select></label>${tractorDraft ? `<p>${U.escapeHTML([tractorDraft.machineMaker,tractorDraft.machineName,tractorDraft.machineModel].filter(Boolean).join(" / "))}</p>${module.settingsFields(type,tractorDraft.settings,"fwTractor")}<label>実施時の条件<input id="fwTractorConditions" value="${U.attr(tractorDraft.conditions || "")}"></label><label>設定メモ<textarea id="fwTractorMemo">${U.escapeHTML(tractorDraft.memo || "")}</textarea></label>` : ""}<p id="fwTractorError" class="ts-error" role="alert"></p>`;
   }
 
   function tractorWorkPayload() {
     const type = targetScope() === "field" && state.tractorWorkTypeForName ? state.tractorWorkTypeForName(U.$("fwName").value) : "";
     if (tractorDraft && tractorDraft.workType === type) return {machineId:tractorDraft.machineId,tractorProfileId:tractorDraft.profileId,tractorSettingsSnapshot:U.clone(tractorDraft)};
-    return tractorTouched || tractorHadSnapshot ? {machineId:"",tractorProfileId:"",tractorSettingsSnapshot:null} : {};
+    const cleared = tractorTouched || tractorHadSnapshot ? {machineId:"",tractorProfileId:"",tractorSettingsSnapshot:null} : {};
+    if (workTractorId && targetScope()==="field" && canUseTractor(U.$("fwName").value)) return {...cleared, machineId: workTractorId};
+    return cleared;
   }
 
   function setCropYear(record, newRecord = false) {
@@ -1046,6 +1086,7 @@
     const form = U.$("fieldWorkForm");
     if (!form) return;
     form.dataset.workMode = workInputMode;
+    if (workTractorId && !state.tractorWorkTypeForName(U.$("fwName").value)) renderTractorSettings();
     syncDitchMachines();
     renderHarvestQuick(targetScope() === "field" && isHarvestWork(U.$("fwName").value));
     const sections = form.querySelectorAll("details.form-section:not(#fwHarvestReview)");
@@ -1261,10 +1302,15 @@
       tractorTouched = true;
     });
     U.$("fieldWorkForm").addEventListener("change",event => {
+      if (event.target.id === "fwWorkMachineId" && !tractorDraft) {
+        workTractorId = event.target.value;
+        tractorTouched = true;
+      }
       if (event.target.id === "fwTractorProfile") {
         const id = event.target.value;
         const snapshot = id ? state.buildTractorSettingsSnapshot(id) : null;
         if (id && !snapshot) { renderTractorSettings(); U.$("fwTractorError").textContent = "設定を読み込めませんでした。入力は保持しています。"; return; }
+        workTractorId = "";
         tractorDraft = snapshot; tractorTouched = true; renderTractorSettings();
       }
       if (event.target.id === "fwName" || event.target.id === "fwTargetScope") renderTractorSettings();

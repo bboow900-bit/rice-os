@@ -5,6 +5,7 @@
   const U = RiceOS.utils;
   const state = RiceOS.state;
   const C = RiceOS.schema;
+  const center = RiceOS.serviceCenter;
   let view = { mode: "list", machineId: "", maintenanceId: "", item: "", originScreen: "" };
   let formBaseline = "";
   function formState() {
@@ -12,6 +13,7 @@
     return form ? JSON.stringify([...new FormData(form).entries()]) : "";
   }
   function canLeave() {
+    if (root()?.querySelector("#gm")) return center.canLeave();
     return !formState() || formState() === formBaseline || confirm("入力中の変更を取り消して戻りますか？");
   }
 
@@ -43,39 +45,15 @@
 
   function renderList() {
     const rows = state.machines({ includeRetired: true });
-    const categories = [...new Set(rows.map(row => row.category || "その他"))];
-    root().innerHTML = `
-      <div class="screen-head machine-head machine-notebook-head">${view.originScreen ? '<button type="button" class="secondary icon-button" data-machine-exit aria-label="管理へ戻る">‹</button>' : ""}<div><h2>機械メンテナンス</h2></div></div>
-      <div class="machine-list-actions"><button type="button" class="primary" data-machine-add>＋ 機械追加</button></div>
-      <section class="machine-list" aria-label="登録済み機械">
-        ${rows.length ? categories.map(category => `<section class="ui-record-group"><header class="ui-group-heading"><h3>${escape(category)}</h3><small>${rows.filter(row => (row.category || "その他") === category).length}台</small></header>${rows.filter(row => (row.category || "その他") === category).map((row) => {
-          const last = recent(row);
-          return `<button type="button" class="machine-card ${row.status === "使用停止" ? "retired" : ""}" data-machine-open="${escape(row.machineId)}">
-            <span class="machine-card-icon" aria-hidden="true">${machineIcon(row.category)}</span>
-            <span class="machine-card-main"><b>${escape(title(row))}</b><small>${escape([row.category, row.model].filter(Boolean).join(" / ") || "型式未登録")}</small><em>${last ? `最終整備 ${escape(fd(last.date))} / ${escape(last.item)}` : "整備記録はまだありません"}</em></span>
-            <span class="machine-card-side"><strong>${row.meterHours ? `${escape(row.meterHours)}h` : ""}</strong><i>${row.status === "使用停止" ? "使用停止" : "›"}</i></span>
-          </button>`;
-        }).join("")}</section>`).join("") : `<div class="empty machine-empty"><b>登録済みの機械はありません</b><button type="button" class="primary" data-machine-add>機械を登録</button></div>`}
-      </section>`;
-  }
-
-  function machineIcon(category) {
-    const source = ({
-      "コンバイン": "assets/images/menu-icons/harvest.png",
-      "トラクター": "assets/images/light-icons/tractor-puddling.png",
-      "田植機": "assets/images/light-icons/transplanter-light.png",
-      "草刈機": "assets/images/light-icons/mowing-worker.png",
-      "スパイダーモア": "assets/images/light-icons/mowing-worker.png",
-      "乾燥機": "assets/images/light-icons/rice-sack.png",
-      "籾摺機": "assets/images/light-icons/rice-sack.png"
-    })[category] || "assets/images/light-icons/karte-notebook.png";
-    return `<img src="${source}" alt="">`;
+    root().innerHTML = center.list(rows);
   }
 
   function renderDetail() {
     const row = machine(view.machineId);
     if (!row) { view = { mode: "list", machineId: "", maintenanceId: "" }; renderList(); return; }
+    if (center.enabled(row)) return center.render(row);
     const records = state.maintenanceRecordsFor(row.machineId);
+    const meter = RiceOS.workMeter.estimate(row,state.data().fieldWorks,row.meterReading);
     const items = Array.from(new Set([...(TEMPLATE_ITEMS[row.category] || TEMPLATE_ITEMS["その他"]), ...(row.customItems || [])]));
     const primaryItems = PRIMARY_ITEMS[row.category] || items.slice(0, 4);
     const otherItems = items.filter(item => !primaryItems.includes(item));
@@ -83,7 +61,7 @@
     root().innerHTML = `
       <div class="screen-head machine-head machine-notebook-head"><button type="button" class="secondary icon-button" data-machine-back aria-label="機械一覧へ戻る">‹</button><div><h2>${escape(title(row))}</h2><small>${escape([row.category, row.model].filter(Boolean).join(" / ") || "型式未登録")}</small></div></div>
       <div class="machine-detail-actions"><button type="button" class="secondary" data-machine-edit="${escape(row.machineId)}">機械を編集</button></div>
-      <section class="machine-status machine-notebook-section"><h3>機械の状態</h3><div class="machine-summary-card"><div class="machine-meter-main"><span>現在アワー</span><b>${row.meterHours ? `${escape(row.meterHours)}<small>h</small>` : "未記録"}</b></div><div class="machine-status-value"><span>状態</span><b>${escape(row.status || "使用中")}</b></div><div class="machine-record-count"><span>整備記録</span><b>${records.length}件</b></div></div></section>
+      <section class="machine-status machine-notebook-section"><h3>機械の状態</h3><div class="machine-summary-card"><div class="machine-meter-main"><span>現在アワー</span><b>${meter.minutes ? "推定 "+Number(meter.hours.toFixed(2))+"h" : row.meterHours ? `${escape(row.meterHours)}<small>h</small>` : "未記録"}</b></div><div class="machine-status-value"><span>状態</span><b>${escape(row.status || "使用中")}</b></div><div class="machine-record-count"><span>整備記録</span><b>${records.length}件</b></div></div></section>
       ${row.status !== "使用停止" ? `<section class="machine-items machine-notebook-section"><h3>整備を記録</h3><div class="machine-item-chips machine-primary-items">${primaryItems.map(itemButton).join("")}</div><details class="machine-other-items machine-notebook-fold"><summary>その他の整備項目</summary><div class="machine-item-chips">${otherItems.map(itemButton).join("")}</div><button type="button" class="secondary machine-add-custom" data-maintenance-add="">＋ 別の整備を記録</button></details></section>` : ""}
       <section class="machine-history machine-notebook-section"><div class="section-title compact"><div><h3>整備履歴</h3><span>${records.length}件</span></div></div>${records.length ? records.map((record) => `<button type="button" class="machine-history-row" data-maintenance-open="${escape(record.maintenanceId)}"><time>${escape(shortDate(record.date))}</time><span><b>${escape(record.item)}</b><small>${escape([record.kind, record.parts, record.meterHours ? `${record.meterHours}h` : "", record.cost !== "" && record.cost != null ? `${record.cost}円` : ""].filter(Boolean).join(" / ") || "内容未記入")}</small></span><i>›</i></button>`).join("") : '<p class="empty">整備記録はありません。</p>'}</section>
       <details class="machine-management-info machine-management-fold machine-notebook-fold"><summary>機械のメモ・管理情報</summary><dl><div><dt>購入年・日</dt><dd>${escape(row.purchasedAt) || "未登録"}</dd></div><div><dt>この機械だけの整備項目</dt><dd>${(row.customItems || []).map(escape).join(" / ") || "未登録"}</dd></div></dl>${row.memo ? `<p class="machine-memo">${escape(row.memo)}</p>` : ""}</details>
@@ -96,7 +74,7 @@
     root().innerHTML = `
       <div class="screen-head machine-head machine-notebook-head"><button type="button" class="secondary icon-button" data-machine-back aria-label="戻る">‹</button><div><h2>${row ? "機械を編集" : "機械を登録"}</h2></div></div>
       <form id="machineForm" class="form-card machine-form">
-        <section class="form-section machine-notebook-section"><h3>基本情報</h3><div class="form-grid dense inline-grid"><label>機械名<input name="name" required value="${escape(row && row.name)}" placeholder="例: SR75"></label><label>種類<select name="category">${categories.map((category) => `<option value="${escape(category)}" ${row && row.category === category ? "selected" : ""}>${escape(category)}</option>`).join("")}</select></label><label>メーカー<input name="maker" value="${escape(row && row.maker)}" placeholder="例: クボタ"></label><label>型式<input name="model" value="${escape(row && row.model)}" placeholder="例: SR75"></label><label>現在アワー<input name="meterHours" inputmode="decimal" value="${escape(row && row.meterHours)}" placeholder="例: 812"></label></div></section>
+        <section class="form-section machine-notebook-section"><h3>基本情報</h3><div class="form-grid dense inline-grid"><label>機械名<input name="name" required value="${escape(row && row.name)}" placeholder="例: SR75"></label><label>種類<select name="category">${categories.map((category) => `<option value="${escape(category)}" ${row && row.category === category ? "selected" : ""}>${escape(category)}</option>`).join("")}</select></label><label>メーカー<input name="maker" value="${escape(row && row.maker)}" placeholder="例: クボタ"></label><label>型式<input name="model" value="${escape(row && row.model)}" placeholder="例: SR75"></label><label>${row?.serviceKey?"実測値（ホームで更新）":"現在アワー"}<input name="meterHours" ${row?.serviceKey?"readonly":""} inputmode="decimal" value="${escape(row && row.meterHours)}" placeholder="例: 812"></label></div></section>
         <details class="form-section machine-notebook-fold"><summary>管理情報</summary><label>購入年・日<input name="purchasedAt" value="${escape(row && row.purchasedAt)}" placeholder="例: 2020"></label><label>この機械だけの整備項目<textarea name="customItems" placeholder="例: 排出オーガ&#10;1行に1項目">${escape(row && (row.customItems || []).join("\n"))}</textarea></label></details>
         <details class="form-section machine-notebook-fold machine-memo-fold"${row && row.memo ? " open" : ""}><summary>メモ</summary><label>メモ<textarea name="memo">${escape(row && row.memo)}</textarea></label></details>
         <div class="form-actions machine-form-actions"><button type="submit" class="primary">${row ? "変更を保存" : "機械を保存"}</button><button type="button" class="secondary" data-machine-back>取り消す</button></div></form>`;
@@ -126,9 +104,10 @@
     formBaseline = formState();
   }
 
-  function open(machineId) { view = { ...view, mode: "detail", machineId, maintenanceId: "", item: "" }; render(); RiceOS.app && RiceOS.app.syncBackButton(); }
-  function enter(originScreen) { view = { mode: "list", machineId: "", maintenanceId: "", item: "", originScreen: originScreen || "" }; render(); RiceOS.app && RiceOS.app.syncBackButton(); }
+  function open(machineId) { center.reset(); view = { ...view, mode: "detail", machineId, maintenanceId: "", item: "" }; render(); RiceOS.app && RiceOS.app.syncBackButton(); }
+  function enter(originScreen) { center.reset(); view = { mode: "list", machineId: "", maintenanceId: "", item: "", originScreen: originScreen || "" }; render(); RiceOS.app && RiceOS.app.syncBackButton(); }
   function resetNavigation(clearOrigin) {
+    center.reset();
     view = {
       ...view,
       mode: "list",
@@ -141,6 +120,7 @@
   function canHandleBack() { return view.mode !== "list" || Boolean(view.originScreen); }
   function handleBack() {
     if (!canLeave()) return true;
+    if (view.mode === "detail" && root().querySelector("#gm") && center.back()) return true;
     if (view.mode === "maintenance-form" || view.mode === "machine-form" && view.machineId) {
       view.mode = "detail"; view.maintenanceId = ""; view.item = "";
     } else if (view.mode !== "list") {
@@ -152,11 +132,25 @@
   }
 
   function bind() {
+    center.bind();
     document.addEventListener("click", (event) => {
       const add = event.target.closest("[data-machine-add]");
-      if (add) { view = { ...view, mode: "machine-form", machineId: "", maintenanceId: "", item: "" }; render(); RiceOS.app && RiceOS.app.syncBackButton(); return; }
+      if (add) {
+        view = { ...view, mode: "machine-form", machineId: "", maintenanceId: "", item: "" };
+        render();
+        if (add.hasAttribute("data-gm-preset")) {
+          const fields = U.$("machineForm").elements;
+          fields.name.value = "クボタ GM64";
+          fields.category.value = "トラクター";
+          fields.maker.value = "クボタ";
+          fields.model.value = "GM64";
+          formBaseline = formState();
+        }
+        RiceOS.app.syncBackButton();
+        return;
+      }
       const openButton = event.target.closest("[data-machine-open]");
-      if (openButton) { open(openButton.dataset.machineOpen); return; }
+      if (openButton) { open(openButton.dataset.machineOpen); window.scrollTo(0,0); return; }
       const edit = event.target.closest("[data-machine-edit]");
       if (edit) { view.mode = "machine-form"; view.machineId = edit.dataset.machineEdit; render(); return; }
       const detailBack = event.target.closest("[data-machine-detail-back]");

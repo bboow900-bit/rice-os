@@ -5,7 +5,7 @@
   const U = RiceOS.utils;
 
   const SCHEMA_VERSION = 17;
-  const APP_VERSION = "20261227_ver365";
+  const APP_VERSION = "20261227_ver366";
   const STORE_KEY = "rice_os_v8_stable";
   const BACKUP_KEY = "rice_os_v8_stable_backup";
   const RELEASE_BACKUPS_KEY = "rice_os_v8_stable_release_backups";
@@ -1415,6 +1415,10 @@
       maker: String(row.maker || row.manufacturer || ""),
       model: String(row.model || row.modelNumber || ""),
       meterHours: String(row.meterHours ?? row.hourMeter ?? ""),
+      ...(typeof row.serviceKey === "string" && row.serviceKey ? {serviceKey:row.serviceKey} : {}),
+      ...(row.meterReading && Array.isArray(row.meterReading.workIds) ? {meterReading:{
+        date:String(row.meterReading.date), hours:row.meterReading.hours, workIds:row.meterReading.workIds.map(String)
+      }} : {}),
       ...(row.meterBaseline !== undefined ? { meterBaseline: String(row.meterBaseline ?? "") } : {}),
       ...(["manual", "maintenance"].includes(row.meterOrigin) ? { meterOrigin: row.meterOrigin } : {}),
       purchasedAt: String(row.purchasedAt || ""),

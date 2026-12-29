@@ -3951,7 +3951,7 @@ function renderNextSeasonIdeas() {
       if (event.target.matches("[data-annual-carryover]")) carryoverOpen = event.target.open;
       if (event.target.matches("[data-annual-work-list]")) workArchiveOpen = event.target.open;
     }, true);
-    U.$("annualTimeline").addEventListener("click", (event) => {
+    U.$("annualTimeline").addEventListener("click", async (event) => {
       const reflectionEntry = event.target.closest("[data-annual-reflection-open]");
       if (reflectionEntry) {
         reflectionFromClosure = Boolean(closureDraft);
@@ -4016,7 +4016,12 @@ function renderNextSeasonIdeas() {
       }
       const backupExport = event.target.closest("[data-year-backup-export]");
       if (backupExport) {
-        try { RiceOS.storage.exportYearClosureBackup(backupExport.dataset.yearBackupExport); } catch (error) { U.toast(error.message); }
+        try {
+          const id = backupExport.dataset.yearBackupExport;
+          const snapshot = RiceOS.storage.yearClosureBackupData(id);
+          if (snapshot.machines?.some(m => m.serviceKey)) await RiceOS.serviceBooks.prepare(snapshot.machines);
+          RiceOS.storage.exportYearClosureBackup(id);
+        } catch (error) { U.toast(error.message); }
         return;
       }
       const backupRestore = event.target.closest("[data-year-backup-restore]");
@@ -4024,6 +4029,11 @@ function renderNextSeasonIdeas() {
         if (!confirm("全年度のデータを、この締め前の保存時点へ戻します。現在の全データも先に自動バックアップします。復元しますか？")) return;
         try {
           const savedData = RiceOS.storage.yearClosureBackupData(backupRestore.dataset.yearBackupRestore);
+          const current = state.data();
+          if (savedData.machines?.some(m => m.serviceKey)) {
+            await RiceOS.serviceBooks.prepare(savedData.machines);
+            if (state.data() !== current || !backupRestore.isConnected || RiceOS.app.currentScreen() !== "annual") return;
+          }
           RiceOS.storage.createYearClosureBackup(Number(backupRestore.dataset.yearBackupYear));
           if (state.replace(savedData, "年度締め前のデータへ復元しました")) { closureDraft = null; closureOpen = true; render(); }
         } catch (error) { U.toast(error.message); }

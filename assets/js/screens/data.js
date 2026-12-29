@@ -258,16 +258,26 @@
       const inspection = storage.inspectJsonText(text, state.data());
       importReport(inspection, "inspect");
       if (!inspection.ok || mode === "inspect") return;
+      const current = state.data();
       if (mode === "merge") {
         const ok = confirm("現在のデータを残し、同じIDではない記録だけを追加しますか？\n実行前の状態は自動退避されます。");
         if (!ok) return;
-        const merged = storage.mergeData(state.data(), inspection.normalized);
+        const attach = await RiceOS.serviceBooks.stageImport(inspection, true);
+        if (!isCurrent()) return;
+        if (state.data() !== current) throw Error("記録が変更されました。もう一度検査してください。");
+        const merged = storage.mergeData(current, inspection.normalized);
+        for (const machine of merged.data.machines) {
+          if (!machine.serviceKey && attach.has(machine.machineId)) machine.serviceKey = attach.get(machine.machineId);
+        }
         const saved = state.replace(merged.data, "JSONから新しい記録を追加しました");
         if (!saved) return;
         importReport(inspection, "merge", merged);
       } else {
         const ok = confirm("現在のデータを完全に置き換えますか？\n現在の状態は実行直前に自動退避されます。");
         if (!ok) return;
+        await RiceOS.serviceBooks.stageImport(inspection, false);
+        if (!isCurrent()) return;
+        if (state.data() !== current) throw Error("記録が変更されました。もう一度検査してください。");
         const saved = state.replace({ ...inspection.normalized, importedFrom: "json-replace" }, "JSONで完全置換しました");
         if (!saved) return;
         importReport(inspection, "replace");
@@ -286,21 +296,29 @@
       alert("取り込める旧版データが見つかりませんでした。");
       return;
     }
+    if (state.data().machines.some(m => m.serviceKey)) return alert("整備台帳保護のため、旧版はJSONの追加・統合で取り込んでください。");
     const normalized = RiceOS.schema.normalize({ ...legacy.data, importedFrom: legacy.key });
     const ok = confirm(`旧版データ「${legacy.key}」を取り込みますか？\nレシピ ${normalized.varieties.length}件 / 圃場 ${normalized.fields.length}件`);
     if (!ok) return;
     state.replace(normalized, "旧版データを取り込みました");
   }
 
-  function restoreBackup() {
+  async function restoreBackup(undo = false) {
     const backup = storage.backupData();
     if (!backup) {
       alert("直前バックアップがありません。");
       return;
     }
-    const ok = confirm(`直前バックアップを復旧しますか？\nレシピ ${backup.varieties.length}件 / 圃場 ${backup.fields.length}件`);
+    const ok = confirm(undo ? "直前バックアップへ戻しますか？" : `直前バックアップを復旧しますか？\nレシピ ${backup.varieties.length}件 / 圃場 ${backup.fields.length}件`);
     if (!ok) return;
-    state.replace(backup, "直前バックアップを復旧しました");
+    const current = state.data();
+    if (backup.machines.some(m => m.serviceKey)) {
+      try { await RiceOS.serviceBooks.prepare(backup.machines); }
+      catch (error) { alert(error.message); return; }
+      if (state.data() !== current || !canHandleBack() || RiceOS.app.currentScreen() !== "data") return;
+    }
+    if (undo) state.undoLastSave();
+    else state.replace(backup, "直前バックアップを復旧しました");
   }
 
   function canHandleBack() {
@@ -379,12 +397,8 @@
     });
     document.querySelector('[data-action="import-json"]').addEventListener("click", importJson);
     document.querySelector('[data-action="import-legacy"]').addEventListener("click", importLegacy);
-    document.querySelector('[data-action="restore-backup"]').addEventListener("click", restoreBackup);
-    document.querySelector('[data-action="undo-last-save"]').addEventListener("click", () => {
-      if (!confirm("直前バックアップへ戻しますか？")) return;
-      const restored = state.undoLastSave();
-      if (!restored) alert("直前バックアップがありません。");
-    });
+    document.querySelector('[data-action="restore-backup"]').addEventListener("click", () => restoreBackup());
+    document.querySelector('[data-action="undo-last-save"]').addEventListener("click", () => restoreBackup(true));
     document.querySelector('[data-action="request-persistent-storage"]').addEventListener("click", async () => {
       const status = await storage.requestPersistentStorage();
       state.mutate((d) => {

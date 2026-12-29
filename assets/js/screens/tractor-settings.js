@@ -49,6 +49,7 @@
     const machineOptions = machines.map(row => `<option value="${U.attr(row.machineId)}"${machineId === row.machineId ? " selected" : ""}>${esc(title(row))}${row.status === "使用停止" ? "（使用停止）" : ""}</option>`);
     if (machineId && !machines.some(row => row.machineId === machineId)) machineOptions.push(`<option selected value="${U.attr(machineId)}">保存済みの機械（削除済み）</option>`);
     root.innerHTML = `<div class="screen-head machine-heading"><div><span>農業機械</span><h2>トラクター設定</h2></div></div><div class="ts-toolbar"><label>トラクター<select id="tsMachine">${machineOptions.join("") || '<option value="">未登録</option>'}</select></label><label>作業種別<select id="tsWorkType">${S.TRACTOR_WORK_TYPES.map(row => `<option value="${row.value}"${row.value === workType ? " selected" : ""}>${esc(row.label)}</option>`).join("")}</select></label><button type="button" class="secondary" data-ts-add-machine>トラクターを登録</button><button type="button" class="primary" data-ts-new${state.machine(machineId)?.category === "トラクター" && state.machine(machineId)?.status !== "使用停止" ? "" : " disabled"}>＋ 設定を追加</button></div>
+      ${!draft && !addMachineOpen && state.machine(machineId) ? '<button type="button" class="secondary" data-ts-service>このトラクターの機械メンテ ›</button>' : ""}
       ${addMachineOpen ? `<form id="tsMachineForm" class="ts-form"><h3>機械台帳に登録</h3><div class="ts-fields"><label>機械名<input name="name" required value="${U.attr(machineDraft.name)}"></label><label>メーカー<input name="maker" value="${U.attr(machineDraft.maker)}"></label><label>型式<input name="model" value="${U.attr(machineDraft.model)}"></label></div><div class="ts-actions"><button type="button" class="secondary" data-ts-machine-cancel>取消</button><button type="submit" class="primary">登録</button></div></form>` : ""}
       <p id="tsError" class="ts-error" role="alert">${esc(error)}</p>
       ${draft ? `<form id="tractorProfileForm" class="ts-form" data-profile-id="${U.attr(draft.profileId || "")}"><h3>${draft.profileId ? "設定を編集" : "設定を登録"}</h3><p>${esc(title(state.machine(draft.machineId)))} / ${esc(S.TRACTOR_WORK_TYPES.find(row => row.value === draft.workType)?.label || draft.workType)}</p><label>設定名<input name="name" value="${U.attr(draft.name)}" required></label>${settingsFields(draft.workType,draft.settings,"ts")}<label>条件・使い分け<input name="conditions" value="${U.attr(draft.conditions || "")}"></label><label>メモ<textarea name="memo">${esc(draft.memo)}</textarea></label><div class="ts-actions"><button type="button" class="secondary" data-ts-cancel>編集を取消</button><button type="submit" class="primary">設定を保存</button></div></form>` : ""}
@@ -103,6 +104,12 @@
     });
     root.addEventListener("click",event => {
       const button = event.target.closest("button"); if (!button) return;
+      if (button.hasAttribute("data-ts-service")) {
+        RiceOS.app.openInput("machines","tractor-settings",{nested:true});
+        RiceOS.screens.machines.enter("tractor-settings");
+        RiceOS.screens.machines.open(machineId);
+        return;
+      }
       if (button.hasAttribute("data-ts-open")) {detailId=button.dataset.tsOpen;render();return;}
       if (button.hasAttribute("data-ts-list")) {detailId="";render();return;}
       if (button.hasAttribute("data-ts-add-machine")) { readDraft(); addMachineOpen = true; render(); }

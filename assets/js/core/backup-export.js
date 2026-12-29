@@ -22,6 +22,7 @@
     const exportId = U.id("export", U.today());
     const payload = {
       ...normalized,
+      ...(window.RiceOS.serviceBooks?.exportData(normalized.machines) || {}),
       schemaVersion: S.SCHEMA_VERSION,
       appVersion: S.APP_VERSION,
       exportedAt,

@@ -1,5 +1,5 @@
-const CACHE_NAME = "rice-karte-20261227-365";
-const APP_VERSION = "20261227_ver365";
+const CACHE_NAME = "rice-karte-20261227-366";
+const APP_VERSION = "20261227_ver366";
 const CACHE_PREFIX = "rice-karte-";
 const RETAINED_APP_CACHES = 2;
 
@@ -112,6 +112,7 @@ const APP_SHELL = [
   `./assets/css/water-input-watercolor.css?v=${APP_VERSION}`,
   `./assets/css/calendar-input-watercolor.css?v=${APP_VERSION}`,
   `./assets/css/harvest-input-watercolor.css?v=${APP_VERSION}`,
+  `./assets/css/service-center.css?v=${APP_VERSION}`,
   `./assets/css/maintenance-input-watercolor.css?v=${APP_VERSION}`,
   "./assets/images/harvest-input/harvest-notebook.png",
   "./assets/images/maintenance-input/maintenance-notebook.png",
@@ -214,6 +215,8 @@ const APP_SHELL = [
   `./assets/js/core/utils.js?v=${APP_VERSION}`,
   `./assets/js/core/schema.js?v=${APP_VERSION}`,
   `./assets/js/core/storage.js?v=${APP_VERSION}`,
+  `./assets/js/core/work-meter.js?v=${APP_VERSION}`,
+  `./assets/js/core/service-plan.js?v=${APP_VERSION}`,
   `./assets/js/core/state.js?v=${APP_VERSION}`,
   `./assets/js/core/herbicide.js?v=${APP_VERSION}`,
   `./assets/js/core/agro.js?v=${APP_VERSION}`,
@@ -244,6 +247,9 @@ const APP_SHELL = [
   `./assets/js/screens/harvest-performance.js?v=${APP_VERSION}`,
   `./assets/js/screens/notices.js?v=${APP_VERSION}`,
   `./assets/js/screens/outlook.js?v=${APP_VERSION}`,
+  `./assets/js/core/service-books.js?v=${APP_VERSION}`,
+  `./assets/js/screens/service-costs.js?v=${APP_VERSION}`,
+  `./assets/js/screens/service-center.js?v=${APP_VERSION}`,
   `./assets/js/screens/machines.js?v=${APP_VERSION}`,
   `./assets/js/screens/tractor-settings.js?v=${APP_VERSION}`,
   `./assets/js/screens/transplanter-settings.js?v=${APP_VERSION}`,
