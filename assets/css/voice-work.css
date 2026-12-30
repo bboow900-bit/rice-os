@@ -68,3 +68,49 @@ body button.voice-launch::before, #voice-work .vw-mic::before {
   #voice-work :is(label,summary,.vw-total) {padding-inline:7px;column-gap:2px}
 }
 body .voice-privacy {display:block;margin:5px 0 8px;font:500 13px/1.5 system-ui,sans-serif;color:#476050}
+
+/* Keep the assistant in the masthead without covering a form or the bottom tabs. */
+@media screen {
+  html:has(#voiceWorkOpen) { scroll-padding-top:66px; }
+  /* overflow:hidden would make body the scroll container for sticky headers. */
+  body:has(#voiceWorkOpen) { overflow-x:clip; }
+  body > .app-header:has(#voiceWorkOpen) {
+    display:flex !important; align-items:center; gap:8px;
+  }
+  /* Screens with their own fixed header retain their offsets and z-index. */
+  html:has(#voiceWorkOpen) body:not(:has(#screen-data.active > #systemSettingsPanel:not(.hidden))) > header.app-header {
+    position:sticky; top:0;
+  }
+  body > .app-header:has(#voiceWorkOpen) > div:first-child {
+    display:flex; align-items:center; width:auto; min-width:0;
+  }
+  body > .app-header:has(#voiceWorkOpen) .header-status {
+    margin-inline-start:auto; min-width:0; flex:0 1 auto;
+  }
+  .app-header #voiceWorkOpen {
+    flex:none; width:auto; min-height:44px; min-width:44px;
+    margin:-6px 0; padding:6px 12px; gap:6px;
+    font-size:15px; line-height:1.3; border-radius:22px;
+  }
+  .app-header #voiceWorkOpen::before { width:19px; height:23px; }
+  .app-header #voiceWorkOpen:focus-visible { outline:3px solid #aa7a19; outline-offset:2px; }
+  .app-header #voiceWorkOpen:active { background:#08432d; }
+}
+@media screen and (max-width:410px) {
+  body > .app-header:has(#voiceWorkOpen) { gap:6px; }
+  .app-header #voiceWorkOpen { width:44px; padding:0; gap:0; font-size:0; }
+  .app-header #voiceWorkOpen::before { width:21px; height:25px; }
+  .app-header:has(#voiceWorkOpen) > div:first-child::before { flex-basis:28px; width:28px; }
+  .app-header:has(#voiceWorkOpen) #saveStatus { max-width:82px; padding-inline:6px; overflow-wrap:anywhere; }
+}
+@media screen and (max-width:345px) {
+  .app-header:has(#voiceWorkOpen) > div:first-child::before { display:none; }
+}
+
+#voice-work .vw-subtitle { margin:0 0 8px; text-align:center; color:#275f46; font-size:14px; }
+#voice-work .vw-results article { border-bottom:1px solid #d5e3dc; padding:10px 0; }
+#voice-work :is(.vw-info,.vw-note,.vw-results) {overflow-wrap:anywhere}
+#voice-work .vw-raw p {font-size:15px; text-align:left}
+#voice-work .vw-capture details {margin-bottom:8px}
+#voice-work .vw-capture summary {text-align:left}
+@media (max-width:375px) { #voice-work .vw-subtitle {font-size:13px} }

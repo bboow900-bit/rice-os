@@ -533,14 +533,16 @@
       });
     }
     U.$("dateSheet").addEventListener("click", (event) => {
-      // Do not let a sibling action replace a draft after discard was refused.
-      if (!event.target.closest("#sheetScheduleForm")
-        && event.target.closest("[data-sheet-add], [data-sheet-action], [data-sheet-open-shipment], #sheetVoiceWorkOpen, #sheetOpenRecord, [data-sheet-water-type]")
-        && !cancelScheduleForm()) return;
+      // The assistant opens above an unsaved schedule without closing it.
       if (event.target.closest("#sheetVoiceWorkOpen")) {
-        RiceOS.screens.fieldWork.openVoice(selectedDate, close);
+        const editing = !U.$("sheetScheduleForm").classList.contains("hidden");
+        RiceOS.assistant.open(editing ? U.today() : selectedDate, editing ? undefined : close);
         return;
       }
+      // Do not let a sibling action replace a draft after discard was refused.
+      if (!event.target.closest("#sheetScheduleForm")
+        && event.target.closest("[data-sheet-add], [data-sheet-action], [data-sheet-open-shipment], #sheetOpenRecord, [data-sheet-water-type]")
+        && !cancelScheduleForm()) return;
       const shipment = event.target.closest("[data-sheet-open-shipment]");
       if (shipment) {
         const id = shipment.dataset.sheetOpenShipment;

@@ -41,7 +41,7 @@
     }
   }
 
-  async function capture(workId, fieldId) {
+  async function capture(workId, fieldId, origin) {
     const data = RiceOS.state.data();
     const work = (data.fieldWorks || []).find((row) => row.workId === workId);
     const snapshot = work && (work.harvestSnapshots || []).find((row) => row.fieldId === fieldId);
@@ -71,7 +71,7 @@
             precipitation: before.precipitation !== "" ? before.precipitation : row.precipitation } : row;
         }), payload);
       }
-      const saved = RiceOS.state.saveHarvestWeatherSnapshot(workId, fieldId, endDate, startDate, payload);
+      const saved = RiceOS.state.saveHarvestWeatherSnapshot(workId, fieldId, endDate, startDate, payload, origin);
       return saved ? payload : { ...payload, status: "not_saved" };
     })();
     pending.set(key, task);

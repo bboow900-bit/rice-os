@@ -9,8 +9,8 @@
   let cache = storage.loadData();
   let lastError = null;
 
-  function emit(message, status) {
-    window.dispatchEvent(new CustomEvent("riceos:datachange", { detail: { message: message || "保存しました", status: status || "saved" } }));
+  function emit(message, status, origin) {
+    window.dispatchEvent(new CustomEvent("riceos:datachange", { detail: { message: message || "保存しました", status: status || "saved", origin } }));
   }
 
   function data() {
@@ -213,7 +213,7 @@
     return lastError;
   }
 
-  function save(next, message) {
+  function save(next, message, origin) {
     let saved = false;
     try {
       reconcileHarvestWaterClosures(next);
@@ -222,7 +222,7 @@
       cache = storage.saveData(next);
       saved = true;
       lastError = null;
-      emit(message, "saved");
+      emit(message, "saved", origin);
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error || "Save failed"));
       alert(lastError.message);
@@ -248,11 +248,11 @@
     return saved ? cache : null;
   }
 
-  function mutate(fn, message) {
+  function mutate(fn, message, origin) {
     try {
       const draft = U.clone(cache);
       fn(draft);
-      return save(draft, message);
+      return save(draft, message, origin);
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error || "Mutation failed"));
       alert(lastError.message);
@@ -1127,7 +1127,7 @@
     return buildScheduleSnapshot(selected);
   }
 
-  function saveFieldWork(record) {
+  function saveFieldWork(record, origin) {
     return mutate((d) => {
       const previous = record.workId ? d.fieldWorks.find((work) => work.workId === record.workId) : null;
       if (previous) {
@@ -1407,10 +1407,10 @@
           }
         });
       }
-    }, workSaveFeedback(record));
+    }, workSaveFeedback(record), origin);
   }
 
-  function saveHarvestWeatherSnapshot(workId, fieldId, expectedHarvestDate, expectedDrainDate, payload) {
+  function saveHarvestWeatherSnapshot(workId, fieldId, expectedHarvestDate, expectedDrainDate, payload, origin) {
     let weather = S.normalizeHarvestWeather(payload);
     const work = (cache.fieldWorks || []).find((row) => row.workId === workId);
     const snapshot = work && (work.harvestSnapshots || []).find((row) => row.fieldId === fieldId);
@@ -1439,7 +1439,7 @@
     return mutate((draft) => {
       const target = draft.fieldWorks.find((row) => row.workId === workId).harvestSnapshots.find((row) => row.fieldId === fieldId);
       target.weather = weather;
-    }, "収穫期間の過去気象参照を保存しました");
+    }, "収穫期間の過去気象参照を保存しました", origin);
   }
 
   function saveHarvestThermalSnapshots(workId, snapshots, options) {
@@ -1470,7 +1470,7 @@
         return thermal ? { ...snapshot, thermal, savedAt: U.now() } : snapshot;
       });
       draft.fieldWorks[workIndex] = work;
-    }, "収穫時の積算気温を保存しました");
+    }, "収穫時の積算気温を保存しました", options?.origin);
   }
 
   function actualHarvestThermalBasis(work, fieldId) {
@@ -1842,7 +1842,7 @@
       locationToken: basis.locationToken, retrievedAt, endpoints });
     const saved = mutate(draft => {
       draft.fieldWorks.find(row => row.workId === workId).harvestTimingByField[fieldId].thermal = thermal;
-    }, "理想の収穫期間の過去積算気温参照を保存しました");
+    }, "理想の収穫期間の過去積算気温参照を保存しました", options.origin);
     return { status: saved ? "saved" : "not_saved" };
   }
 
@@ -1897,7 +1897,7 @@
         status: count === expectedDays ? (date >= U.today() ? "当日速報" : "確定") : "一部欠測",
         source: "Open-Meteo Archive",
         locationLabel: location.label || "取得位置", retrievedAt: weather.retrievedAt || U.now() };
-      const saved = saveHarvestThermalSnapshots(workId, [thermal], { expectedWork, rowsByField: { [fieldId]: weather.rows } });
+      const saved = saveHarvestThermalSnapshots(workId, [thermal], { origin:options.origin, expectedWork, rowsByField: { [fieldId]: weather.rows } });
       return { status: saved ? "saved" : "not_saved" };
     } catch (error) {
       return { status: options.signal && options.signal.aborted ? "cancelled" : "fetch_failed" };
@@ -2923,7 +2923,7 @@
     }, "来年やりたいことを削除しました");
   }
 
-  function undoLastSave() {
+  function undoLastSave(origin) {
     let restored = null;
     try {
       restored = storage.restoreBackup();
@@ -2935,7 +2935,7 @@
     if (!restored) return null;
     cache = restored;
     lastError = null;
-    emit("直前バックアップに戻しました", "saved");
+    emit("直前バックアップに戻しました", "saved", origin);
     return cache;
   }
 

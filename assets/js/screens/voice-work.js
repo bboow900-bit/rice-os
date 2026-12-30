@@ -6,7 +6,8 @@
   const button = (action, title, primary=false) =>
     `<button type="button" data-voice="${action}" class="${primary?"vw-primary":"vw-link"}">${title}</button>`;
 
-  function open(context) {
+  function open(defaultDate, afterSave) {
+    const context = R.screens.fieldWork.voiceContext(defaultDate, afterSave);
     if (document.getElementById("voice-work")) return;
     const {today, fields, machines, works, onApply, machineCategory, cropYear} = context;
     const esc = R.utils.attr;
@@ -42,7 +43,7 @@
     function cancel() {
       if (applying) return;
       if (recognition) fallback("聞き取りを停止しました。");
-      if ((draft || $("#voice-text")?.value.trim()) && !confirm("音声入力の下書きを破棄しますか？")) return;
+      if ((draft || $("#voice-service-form") || $("#voice-text")?.value.trim()) && !confirm("音声入力の下書きを破棄しますか？")) return;
       cleanup();
     }
     document.addEventListener("visibilitychange",background);
@@ -67,7 +68,8 @@
     }
     function capture() {
       silence();
-      show(adding?"追加で話す":"音声入力",`
+      show(adding?"追加で話す":"音声アシスタント",`
+        ${adding?"":'<p class="vw-subtitle">作業を記録　・　記録を検索　・　整備を記録</p>'}
         <div class="vw-capture listening">
           <div class="vw-mic" aria-hidden="true"></div>
           <div class="vw-wave" aria-hidden="true">${[8,14,20,12,28,38,18,26,14,10,22,34,46,28,18,22,10,16,8].map(h=>`<i style="height:${h}px"></i>`).join("")}</div>
@@ -78,6 +80,11 @@
           ${button("retry","話し直す")}
           ${draft?button("back","確認に戻る"):""}
           ${button("cancel","キャンセル")}
+          <details class="vw-raw"><summary>話し方の例</summary>
+            <p>「1番でGM64を使って2時間代かき」</p>
+            <p>「去年の田植えはいつから？」</p>
+            <p>「GM64のエンジンオイルを交換。オイル代は12,000円」</p>
+          </details>
           <small>音声認識には端末やブラウザのサービスが使われます。音声が外部に送信される場合があります。アプリに録音は残りません。</small>
         </div>`);
       action("review").hidden = action("retry").hidden = true;
@@ -117,6 +124,27 @@
       silence();
       const phrase=$("#voice-text").value.trim();
       if (!phrase) return fallback("作業内容を入力するか、もう一度話してください。");
+      // Questions always take precedence over any write intent.
+      if (R.voiceSearch.matches(phrase)) {
+        const result=R.voiceSearch.find(phrase,context);
+        show(esc(result.title),`
+          <p class="vw-info">${esc(phrase)}</p>
+          <p class="vw-note" role="status">${esc(result.summary)}</p>
+          <div class="vw-results">${result.rows.map(row=>`<article><strong>${esc(row.name)}</strong><small>${esc(row.detail)}</small></article>`).join("")}</div>
+          ${button("retry","もう一度話す",true)}
+          ${draft?button("back","下書きに戻る"):""}
+          ${button("cancel","閉じる")}`);
+        return;
+      }
+      if (!adding && R.voiceService.matches(phrase)) {
+        draft=null;
+        return R.voiceService.review({text:phrase,dialog,show,button,esc,context,cleanup,
+          setApplying:value=>{applying=value;},afterSave});
+      }
+      if (!fields.length) {
+        fallback("圃場作業には圃場の登録が必要です。整備の記録や作業の検索もできます。");
+        return;
+      }
       const next=R.voiceWork.parse(phrase,adding && draft ? {...context,defaultDate:draft.date} : context);
       if (adding && draft) {
         // An extra answer supplies missing values without replacing unrelated manual corrections.
@@ -224,7 +252,9 @@
       switch(mode) {
         case "stop": stop(); break;
         case "cancel": case "close": cancel(); break;
-        case "retry": adding=false; capture(); break;
+        case "retry":
+          if ($("#voice-service-form") && !confirm("入力中の整備内容を破棄して話し直しますか？")) return;
+          adding=false; capture(); break;
         case "back": renderReview(); break;
         case "add": adding=true; capture(); break;
         case "review": review(); break;
@@ -243,5 +273,5 @@
     });
     capture();
   }
-  R.voiceInput={open};
+  R.assistant={open};
 })();

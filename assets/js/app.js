@@ -288,6 +288,7 @@
   }
 
   function bindGlobalActions() {
+    U.$("voiceWorkOpen").addEventListener("click", () => RiceOS.assistant.open());
     const addVarietyButton = document.querySelector('[data-action="add-variety"]');
     if (addVarietyButton) addVarietyButton.addEventListener("click", () => {
       const name = prompt("追加する品種名");
@@ -544,7 +545,15 @@
       markSaved(event.detail && event.detail.message, event.detail && event.detail.status);
       if (event.detail && event.detail.status === "saving") return;
       const mod = screenModule(activeScreen);
-      if (!mod || !mod.preserveOnDataChange) renderAll();
+      // An assistant save can originate above any editor. Let show() refresh
+      // inactive screens instead of rebuilding their unsaved forms.
+      const assistant = event.detail?.origin === "assistant";
+      if (assistant) {
+        const readOnly = ["home","calendar","outlook","notices"].includes(activeScreen)
+          || (activeScreen === "machines" && !document.querySelector("#screen-machines form"));
+        if (readOnly && !mod?.preserveOnDataChange) mod?.render?.();
+        if (activeScreen === "field-work") mod?.refreshList?.();
+      } else if (!mod || !mod.preserveOnDataChange) renderAll();
       if (RiceOS.pwa && RiceOS.alerts) RiceOS.pwa.notifyDueAlerts(RiceOS.alerts.notificationAlerts());
       const message = event.detail && event.detail.message || "保存しました";
       const canUndo = event.detail && event.detail.status === "saved" && !/戻しました|復元しました/.test(message);
@@ -552,7 +561,7 @@
         actionLabel: "取り消す",
         duration: 4500,
         onAction: () => {
-          if (RiceOS.state.undoLastSave() && activeScreen === "fields") RiceOS.screens.fields.render();
+          if (RiceOS.state.undoLastSave(event.detail?.origin) && !assistant && activeScreen === "fields") RiceOS.screens.fields.render();
         }
       } : undefined);
     });

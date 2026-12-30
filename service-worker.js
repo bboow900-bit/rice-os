@@ -1,9 +1,11 @@
-const CACHE_NAME = "rice-karte-20261230-368";
-const APP_VERSION = "20261230_ver368";
+const CACHE_NAME = "rice-karte-20261230-369";
+const APP_VERSION = "20261230_ver369";
 const CACHE_PREFIX = "rice-karte-";
 const RETAINED_APP_CACHES = 2;
 
 const APP_SHELL = [
+  `./assets/js/core/voice-search.js?v=${APP_VERSION}`,
+  `./assets/js/screens/voice-service.js?v=${APP_VERSION}`,
   `./assets/css/voice-work.css?v=${APP_VERSION}`,
   `./assets/js/core/voice-work.js?v=${APP_VERSION}`,
   `./assets/js/screens/voice-work.js?v=${APP_VERSION}`,

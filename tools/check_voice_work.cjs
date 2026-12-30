@@ -74,6 +74,35 @@ async function check(browser, width) {
       await page.waitForTimeout(350);
       await page.screenshot({path:path.join(os.tmpdir(), "voice-" + label + "-" + width + ".png"), animations:"disabled"});
     };
+    // Exercise the real common launcher from every primary screen, without
+    // entering the work editor or changing the persisted farm records.
+    const launcher = page.locator(".app-header #voiceWorkOpen");
+    await launcher.waitFor();
+    assert.equal(await page.locator("#screen-field-work #voiceWorkOpen").count(),0);
+    for (const screen of ["fields","calendar","annual","outlook","data","home"]) {
+      await tap('.nav-item[data-screen="'+screen+'"]:visible');
+      const origin = page.locator("#screen-"+screen+".active");
+      await origin.waitFor();
+      const originalData = await stored();
+      if (screen==="home" || screen==="data") await shot(screen);
+      await launcher.tap();
+      await dialog.waitFor();
+      assert.ok(await origin.isVisible(),screen);
+      assert.equal(await page.evaluate(()=>window.recognition.lang),"ja-JP");
+      if (screen==="annual") {
+        await page.evaluate(()=>{
+          window.recognition.say("昨日の代かきは何時間？",true);
+          window.recognition.emit("end");
+        });
+        await shot("inquiry");
+        assert.equal(await dialog.locator("[data-voice=apply]").count(),0,"A question must not become a work entry");
+      }
+      await action("cancel");
+      await dialog.waitFor({state:"hidden"});
+      assert.ok(await origin.isVisible(),screen);
+      assert.equal(await stored(),originalData,screen+" must remain unchanged");
+    }
+    console.log("PASS voice assistant",width,"six screens, inquiry, cancellation, original screen and data preserved");
     await tap('[data-home-quick-record]');
     await shot("sheet");
     const snapshot = await stored();

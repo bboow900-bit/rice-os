@@ -150,7 +150,7 @@
     await Promise.all(rows.map(m => load(m,true)));
     rows.forEach(get);
   }
-  async function save(machine,book,reading) {
+  async function save(machine,book,reading,origin) {
     const key = U.id("service");
     await write([[key,validate(book,machine.machineId)]]);
     return S.mutate(d => {
@@ -163,7 +163,7 @@
         row.meterBaseline = row.meterHours = String(reading.hours);
         row.meterOrigin = "manual";
       }
-    },"機械の記録を保存しました");
+    },"機械の記録を保存しました",origin);
   }
   function exportData(machines) {
     const books = (machines||[]).filter(m=>m.serviceKey).map(get);
