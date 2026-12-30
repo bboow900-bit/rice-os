@@ -535,8 +535,12 @@
     U.$("dateSheet").addEventListener("click", (event) => {
       // Do not let a sibling action replace a draft after discard was refused.
       if (!event.target.closest("#sheetScheduleForm")
-        && event.target.closest("[data-sheet-add], [data-sheet-action], [data-sheet-open-shipment], #sheetOpenRecord, [data-sheet-water-type]")
+        && event.target.closest("[data-sheet-add], [data-sheet-action], [data-sheet-open-shipment], #sheetVoiceWorkOpen, #sheetOpenRecord, [data-sheet-water-type]")
         && !cancelScheduleForm()) return;
+      if (event.target.closest("#sheetVoiceWorkOpen")) {
+        RiceOS.screens.fieldWork.openVoice(selectedDate, close);
+        return;
+      }
       const shipment = event.target.closest("[data-sheet-open-shipment]");
       if (shipment) {
         const id = shipment.dataset.sheetOpenShipment;

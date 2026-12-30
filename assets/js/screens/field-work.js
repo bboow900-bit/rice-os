@@ -190,8 +190,8 @@
     return transplanterTouched || transplanterHadSnapshot ? {transplanterProfileId:"",transplanterSettingsSnapshot:null} : {};
   }
 
-  function machineCategory(name) {
-    if (targetScope() !== "field" || !name || /予定|計画|確認候補/.test(name) || SEED_PROCESSES[name]) return "";
+  function machineCategory(name, scope = targetScope()) {
+    if (scope !== "field" || !name || /予定|計画|確認候補/.test(name) || SEED_PROCESSES[name]) return "";
     if (state.isTransplantingWorkName(name)) return "田植機";
     return isHarvestWork(name) ? "コンバイン" : "トラクター";
   }
@@ -391,6 +391,7 @@
   function setTargetScope(scope) {
     U.$("fwTargetScope").value = scope === "offField" ? "offField" : "field";
     const offField = targetScope() === "offField";
+    U.$("voiceWorkEntry").hidden = offField || !!U.$("editFieldWorkId").value;
     const selectedName = U.$("fwName").value;
     const workNames = offField ? S.OTHER_WORK_NAMES : selectedName && !S.FIELD_WORK_NAMES.includes(selectedName) ? [...S.FIELD_WORK_NAMES,selectedName] : S.FIELD_WORK_NAMES;
     U.setOptions(U.$("fwName"), workNames, selectedName);
@@ -918,6 +919,7 @@
     U.$("fwCustomName").value = "";
     U.$("fieldWorkHeading").textContent = "作業を記録";
     U.$("editFieldWorkId").value = "";
+    U.$("voiceWorkEntry").hidden = false;
     loadHerbicideWork(null);
     U.$("fwDate").value = U.today();
     setCropYear();
@@ -1017,6 +1019,7 @@
     pendingScheduleId = work.sourceScheduleId || "";
     U.$("fieldWorkHeading").textContent = "作業を編集";
     U.$("editFieldWorkId").value = work.workId;
+    U.$("voiceWorkEntry").hidden = true;
     U.$("fwDate").value = work.date;
     setCropYear(work);
     loadWorkName(work.workName);
@@ -1286,7 +1289,80 @@
     }
   }
 
+  async function completeHarvest(workId, ids, date, sameInputSession) {
+    await saveHarvestThermalSnapshots(workId, ids, date);
+    if (!sameInputSession()) return;
+    if (RiceOS.harvestWeather) {
+      for (const fieldId of ids) {
+        const saved = state.data().fieldWorks.find((item) => item.workId === workId);
+        const snapshot = saved && (saved.harvestSnapshots || []).find((item) => item.fieldId === fieldId);
+        if (snapshot && !snapshot.weather) await RiceOS.harvestWeather.capture(workId, fieldId);
+        if (!sameInputSession()) return;
+      }
+    }
+  }
+
+  // Keep the voice draft separate from the manual form and its optional
+  // material, photo, profile and schedule links. Only commit a new work.
+  function openVoice(defaultDate, afterSave) {
+    const fields = state.activeFields().map(f => ({id:f.fieldId, name:f.name, group:fieldGroupName(f)}));
+    if (!fields.length) {
+      alert("圃場を登録してから音声入力を使ってください。");
+      return;
+    }
+    const machines = state.machines().map(m => ({
+      id:m.machineId, name:m.name, model:m.model, category:m.category, meterReading:m.meterReading
+    }));
+    const category = name => machineCategory(name, "field");
+    let saved = false;
+    RiceOS.voiceInput.open({
+      today:U.today(), defaultDate:defaultDate || U.today(), cropYear:state.defaultCropYear,
+      fields, machines, works:S.FIELD_WORK_NAMES, machineCategory:category,
+      onApply(draft) {
+        if (saved) return false;
+        const {date, work, machineId, minutes, start, end, harvestStatusByField} = draft;
+        const ids = [...new Set(draft.fieldIds)];
+        const active = new Set(state.activeFields().map(f => f.fieldId));
+        const machine = machineId && state.machine(machineId);
+        const day = new Date(date + "T00:00:00Z");
+        if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0,10) !== date ||
+            !S.validCropYear(date.slice(0,4)) || !S.FIELD_WORK_NAMES.includes(work) ||
+            !ids.length || ids.some(id => !active.has(id)) ||
+            !Number.isInteger(minutes) || minutes <= 0 || minutes >= 1440) {
+          alert("作業日、作業、圃場、作業時間を確認してください。");
+          return false;
+        }
+        if (machineId && (!machine || machine.status === "使用停止" || machine.category !== category(work))) {
+          alert("使用機械を選び直してください。");
+          return false;
+        }
+        const harvest = isHarvestWork(work);
+        if (harvest && ids.some(id => !["partial","complete"].includes(harvestStatusByField?.[id]))) {
+          alert("圃場ごとに稲刈りの一部・完了を選択してください。");
+          return false;
+        }
+        const workId = U.id("work",date);
+        saved = true;
+        const result = state.saveFieldWork({
+          workId, date, cropYear:state.defaultCropYear(date), targetScope:"field", fieldIds:ids,
+          workName:work, worker:"自分", hours:formatDuration(minutes),
+          machineId:machineId || "", machine:machine?.name || "",
+          memo:start && end ? "作業時刻 " + start + "〜" + end : "",
+          ...(harvest ? {harvestStatusByField:Object.fromEntries(ids.map(id => [id,harvestStatusByField[id]]))} : {})
+        });
+        if (!result) { saved = false; return false; }
+        if (afterSave) afterSave();
+        if (harvest) {
+          const exists = () => state.data().fieldWorks.some(w => w.workId === workId && w.date === date);
+          completeHarvest(workId,ids,date,exists).catch(() => U.toast("作業は保存済みです。収穫時の気象情報を確認してください。"));
+        }
+        return true;
+      }
+    });
+  }
+
   function bind() {
+    U.$("voiceWorkOpen").addEventListener("click", () => openVoice(U.$("fwDate").value));
     U.$("fieldWorkList").addEventListener("toggle", event => {
       if (event.target.classList?.contains("work-log-menu") && event.target.open) event.target.querySelector(":scope > div")?.scrollIntoView({block:"nearest",behavior:"instant"});
     }, true);
@@ -1650,16 +1726,7 @@
       });
       if (saved === null) return;
       if (!offField && isHarvestWork(workName)) {
-        await saveHarvestThermalSnapshots(workId, ids, date);
-        if (!sameInputSession()) return;
-        if (RiceOS.harvestWeather) {
-          for (const fieldId of ids) {
-            const saved = state.data().fieldWorks.find((item) => item.workId === workId);
-            const snapshot = saved && (saved.harvestSnapshots || []).find((item) => item.fieldId === fieldId);
-            if (snapshot && !snapshot.weather) await RiceOS.harvestWeather.capture(workId, fieldId);
-            if (!sameInputSession()) return;
-          }
-        }
+        await completeHarvest(workId, ids, date, sameInputSession);
       }
       if (sameInputSession()) resetForm();
     });
@@ -1714,6 +1781,7 @@
       setTargetScope(work.targetScope);
       pendingScheduleId = work.sourceScheduleId || "";
       U.$("editFieldWorkId").value = work.workId;
+      U.$("voiceWorkEntry").hidden = true;
       U.$("fwDate").value = work.date;
       setCropYear(work);
       loadWorkName(work.workName);
@@ -1779,5 +1847,5 @@
   }
 
   RiceOS.screens = RiceOS.screens || {};
-  RiceOS.screens.fieldWork = { render, bind, resetForm, prefillField, prefillDate, prefillFields, prefillWorkName, prefillSchedule, editWork, daysText };
+  RiceOS.screens.fieldWork = { render, bind, openVoice, resetForm, prefillField, prefillDate, prefillFields, prefillWorkName, prefillSchedule, editWork, daysText };
 })();
