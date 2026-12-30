@@ -54,7 +54,7 @@ async function check(browser, width) {
     await go("check");
     assert.equal(Number(await form.locator('[name="hours"]').inputValue()), 1850);
     await setHours(1850);
-    assert.equal(await form.locator('input[name="task"]:visible').count(), 45);
+    assert.equal(await form.locator('input[name="task"]:visible').count(), 44);
     for (const key of ["engine-oil", "hydraulic-filter", "starter"]) assert.ok(await task(key).isVisible(), key);
     await task("engine-oil").check();
     await task("hydraulic-filter").check();

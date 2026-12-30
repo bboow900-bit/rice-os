@@ -60,6 +60,7 @@
     const itemButton = item => `<button type="button" data-maintenance-add="${escape(item)}">${escape(item)}</button>`;
     root().innerHTML = `
       <div class="screen-head machine-head machine-notebook-head"><button type="button" class="secondary icon-button" data-machine-back aria-label="機械一覧へ戻る">‹</button><div><h2>${escape(title(row))}</h2><small>${escape([row.category, row.model].filter(Boolean).join(" / ") || "型式未登録")}</small></div></div>
+      ${center.needsConfirmation(row)?`<button class="primary" type="button" data-confirm-model>${RiceOS.servicePlan.identify(row)} の整備チェックを使う</button>`:""}
       <div class="machine-detail-actions"><button type="button" class="secondary" data-machine-edit="${escape(row.machineId)}">機械を編集</button></div>
       <section class="machine-status machine-notebook-section"><h3>機械の状態</h3><div class="machine-summary-card"><div class="machine-meter-main"><span>現在アワー</span><b>${meter.minutes ? "推定 "+Number(meter.hours.toFixed(2))+"h" : row.meterHours ? `${escape(row.meterHours)}<small>h</small>` : "未記録"}</b></div><div class="machine-status-value"><span>状態</span><b>${escape(row.status || "使用中")}</b></div><div class="machine-record-count"><span>整備記録</span><b>${records.length}件</b></div></div></section>
       ${row.status !== "使用停止" ? `<section class="machine-items machine-notebook-section"><h3>整備を記録</h3><div class="machine-item-chips machine-primary-items">${primaryItems.map(itemButton).join("")}</div><details class="machine-other-items machine-notebook-fold"><summary>その他の整備項目</summary><div class="machine-item-chips">${otherItems.map(itemButton).join("")}</div><button type="button" class="secondary machine-add-custom" data-maintenance-add="">＋ 別の整備を記録</button></details></section>` : ""}
@@ -140,13 +141,20 @@
         render();
         if (add.hasAttribute("data-gm-preset")) {
           const fields = U.$("machineForm").elements;
-          fields.name.value = "クボタ GM64";
-          fields.category.value = "トラクター";
+          const key = add.dataset.gmPreset;
+          fields.name.value = "クボタ "+key;
+          fields.category.value = RiceOS.servicePlan.models[key].category;
           fields.maker.value = "クボタ";
-          fields.model.value = "GM64";
+          fields.model.value = key;
           formBaseline = formState();
         }
         RiceOS.app.syncBackButton();
+        return;
+      }
+      if (event.target.closest("[data-confirm-model]")) {
+        const row=machine(view.machineId), model=RiceOS.servicePlan.identify(row);
+        if (model && confirm(model+" を型式に登録しますか？旧記録は整備履歴で閲覧できます。過去の交換周期は自動設定されません。")
+          && state.saveMachine({machineId:row.machineId,model})) open(row.machineId);
         return;
       }
       const openButton = event.target.closest("[data-machine-open]");
@@ -174,6 +182,12 @@
     document.addEventListener("submit", (event) => {
       if (event.target.id === "machineForm") {
         event.preventDefault(); const form = new FormData(event.target);
+        const previous=machine(view.machineId);
+        if (previous?.serviceKey) {
+          const savedModel=RiceOS.serviceBooks.get(previous).model || RiceOS.servicePlan.identify(previous);
+          const updated=RiceOS.servicePlan.identify(Object.fromEntries(form));
+          if (savedModel!==updated || previous.category!==form.get("category")) return alert("整備台帳のある機械です。機種を変更するときは新しい機械を登録してください。");
+        }
         const machineId = state.saveMachine({ machineId: view.machineId, name: form.get("name"), category: form.get("category"), maker: form.get("maker"), model: form.get("model"), meterHours: form.get("meterHours"), purchasedAt: form.get("purchasedAt"), customItems: String(form.get("customItems") || "").split(/\r?\n/), memo: form.get("memo") });
         if (machineId) open(machineId);
       }

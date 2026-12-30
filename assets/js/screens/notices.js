@@ -26,18 +26,18 @@
       </section>`;
   }
 
-  function machineNotices(today) {
+  function machineNotices() {
     const center = RiceOS.serviceCenter;
     if (!center) return "";
     const rows = [];
     for (const m of RiceOS.state.machines().filter(center.enabled)) {
       let text;
       try {
-        const {status,book} = center.details(m);
+        const {status,book,issues} = center.details(m);
         const counts = [
           ["期限到達・超過",status.filter(i=>i.status==="due").length],
           ["整備間近",status.filter(i=>["soon","watch"].includes(i.status)).length],
-          ["日常点検の要対応",book.daily[today]?.issues.length],
+          ["日常点検の要対応",issues],
           ["在庫不足",book.stock.filter(s=>s.qty!=="" && Number(s.qty)<Number(s.need)).length]
         ];
         text = counts.filter(([,n])=>n).map(([title,n])=>title+" "+n+"件").join(" ／ ");
@@ -65,7 +65,7 @@
     const items = RiceOS.alerts.scheduledAlerts(today);
     const overdue = items.filter(item => item.date < today);
     const due = items.filter(item => item.date === today);
-    const machines = machineNotices(today);
+    const machines = machineNotices();
     list.innerHTML = machines + (items.length
       ? renderGroup(overdue, today, true) + renderGroup(due, today, false)
       : machines ? "" : `<div class="notice-empty">

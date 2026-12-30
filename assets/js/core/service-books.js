@@ -58,18 +58,20 @@
     for (const [id,p] of Object.entries(b.photos)) if (!/^photo_[\w-]+$/.test(id) || !validPhoto(p)) bad();
     for (const r of [b,...b.records,...b.corrections]) for (const k of ["before","after","photo"]) if (r[k] && !Object.hasOwn(b.photos,r[k])) bad();
     for (const [day,row] of Object.entries(b.daily)) if (!date(day) || !object(row) || !ids(row.done) || !ids(row.issues)) bad();
+    const model = R.servicePlan.models[b.model || "GM64"];
+    // Retain obsolete equipment and rules when restoring an older GM64 book.
     for (const [key,value] of Object.entries(b.equipment)) {
-      if (!["cab","assist","monroe"].includes(key) || !["","yes","no"].includes(value)) bad();
+      if ((!Object.hasOwn(model?.equipment || {},key) && !Object.hasOwn(model?.legacyEquipment || {},key)) || !["","yes","no"].includes(value)) bad();
     }
     const models = R.servicePlan?.models || {};
     if (b.model && !Object.hasOwn(models,b.model)) bad();
     for (const [id,rule] of Object.entries(b.rules)) {
-      const item = Object.values(models).flatMap(model=>model.items).find(i=>i.id===id);
+      const item = model?.items.find(i=>i.id===id) || model?.legacyItems?.find(i=>i.id===id);
       if (!item || !object(rule)) bad();
       for (const [key,value] of Object.entries(rule)) {
         if (key === "hidden") { if (typeof value !== "boolean") bad(); continue; }
         if (!["hours","months","count","soon","watch","daysNotice"].includes(key) || !numeric(value)) bad();
-        if (["hours","months","count"].includes(key) && (!item[key] || Number(value) <= 0)) bad();
+        if (["hours","months","count"].includes(key) && (!(item[key] || item.configurable && key!=="count") || Number(value) <= 0)) bad();
         if (["months","count","daysNotice"].includes(key) && !Number.isSafeInteger(Number(value))) bad();
       }
       if (Number(rule.soon ?? 10) > Number(rule.watch ?? 30)) bad();
@@ -167,6 +169,19 @@
     const books = (machines||[]).filter(m=>m.serviceKey).map(get);
     return books.length ? {serviceBooks:books} : {};
   }
+  function checkMachine(m,book) {
+    if (!book) bad();
+    const model=book.model || "GM64";
+    const detected=R.servicePlan.identify(m);
+    // Earlier notebooks allowed a GM64 with an unspecified category.
+    // Never attach one to a combine or planter based on an ID alone.
+    const wrongCategory = model==="GM64"
+      ? ["コンバイン","田植機"].includes(m.category)
+      : R.servicePlan.models[model]?.category!==m.category;
+    if (wrongCategory || (detected && detected!==model) || (model!=="GM64" && m.model && !detected)) {
+      throw Error("機械の型式と整備台帳が一致しません。バックアップを確認してください。");
+    }
+  }
   function inspect(inspection) {
     for (const m of inspection.parsed.machines || []) {
       if (m.meterReading != null) validateReading(m.meterReading);
@@ -175,7 +190,10 @@
     const books = inspection.parsed.serviceBooks ?? [];
     const rows = inspection.normalized.machines.filter(m=>m.serviceKey);
     if (!Array.isArray(books) || books.length !== rows.length || !ids(rows.map(m=>m.serviceKey))) throw Error("整備台帳のデータが不足しています。");
-    for (const m of rows) validate(books.find(b=>b.machineId===m.machineId),m.machineId);
+    for (const m of rows) {
+      const book=validate(books.find(b=>b.machineId===m.machineId),m.machineId);
+      checkMachine(m,book);
+    }
     return books.length;
   }
   async function stageImport(inspection, merge) {
@@ -190,6 +208,7 @@
     for (const b of books) {
       const m = machines.find(row=>row.machineId===b.machineId);
       const old = S.machine(b.machineId);
+      if (merge && old) checkMachine(old,b);
       if (merge && old?.serviceKey) {
         await prepare([old]);
         if (canonical(get(old)) !== canonical(b)) throw Error("同じ機械に異なる整備台帳があります。バックアップを確認してください。");

@@ -41,7 +41,8 @@ const H = RiceOS.herbicide;
 const fieldId = state.fields()[0].fieldId;
 const card = node("field-card");
 card.dataset.id = fieldId;
-RiceOS.utils.$ = id => id === "fwFieldSelectionSummary" ? null : node(id);
+// The ditch-machine group is created only for ditching, never for herbicide work.
+RiceOS.utils.$ = id => ["fwFieldSelectionSummary", "fwDitchMachines"].includes(id) ? null : node(id);
 RiceOS.utils.$$ = selector => selector === "#fwFields .select-card" ? [card]
   : selector === "#fwFields .select-card.selected" && card.classList.contains("selected") ? [card] : [];
 RiceOS.utils.setOptions = (el, options, value) => { el.options = options; el.value = value; };

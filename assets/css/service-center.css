@@ -20,6 +20,8 @@ body:has(#screen-machines.active #gm .gm-sticky) { overflow-x:clip !important; }
   min-height:97px; padding-right:48%;
   background:linear-gradient(90deg,#fffefa 44%,transparent 66%),url("../images/annual-story/log/tillage.webp") right center / 47% auto no-repeat;
 }
+#gm .hero.home.harvest { background-image:linear-gradient(90deg,#fffefa 44%,transparent 66%),url("../images/annual-story/log/harvest.webp"); }
+#gm .hero.home.planting { background-image:linear-gradient(90deg,#fffefa 44%,transparent 66%),url("../images/annual-story/log/planting.webp"); }
 #gm .hero.home > img { position:absolute; right:0; top:0; width:47%; height:100%; object-fit:cover; background:#fffefa; }
 #gm .hero.check { min-height:88px; background:url("../images/maintenance-input/maintenance-notebook.png") right center / auto min(100%,90px) no-repeat; }
 #gm .hero b { font:700 14px var(--ser); }

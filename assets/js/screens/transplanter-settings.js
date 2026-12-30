@@ -61,6 +61,7 @@
     if (varietyId && !varieties.some(row => row.varietyId === varietyId)) varietyOptions.push(`<option selected value="${U.attr(varietyId)}">保存済みの品種（削除済み）</option>`);
     const canCreate = state.variety(varietyId) && (!machineId || state.machine(machineId)?.category === "田植機" && state.machine(machineId)?.status !== "使用停止");
     root.innerHTML = `<div class="screen-head machine-heading"><div><span>農業機械</span><h2>田植え機設定</h2></div></div><div class="ts-toolbar"><label>対象年度（年産）<select id="tpsYear">${years.map(year => `<option value="${year}"${cropYear === year ? " selected" : ""}>${year}年産</option>`).join("")}</select></label><label>田植機<select id="tpsMachine"><option value=""${machineId ? "" : " selected"}>機械未指定</option>${machineOptions.join("")}</select></label><label>品種<select id="tpsVariety">${varietyOptions.join("")}</select></label><button type="button" class="secondary" data-tps-add-machine>田植機を登録</button><button type="button" class="primary" data-tps-new${canCreate ? "" : " disabled"}>＋ 設定を追加</button></div>
+      ${!draft && !machineOpen && state.machine(machineId)?.category==="田植機"?'<button type="button" class="secondary" data-tps-service>この田植機の機械メンテ ›</button>':""}
       <details class="ts-details"><summary>前年コピー・旧レシピ取込</summary><label>${cropYear-1}年産の設定<select id="tpsPrevious">${prior.map(row => `<option value="${U.attr(row.profileId)}">${esc(row.name)}</option>`).join("") || '<option value="">前年の設定なし</option>'}</select></label><div class="ts-actions"><button type="button" class="secondary" data-tps-copy-previous${prior.length && canCreate ? "" : " disabled"}>前年の設定をコピー</button><button type="button" class="secondary" data-tps-import${canCreate ? "" : " disabled"}>旧栽培レシピから取り込む</button></div><p>コピー・取込後に保存すると、${cropYear}年産の新しい設定になります。元の記録は変更しません。</p></details>
       ${machineOpen ? `<form id="tpsMachineForm" class="ts-form"><h3>機械台帳へ登録</h3><div class="ts-fields"><label>機械名<input name="name" required value="${U.attr(machineDraft.name)}"></label><label>メーカー<input name="maker" value="${U.attr(machineDraft.maker)}"></label><label>型式<input name="model" value="${U.attr(machineDraft.model)}"></label></div><div class="ts-actions"><button type="button" class="secondary" data-tps-machine-cancel>取消</button><button type="submit" class="primary">登録</button></div></form>` : ""}
       <p id="tpsError" class="ts-error" role="alert">${esc(error)}</p>
@@ -111,6 +112,12 @@
     root.addEventListener("change",event => { if (["tpsYear","tpsMachine","tpsVariety"].includes(event.target.id)) { readDraft(); cropYear = Number(U.$("tpsYear").value); machineId = U.$("tpsMachine").value; varietyId = U.$("tpsVariety").value; render(); } });
     root.addEventListener("click",event => {
       const button = event.target.closest("button"); if (!button) return;
+      if (button.hasAttribute("data-tps-service")) {
+        R.app.openInput("machines","transplanter-settings",{nested:true});
+        R.screens.machines.enter("transplanter-settings");
+        R.screens.machines.open(machineId);
+        return;
+      }
       if (button.hasAttribute("data-tps-open")) {detailId=button.dataset.tpsOpen;render();return;}
       if (button.hasAttribute("data-tps-list")) {detailId="";render();return;}
       if (button.hasAttribute("data-tps-new")) replaceDraft({cropYear,machineId,varietyId,name:"",settings:{},intent:"",memo:""});
