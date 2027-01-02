@@ -463,3 +463,72 @@ body:has(#screen-home.active) .app-header #saveStatus:not([data-save-state="erro
   background: var(--season-soft,#f6faf3);
   color: var(--season-accent,#116344);
 }
+
+#screen-home .home-carryover {
+  margin: 12px 0;
+  padding: 2px 10px 6px;
+  border: 1px solid #dab464;
+  border-radius: 13px;
+  background: linear-gradient(115deg,#fffefa,#fff9e9);
+  color: #173f27;
+}
+.home-carryover-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+#screen-home .home-carryover-head h3 {
+  font: 700 clamp(16px,4.6vw,20px)/1.35 "Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;
+  margin: 0;
+}
+.home-carryover-head span {
+  font: bold 12px/1.6 sans-serif;
+  background: #ffebaf;
+  padding: 1px 6px;
+  border-radius: 16px;
+}
+#screen-home .home-carryover-head button {
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-height: 44px;
+  padding: 0 2px;
+  color: #135737;
+  font-size: 13px;
+  font-weight: bold;
+}
+.home-carryover-list {
+  padding-right: 19%;
+  background: url("../images/ui-pop/reflection-notebook-watercolor.png") right center / 19% auto no-repeat;
+}
+#screen-home .home-carryover-list label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 5px 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+  color: #263e31;
+}
+.home-carryover-list label + label { border-top: 1px solid #e8daba; }
+#screen-home .home-carryover-list input {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #126e45;
+}
+.home-carryover-list span {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

@@ -1268,19 +1268,28 @@ function closureMetric(label, value, unit = "") {
       <div class="card-list">${visible.map(renderArchiveEntry).join("")}</div></details>`;
   }
 
-function renderNextSeasonIdeas() {
-    const ideas = state.nextSeasonIdeas();
+  function openHomeIdeas() {
+    resetNavigation();
+    reflectionSourceReturn = { home: true, filter: ideaFilter };
+    topView = "ideas";
+    ideaFilter = "open";
+    RiceOS.app.show("annual", { scrollTop: 0 });
+  }
+
+  function renderNextSeasonIdeas() {
+    const fromHome = reflectionSourceReturn?.home;
+    const ideas = fromHome ? state.homeCarryoverIdeas(true) : state.nextSeasonIdeas();
     const open = ideas.filter(item => !item.done).length;
     const tabs = [["open","未完了",open],["done","完了",ideas.length-open],["all","すべて",ideas.length]];
     const visible = ideas.filter(item => ideaFilter === "all" || Boolean(item.done) === (ideaFilter === "done"));
     const draft = nextSeasonIdeaDraft;
     const esc = U.escapeHTML;
     return `<div class="annual-reflection-hub reflection-journal" id="annualHubNotes">
-      <header class="annual-reflection-head"><small>振り返り　/　全体メモ</small><h2>来年やりたいこと</h2><div class="annual-reflection-scope">全年度共通</div></header>
+      <header class="annual-reflection-head"><small>振り返り　/　全体メモ</small><h2>${fromHome ? "昨年からの引継ぎ" : "来年やりたいこと"}</h2><div class="annual-reflection-scope">${fromHome ? "今年分と過去の引継ぎ" : "全年度共通"}</div></header>
       <div class="annual-reflection-tabs" role="group" aria-label="メモの状態">${tabs.map(([key,label,count]) => `<button type="button" data-idea-filter="${key}" aria-pressed="${ideaFilter === key}">${label}　${count}</button>`).join("")}</div>
-      <section class="next-season-ideas" aria-label="来年やりたいこと">
+      <section class="next-season-ideas" aria-label="${fromHome ? "昨年からの引継ぎ" : "来年やりたいこと"}">
         <div class="idea-heading"><h3>${draft ? (draft.ideaId ? "メモを編集" : "メモを追加") : {open:"これからのこと",done:"完了したこと",all:"すべてのメモ"}[ideaFilter]}</h3>
-          <button type="button" class="primary" data-next-season-idea-add>${draft ? "キャンセル" : "＋ メモを追加"}</button></div>
+          <button type="button" class="primary" data-next-season-idea-add ${fromHome && !draft ? "hidden" : ""}>${draft ? "キャンセル" : "＋ メモを追加"}</button></div>
         ${draft ? `<form class="next-season-idea-editor" data-next-season-idea-form><textarea required aria-label="メモの内容" name="text" placeholder="例：田植え前に植付爪を点検する。">${esc(draft.text)}</textarea><button type="submit" class="primary">${draft.ideaId ? "変更を保存" : "追加する"}</button></form>` : ""}
         ${visible.map(idea => {
           const id = U.attr(idea.ideaId);
@@ -1289,8 +1298,8 @@ function renderNextSeasonIdeas() {
             <label><input type="checkbox" data-next-season-idea-toggle="${id}" ${idea.done ? "checked" : ""} ${draft ? "disabled" : ""}><span>${esc(idea.text)}</span></label>
             ${draft ? "" : `<details name="idea-actions"><summary aria-label="メモの操作">⋮</summary><div><button type="button" class="secondary" data-idea-edit="${id}">編集</button><button type="button" class="danger" data-next-season-idea-delete="${id}">削除</button></div></details>`}
             ${source}</article>`;
-        }).join("") || (draft ? "" : `<p>${ideaFilter === "done" ? "完了したメモはありません。" : open === 0 && ideas.length ? "すべて完了しました。" : "来年試したいことをメモに残せます。"}</p>`)}
-        <button type="button" class="idea-return" data-annual-reflection-back><img src="assets/images/ui-pop/reflection-notebook-watercolor.png" alt=""><span>今年の振り返り<small>圃場別・品種別のメモを見る</small></span>›</button>
+        }).join("") || (draft ? "" : `<p>${ideaFilter === "done" ? "完了したメモはありません。" : open === 0 && ideas.length ? "すべて完了しました。" : fromHome ? "引継ぎはありません。" : "来年試したいことをメモに残せます。"}</p>`)}
+        <button type="button" class="idea-return" data-annual-reflection-back><img src="assets/images/ui-pop/reflection-notebook-watercolor.png" alt=""><span>${fromHome ? "ホームに戻る" : "今年の振り返り<small>圃場別・品種別のメモを見る</small>"}</span>›</button>
       </section></div>`;
   }
 
@@ -3585,6 +3594,11 @@ function renderNextSeasonIdeas() {
     }
     if (!selectedFieldId && !recordDetail && reflectionSourceReturn) {
       if (!discardIdeaDraft()) return true;
+      if (reflectionSourceReturn.home) {
+        resetNavigation();
+        RiceOS.app.show("home", { scrollTop: 0 });
+        return true;
+      }
       restoreReflectionSource(); renderFromTop(); return true;
     }
     if (topView === "reflection" && !selectedFieldId && !recordDetail) {
@@ -3830,6 +3844,11 @@ function renderNextSeasonIdeas() {
 
   function resetNavigation(options) {
     materialReviewView = null;
+    if (reflectionSourceReturn?.home) {
+      ideaFilter = reflectionSourceReturn.filter;
+      reflectionSourceReturn = null;
+      topView = "fields";
+    }
     const returningReflection = Boolean(options?.preserveHub && reflectionSourceReturn);
     if (!options || !options.preserveHub) {
       if (closureDraft) renderOptions(closureDraft.selectorYear);
@@ -4665,6 +4684,7 @@ function renderNextSeasonIdeas() {
     render,
     bind,
     openField,
+    openHomeIdeas,
     openComparison,
     isComparisonRoot: () => reviewView === "compare" && !recordDetail && !expandedFlowRecord && !materialReviewView && !closureDraft,
     openPerformanceEvidence,

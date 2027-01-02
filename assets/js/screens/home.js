@@ -1293,6 +1293,23 @@
       ${completed.length ? `<details class="home-harvest-completed" data-home-harvest-completed${homeHarvestCompletedExpanded ? " open" : ""}><summary>${U.escapeHTML(count)}</summary><div class="home-decision-list">${completed.map(renderDecisionFieldCard).join("")}</div></details>` : ""}`;
   }
 
+  function renderCarryoverIdeas() {
+    const ideas = state.homeCarryoverIdeas();
+    if (!ideas.length) return "";
+    return `<section class="home-carryover" aria-label="昨年からの引継ぎ">
+      <div class="home-carryover-head">
+        <h3>昨年からの引継ぎ</h3><span>未完了 ${ideas.length}件</span>
+        <button type="button" data-home-ideas>すべて見る ›</button>
+      </div>
+      <div class="home-carryover-list">
+        ${ideas.slice(0, 3).map(item => `<label>
+          <input type="checkbox" data-home-idea="${U.attr(item.ideaId)}">
+          <span>${U.escapeHTML(item.text)}</span>
+        </label>`).join("")}
+      </div>
+    </section>`;
+  }
+
   function renderDecisionDashboard() {
     const waterCount = activeWaterCount(U.today());
     const todayEntries = actualEntriesForDate(U.today());
@@ -1316,6 +1333,7 @@
         <button type="button" data-home-summary-action="water" ${waterCount ? "" : "disabled"}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2Q4 12 5 16a7.2 7.2 0 0 0 14 0Q20 12 12 2Z"/></svg><span>水管理中</span><b>${waterCount}<small>圃場</small></b></button>
       </section>
       ${homeCandidatesExpanded ? renderCandidateCard() : ""}
+      ${renderCarryoverIdeas()}
       <section class="home-decision-section">
         ${renderHarvestGroupedFields(rows, U.today(), groupOptions)}
       </section>
@@ -2157,6 +2175,7 @@
     if (!root) return;
     // Home is the field-status dashboard. Date-based views live in Calendar.
     viewMode = "dashboard";
+    root.dataset.dashboardDate = U.today();
     root.innerHTML = `
       <div class="farm-calendar-home">
         ${renderHeader()}
@@ -2291,6 +2310,10 @@
     const root = U.$("homeVisualDashboard");
     if (!root || root.dataset.boundHomeCalendar === "1") return;
     root.dataset.boundHomeCalendar = "1";
+    // Refresh the calendar year when a suspended home-screen app resumes.
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && root.closest(".screen.active") && root.dataset.dashboardDate !== U.today()) render();
+    });
     root.addEventListener("toggle", (event) => {
       if (event.target.matches("[data-home-harvest-completed]")) homeHarvestCompletedExpanded = event.target.open;
       if (event.target.matches("[data-home-evidence]")) {
@@ -2305,6 +2328,10 @@
       }
     }, true);
     root.addEventListener("click", (event) => {
+      if (event.target.closest("[data-home-ideas]")) {
+        RiceOS.screens.annual.openHomeIdeas();
+        return;
+      }
       const overview = event.target.closest("[data-home-overview]");
       if (overview) {
         const kind = overview.dataset.homeOverview;
@@ -2456,6 +2483,12 @@
       }
     });
     root.addEventListener("change", (event) => {
+      const idea = event.target.closest("[data-home-idea]");
+      if (idea) {
+        if (!state.toggleNextSeasonIdea(idea.dataset.homeIdea, idea.checked)) idea.checked = false;
+        render();
+        return;
+      }
       const group = event.target.closest("[data-home-group-filter]");
       if (group) {
         homeGroupFilter = group.value || "all";

@@ -1,5 +1,5 @@
-const CACHE_NAME = "rice-karte-20261230-369";
-const APP_VERSION = "20261230_ver369";
+const CACHE_NAME = "rice-karte-20270102-370";
+const APP_VERSION = "20270102_ver370";
 const CACHE_PREFIX = "rice-karte-";
 const RETAINED_APP_CACHES = 2;
 

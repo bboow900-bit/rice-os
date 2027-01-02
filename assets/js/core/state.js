@@ -2883,6 +2883,22 @@
     });
   }
 
+  function homeCarryoverIdeas(includeCompleted = false) {
+    const year = Number(U.today().slice(0, 4));
+    const due = nextSeasonIdeas().filter(item => {
+      // Ordinary notes are for the following calendar year, regardless of later edits.
+      const createdYear = /^\d{4}-\d{2}-\d{2}$/.test(item.createdAt)
+        ? Number(item.createdAt.slice(0, 4)) : new Date(item.createdAt).getFullYear();
+      const target = item.targetSeason || item.carryoverSource?.targetYear ||
+        (Number(item.sourceSeason) || createdYear) + 1;
+      return S.validCropYear(target) && target <= year;
+    });
+    // A due year-end copy replaces its source on Home, even after completion.
+    const replaced = new Set(due.filter(item => item.carryoverSource?.kind === "idea")
+      .map(item => item.carryoverSource.sourceId));
+    return due.filter(item => !replaced.has(item.ideaId) && (includeCompleted || !item.done));
+  }
+
   function saveNextSeasonIdea(record) {
     const input = record || {};
     const text = String(input.text || "").trim();
@@ -4355,6 +4371,7 @@
     markJsonExported,
     markNotificationCheck,
     nextSeasonIdeas,
+    homeCarryoverIdeas,
     saveNextSeasonIdea,
     toggleNextSeasonIdea,
     deleteNextSeasonIdea,
